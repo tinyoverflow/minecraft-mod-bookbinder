@@ -73,7 +73,13 @@ public class TextInput extends Container {
     }
 
     public final TextInput setMaxLength(int maxLength) {
+        // Shortening the text is not typing, so the value stays as it is until the player changes it.
+        loading = true;
+        // Minecraft would leave the cursor behind the end of a shorter text and crash.
+        box.setValue("");
         box.setMaxLength(maxLength);
+        loading = false;
+        load();
         return this;
     }
 

@@ -16,6 +16,11 @@ class SearchQueryTest {
         assertTrue(SearchQuery.of("  ").isEmpty());
     }
 
+    @Test void remembersWhatWasTyped() {
+        assertEquals(" Wände  K", SearchQuery.of(" Wände  K").getText());
+        assertEquals("", SearchQuery.EMPTY.getText());
+    }
+
     @Test void marksUseThePositionsOfTheOriginalText() {
         assertEquals(List.of(new Range(6, 11)), SearchQuery.of("wande").marks("Durch Wände"));
         assertEquals(List.of(new Range(6, 12)), SearchQuery.of("wande").marks("Durch Wa\u0308nde"));

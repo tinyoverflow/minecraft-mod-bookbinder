@@ -10,7 +10,7 @@ import java.util.stream.Stream;
 
 /** What a player searches for. Case and accents do not matter, every word has to occur. */
 public final class SearchQuery {
-    public static final SearchQuery EMPTY = new SearchQuery(List.of());
+    public static final SearchQuery EMPTY = new SearchQuery("", List.of());
     private static final Pattern SEPARATORS = Pattern.compile("[\\s_:/-]+");
 
     /** Part of a text, {@code end} is not included. */
@@ -19,14 +19,21 @@ public final class SearchQuery {
     /** Simplified text. {@code positions} leads from each character back to the original. */
     private record Plain(String text, int[] positions) {}
 
+    private final String text;
     private final List<String> words;
 
-    private SearchQuery(List<String> words) {
+    private SearchQuery(String text, List<String> words) {
+        this.text = text;
         this.words = words;
     }
 
     public static SearchQuery of(String text) {
-        return new SearchQuery(Stream.of(plain(text).text().split("\\s+")).filter(it -> !it.isEmpty()).toList());
+        return new SearchQuery(text, Stream.of(plain(text).text().split("\\s+")).filter(it -> !it.isEmpty()).toList());
+    }
+
+    /** What was typed, unchanged. */
+    public String getText() {
+        return text;
     }
 
     public boolean isEmpty() {

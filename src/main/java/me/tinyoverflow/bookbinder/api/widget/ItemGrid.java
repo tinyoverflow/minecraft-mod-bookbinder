@@ -81,6 +81,13 @@ public final class ItemGrid extends BookWidget {
         scroll.setContent(layout.height());
     }
 
+    /** All columns without gaps, and the scroll bar. */
+    @Override
+    public int getContentWidth() {
+        int own = super.getContentWidth();
+        return own > 0 ? own : columns * GridLayout.SLOT + GridLayout.BAR;
+    }
+
     @Override
     public int getMinWidth() { return 40; }
 

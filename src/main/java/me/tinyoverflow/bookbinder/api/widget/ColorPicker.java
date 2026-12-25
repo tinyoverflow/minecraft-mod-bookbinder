@@ -15,13 +15,16 @@ public final class ColorPicker extends BookWidget {
     private static final int FINE = 4;
     private static final int HUES = 6;
 
+    private enum Held { NOTHING, FIELD, STRIP }
+
     private final IntSupplier value;
     private final IntConsumer change;
     private final FieldBox box;
     /** Kept, because black and gray have no hue of their own. */
     private Hsv color = new Hsv(0, 0, 0);
     private boolean drawn;
-    private Area held;
+    /** The areas move if the page scrolls, so this only says which one it is. */
+    private Held held = Held.NOTHING;
 
     /** @param name for the narrator
      *  @param value as {@code 0xRRGGBB} */
@@ -112,30 +115,32 @@ public final class ColorPicker extends BookWidget {
         pen.getGraphics().fill(inside.x() - 1, inside.y() - 1, inside.x() + inside.w() + 1, inside.y() + inside.h() + 1, color);
     }
 
+    private static boolean isNear(Area area, double x, double y) {
+        return new Area(area.x() - 3, area.y() - 3, area.w() + 6, area.h() + 6).contains(x, y);
+    }
+
     @Override
     public boolean click(double x, double y, boolean doubleClick) {
-        held = null;
-        for (Area area : new Area[] {field(), strip()}) {
-            if (new Area(area.x() - 3, area.y() - 3, area.w() + 6, area.h() + 6).contains(x, y)) held = area;
-        }
-        if (held == null) return false;
+        held = isNear(strip(), x, y) ? Held.STRIP : isNear(field(), x, y) ? Held.FIELD : Held.NOTHING;
+        if (held == Held.NOTHING) return false;
         drag(x, y);
         return true;
     }
 
     @Override
     public void drag(double x, double y) {
-        if (held == null) return;
-        double across = Math.clamp((x - held.x()) / (held.w() - 1), 0, 1);
-        double down = Math.clamp((y - held.y()) / (held.h() - 1), 0, 1);
-        color = held.equals(field()) ? new Hsv(color.hue(), across, 1 - down) : new Hsv(Math.min(.999, down), color.saturation(), color.value());
+        if (held == Held.NOTHING) return;
+        Area area = held == Held.FIELD ? field() : strip();
+        double across = Math.clamp((x - area.x()) / (area.w() - 1), 0, 1);
+        double down = Math.clamp((y - area.y()) / (area.h() - 1), 0, 1);
+        color = held == Held.FIELD ? new Hsv(color.hue(), across, 1 - down) : new Hsv(Math.min(.999, down), color.saturation(), color.value());
         if (color.rgb() != now()) change.accept(color.rgb());
         showCode();
     }
 
     @Override
     public void release() {
-        held = null;
+        held = Held.NOTHING;
     }
 
     @Override

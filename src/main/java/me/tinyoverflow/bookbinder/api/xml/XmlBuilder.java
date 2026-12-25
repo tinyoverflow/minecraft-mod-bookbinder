@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.api.widget.Column;
 import me.tinyoverflow.bookbinder.api.widget.Composite;
@@ -20,25 +21,28 @@ final class XmlBuilder {
 
     /** The text of a file, null if it does not exist. */
     private final Function<Identifier, String> files;
+    /** Whether there is an item with that id. */
+    private final Predicate<Identifier> items;
     private final Map<Identifier, Node> controls;
     /** The controls we are in, so that none contains itself. */
     private final Deque<Identifier> open = new ArrayDeque<>();
     final List<Runnable> updates = new ArrayList<>();
     final Map<String, BookWidget> named;
 
-    XmlBuilder(Function<Identifier, String> files) {
-        this(files, new HashMap<>(), new HashMap<>());
+    XmlBuilder(Function<Identifier, String> files, Predicate<Identifier> items) {
+        this(files, items, new HashMap<>(), new HashMap<>());
     }
 
-    private XmlBuilder(Function<Identifier, String> files, Map<Identifier, Node> controls, Map<String, BookWidget> named) {
+    private XmlBuilder(Function<Identifier, String> files, Predicate<Identifier> items, Map<Identifier, Node> controls, Map<String, BookWidget> named) {
         this.files = files;
+        this.items = items;
         this.controls = controls;
         this.named = named;
     }
 
     /** With its own updates, because entries come and go. Their names are not unique, so nobody can find them. */
     XmlBuilder forEntry() {
-        return new XmlBuilder(files, controls, new HashMap<>());
+        return new XmlBuilder(files, items, controls, new HashMap<>());
     }
 
     record Page(Attributes title, BookWidget content) {}
@@ -140,7 +144,9 @@ final class XmlBuilder {
         for (Attribute attribute : element.attributes.values()) {
             Expression expression = attributes.find(attribute.name);
             if (expression != null) {
-                if (node.attributes().containsKey(attribute.name)) attribute.check(expression, attributes.passed(attribute), node.place());
+                if (!node.attributes().containsKey(attribute.name)) continue;
+                attribute.check(expression, attributes.passed(attribute), node.place());
+                if (attribute.kind == Attribute.Kind.ITEM && expression.kind == Expression.Kind.CONSTANT && !items.test(Identifier.tryParse(expression.text.strip()))) throw new XmlException(node.place(), "There is no item " + expression.text);
             } else if (attribute.required) throw new XmlException(node.place(), node.title() + " needs the attribute " + attribute.name);
         }
     }

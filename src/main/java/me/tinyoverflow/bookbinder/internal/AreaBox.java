@@ -71,6 +71,7 @@ public final class AreaBox extends AbstractWidget {
     public void setMaxLength(int maxLength) {
         this.maxLength = maxLength;
         lines.setCharacterLimit(maxLength);
+        if (getValue().length() > maxLength) setValue(getValue());
     }
 
     public String getValue() {

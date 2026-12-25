@@ -26,6 +26,12 @@ public final class Picture extends BookWidget {
     }
 
     @Override
+    public int getContentWidth() {
+        int own = super.getContentWidth();
+        return own > 0 ? own : Math.min(textureWidth + 2, 100);
+    }
+
+    @Override
     public int getMinWidth() { return 20; }
 
     @Override

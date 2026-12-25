@@ -1,0 +1,10 @@
+<Page xmlns="bookbinder" Title="Changing">
+    <Column>
+        <SearchField Hint="{Binding label}" Text="{Binding query}"/>
+        <TextButton Name="open" Text="Open" Visible="{Binding canOpen}">
+            <Popover Name="note"><EntryList Items="{Binding names}"/></Popover>
+        </TextButton>
+        <ConfirmButton Name="delete" Text="{Binding label}" Question="?" Confirm="Yes" Click="{Binding clear}"/>
+        <Repeat Items="{Binding names}"><Paragraph Text="{Binding .}" MaxLines="{Binding $root.lines}"/></Repeat>
+    </Column>
+</Page>

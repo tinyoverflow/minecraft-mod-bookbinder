@@ -30,6 +30,7 @@ public final class Attribute {
     final List<String> choices;
     boolean required;
     boolean writable;
+    private int least = Integer.MIN_VALUE;
     String fallback;
     /** For what the widget passes on: a class, or the name of the attribute with the list whose entries are passed on. */
     Object passes;
@@ -81,6 +82,12 @@ public final class Attribute {
         return this;
     }
 
+    /** For numbers that are written into the file. A binding can still be lower. */
+    public Attribute atLeast(int least) {
+        this.least = least;
+        return this;
+    }
+
     /** Used if the attribute is missing. */
     public Attribute fallback(String value) {
         fallback = value;
@@ -124,6 +131,7 @@ public final class Attribute {
                 if (type != Object.class && !reads(type)) throw new XmlException(place, name + " needs " + describe() + ", but \"" + expression.text + "\" is " + type.getSimpleName());
                 if (!writable) return;
                 if (!value.isWritable()) throw new XmlException(place, name + " changes its value, but \"" + expression.text + "\" can only be read. Make the field not final or add a setter");
+                if (Member.isOpen(value.type())) throw new XmlException(place, "The code does not say which type \"" + expression.text + "\" has, so " + name + " cannot change it");
                 if (type != Object.class && !writes(type, passed)) throw new XmlException(place, name + " cannot store its value in \"" + expression.text + "\", which is " + type.getSimpleName());
             }
         }
@@ -184,6 +192,7 @@ public final class Attribute {
             }
             case TEXT, STRING, VALUE, ANY -> null;
         };
+        if (problem == null && kind == Kind.NUMBER && Integer.parseInt(text.strip()) < least) problem = "is too small, it needs at least " + least;
         if (problem != null) throw new XmlException(place, name + "=\"" + text + "\" " + problem);
     }
 
@@ -200,7 +209,7 @@ public final class Attribute {
         if (value instanceof Number number) return BookColor.of(number.intValue());
         if (!(value instanceof String text)) return BookColor.GRAY;
         if (isColor(text)) return BookColor.of(rgbOf(text));
-        return COLORS.entrySet().stream().filter(it -> it.getKey().equalsIgnoreCase(text.strip())).findFirst().orElseThrow().getValue();
+        return COLORS.entrySet().stream().filter(it -> it.getKey().equalsIgnoreCase(text.strip())).findFirst().map(Map.Entry::getValue).orElse(BookColor.GRAY);
     }
 
     static int rgbOf(String text) {

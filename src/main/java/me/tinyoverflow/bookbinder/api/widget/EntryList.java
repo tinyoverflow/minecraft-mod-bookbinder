@@ -3,6 +3,7 @@ package me.tinyoverflow.bookbinder.api.widget;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.Pen;
 import me.tinyoverflow.bookbinder.api.ScrollArea;
@@ -99,7 +100,18 @@ public final class EntryList<T> extends BookWidget {
 
     /** Shown instead of an empty list. */
     public void setHint(Component title, Component text) {
+        setHint(() -> title, () -> text);
+    }
+
+    /** With texts that can change. */
+    public void setHint(Supplier<Component> title, Supplier<Component> text) {
         hint = new EmptyHint(getArea(), title, text);
+    }
+
+    @Override
+    public int getContentWidth() {
+        int own = super.getContentWidth();
+        return own > 0 ? own : 120;
     }
 
     @Override

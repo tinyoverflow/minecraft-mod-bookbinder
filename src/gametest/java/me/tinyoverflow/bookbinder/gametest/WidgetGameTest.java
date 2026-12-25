@@ -15,9 +15,13 @@ import me.tinyoverflow.bookbinder.api.BookbinderScreen;
 import me.tinyoverflow.bookbinder.api.Design;
 import me.tinyoverflow.bookbinder.api.Skins;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
+import me.tinyoverflow.bookbinder.api.widget.ColorPicker;
 import me.tinyoverflow.bookbinder.api.widget.ItemGrid;
 import me.tinyoverflow.bookbinder.api.widget.ItemPicker;
+import me.tinyoverflow.bookbinder.api.widget.Popover;
 import me.tinyoverflow.bookbinder.api.widget.SortOrder;
+import me.tinyoverflow.bookbinder.api.widget.TextArea;
+import me.tinyoverflow.bookbinder.api.widget.TextInput;
 import me.tinyoverflow.bookbinder.api.xml.XmlPage;
 import me.tinyoverflow.bookbinder.example.ExampleBook;
 import me.tinyoverflow.bookbinder.example.SettingsModel;
@@ -62,6 +66,9 @@ public class WidgetGameTest implements FabricClientGameTest {
             notesInNotes();
             pickersOnAPage();
             xml();
+            changingPage();
+            shorterTexts();
+            pickerThatMoves();
             screenshots();
         }
     }
@@ -590,6 +597,82 @@ public class WidgetGameTest implements FabricClientGameTest {
         example(book -> check(book.settings.throughWalls, "The page does not work after loading it again"));
     }
 
+    private void changingPage() {
+        var model = new ChangingModel();
+        var page = XmlPage.left(Identifier.fromNamespaceAndPath("bookbinder-gametest", "changing"), model);
+        context.setScreen(() -> new PlainXmlBook(page));
+        context.waitTick();
+        int before = widthOf(page, "delete");
+        context.runOnClient(client -> model.label = "a much longer text");
+        check(widthOf(page, "delete") > before, "The button still has its first text");
+
+        clickIn(page, "open");
+        context.waitTicks(ANIMATION);
+        check(widthOf(page, "note") >= 100, "No room for the list on the note: " + widthOf(page, "note"));
+        context.runOnClient(client -> model.canOpen = false);
+        context.waitTicks(ANIMATION);
+        context.runOnClient(client -> model.canOpen = true);
+        context.waitTicks(ANIMATION);
+        check(!context.computeOnClient(client -> page.find("note", Popover.class).orElseThrow().isShowing()), "The note came back together with its button");
+
+        type("ab");
+        context.runOnClient(client -> Reloads.count++);
+        context.waitTicks(2);
+        type("c");
+        check(model.query.getText().equals("abc"), "After loading it again: " + model.query.getText());
+
+        // Built late, so it could not be found while loading.
+        context.runOnClient(client -> {
+            model.lines = 0;
+            model.names.add("a");
+        });
+        context.waitTicks(2);
+        check(context.computeOnClient(client -> page.find("open", BookWidget.class).isEmpty()), "The mistake is not shown");
+        context.takeScreenshot("xml-late");
+    }
+
+    private int widthOf(XmlPage page, String name) {
+        return context.computeOnClient(client -> page.find(name, BookWidget.class).map(it -> it instanceof Popover ? it.getArea().w() : it.getContentWidth()).orElseThrow());
+    }
+
+    private void clickIn(XmlPage page, String name) {
+        Area area = context.computeOnClient(client -> page.find(name, BookWidget.class).orElseThrow().getArea());
+        click(area.getCenterX(), area.getCenterY());
+    }
+
+    /** Less room for a text must not change it before the player does. */
+    private void shorterTexts() {
+        open(2);
+        book(book -> {
+            book.name = "x".repeat(300);
+            var input = new TextInput(WidgetBook.text("Name"), () -> book.name, value -> book.name = value);
+            input.setMaxLength(400);
+            check(input.getText().length() == 300, "Only a part of the text: " + input.getText().length());
+            input.setMaxLength(8);
+            check(input.getText().length() == 8 && book.name.length() == 300, "The field shortened the value: " + book.name.length());
+            book.note = "m\n".repeat(20);
+            var area = new TextArea(WidgetBook.text("Note"), () -> book.note, value -> book.note = value);
+            int before = area.getContentHeight(100);
+            area.setMaxLength(3);
+            check(area.getContentHeight(100) < before && book.note.length() == 40, "Lines of the longer text: " + area.getContentHeight(100) + ", value: " + book.note.length());
+        });
+    }
+
+    private void pickerThatMoves() {
+        open(3);
+        book(book -> {
+            int[] color = {0xff0000};
+            var picker = new ColorPicker(WidgetBook.text("Color"), () -> color[0], value -> color[0] = value);
+            picker.setArea(new Area(0, 0, 118, 98));
+            picker.click(1, 1, false);
+            picker.setArea(new Area(0, 50, 118, 98));
+            picker.drag(98, 51);
+            check(color[0] == 0xff0000 || color[0] == 0xffffff, "Color: " + Integer.toHexString(color[0]));
+            picker.drag(98, 124);
+            check(color[0] == 0, "Not in the field any more: " + Integer.toHexString(color[0]));
+        });
+    }
+
     private void example(Consumer<ExampleBook> action) {
         context.runOnClient(client -> action.accept((ExampleBook) client.gui.screen()));
     }
@@ -598,8 +681,12 @@ public class WidgetGameTest implements FabricClientGameTest {
         private final BookPage page;
 
         private PlainXmlBook(String page) {
+            this(XmlPage.left(Identifier.fromNamespaceAndPath("bookbinder-gametest", page), new SettingsModel()));
+        }
+
+        private PlainXmlBook(BookPage page) {
             super(Component.empty());
-            this.page = XmlPage.left(Identifier.fromNamespaceAndPath("bookbinder-gametest", page), new SettingsModel());
+            this.page = page;
         }
 
         @Override

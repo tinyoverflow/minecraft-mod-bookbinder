@@ -8,8 +8,10 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.lang.reflect.TypeVariable;
 import java.lang.reflect.WildcardType;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
@@ -120,7 +122,7 @@ final class Member {
         if (owner == null) return null;
         try {
             return field != null ? field.get(owner) : getter.invoke(owner);
-        } catch (InvocationTargetException | IllegalAccessException e) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
             report("read", e);
             return null;
         }
@@ -131,13 +133,13 @@ final class Member {
         try {
             if (field != null) field.set(owner, value);
             else setter.invoke(owner, value);
-        } catch (InvocationTargetException | IllegalAccessException e) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
             report("changed", e);
         }
     }
 
     /** Values are read with every frame, so it is only written once. */
-    private void report(String action, ReflectiveOperationException e) {
+    private void report(String action, Exception e) {
         if (failed) return;
         failed = true;
         LOGGER.error("{} could not be {}", title, action, e instanceof InvocationTargetException ? e.getCause() : e);
@@ -148,6 +150,7 @@ final class Member {
             case Class<?> c -> c;
             case ParameterizedType generic -> (Class<?>) generic.getRawType();
             case WildcardType wildcard -> classOf(wildcard.getUpperBounds()[0]);
+            case TypeVariable<?> variable -> classOf(variable.getBounds()[0]);
             case GenericArrayType array -> classOf(array.getGenericComponentType()).arrayType();
             default -> Object.class;
         };
@@ -155,10 +158,57 @@ final class Member {
 
     /** What is in a list or an array. {@code Object} if the code does not say it. */
     static Type itemOf(Type list) {
-        if (list instanceof ParameterizedType generic && generic.getActualTypeArguments().length == 1) return generic.getActualTypeArguments()[0];
         if (list instanceof GenericArrayType array) return array.getGenericComponentType();
         Class<?> type = classOf(list);
-        return type.isArray() ? type.getComponentType() : Object.class;
+        if (type.isArray()) return type.getComponentType();
+        Type item = resolve(list, Iterable.class.getTypeParameters()[0]);
+        return item instanceof TypeVariable<?> ? Object.class : item;
+    }
+
+    private record Generic(Class<?> raw, Type[] arguments, Type outer) implements ParameterizedType {
+        @Override public Type[] getActualTypeArguments() { return arguments; }
+        @Override public Type getRawType() { return raw; }
+        @Override public Type getOwnerType() { return outer; }
+    }
+
+    /** What a type inside of the owner really is: with a {@code Setting<Boolean>}, its {@code T} is a {@code Boolean}. Stays a variable if nobody says it. */
+    static Type resolve(Type owner, Type type) {
+        if (type instanceof Class<?>) return type;
+        var known = new HashMap<TypeVariable<?>, Type>();
+        collect(owner, known);
+        return replace(type, known);
+    }
+
+    private static void collect(Type type, Map<TypeVariable<?>, Type> known) {
+        switch (type) {
+            case null -> {}
+            case WildcardType wildcard -> collect(wildcard.getUpperBounds()[0], known);
+            case TypeVariable<?> variable -> collect(variable.getBounds()[0], known);
+            case ParameterizedType generic -> {
+                var parameters = ((Class<?>) generic.getRawType()).getTypeParameters();
+                for (int i = 0; i < parameters.length; i++) known.putIfAbsent(parameters[i], replace(generic.getActualTypeArguments()[i], known));
+                collect(generic.getRawType(), known);
+            }
+            case Class<?> plain -> {
+                collect(plain.getGenericSuperclass(), known);
+                for (Type implemented : plain.getGenericInterfaces()) collect(implemented, known);
+            }
+            default -> {}
+        }
+    }
+
+    private static Type replace(Type type, Map<TypeVariable<?>, Type> known) {
+        return switch (type) {
+            case TypeVariable<?> variable -> known.getOrDefault(variable, variable);
+            case ParameterizedType generic -> new Generic((Class<?>) generic.getRawType(), Arrays.stream(generic.getActualTypeArguments()).map(it -> replace(it, known)).toArray(Type[]::new), generic.getOwnerType());
+            case GenericArrayType array -> replace(array.getGenericComponentType(), known) instanceof Class<?> item ? item.arrayType() : array;
+            default -> type;
+        };
+    }
+
+    /** Whether the code leaves open what it is, so nobody can check what is written into it. */
+    static boolean isOpen(Type type) {
+        return type instanceof TypeVariable<?> || type instanceof WildcardType;
     }
 
     static Class<?> boxed(Class<?> type) {

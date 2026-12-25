@@ -25,7 +25,29 @@ import org.junit.jupiter.api.Test;
 class XmlBuilderTest {
     public record Chest(String name, int amount) {}
 
+    /** As mods like to hold their settings. */
+    public static class Setting<T> {
+        public T value;
+        public Setting(T value) { this.value = value; }
+        public T getAgain() { return value; }
+        public void setAgain(T value) { this.value = value; }
+        public void put(T value) { this.value = value; }
+    }
+
+    public static class Range extends Setting<Long> {
+        public Range() { super(5L); }
+    }
+
+    public static class Names extends ArrayList<Chest> {}
+
     public static class Model {
+        public final Setting<Boolean> on = new Setting<>(true);
+        public final Setting<List<Chest>> stored = new Setting<>(new ArrayList<>(List.of(new Chest("Barrel", 2))));
+        public final Range range = new Range();
+        public final Names names = new Names();
+        @SuppressWarnings("rawtypes") public final Setting raw = new Setting<>("a");
+        public final Setting<?> wild = new Setting<>("a");
+        public final Runnable failing = () -> { throw new IllegalStateException("Broken on purpose"); };
         public boolean open;
         public final int fixed = 3;
         public String text = "a";
@@ -74,7 +96,7 @@ class XmlBuilderTest {
         return builder().page(PAGE, Value.of(Model.class, () -> model));
     }
 
-    private XmlBuilder builder() { return new XmlBuilder(id -> files.get(id.getPath())); }
+    private XmlBuilder builder() { return new XmlBuilder(id -> files.get(id.getPath()), id -> id.getPath().equals("chest")); }
 
     private void control(String name, String content) {
         files.put("bookbinder/" + name + ".xml", "<Control xmlns=\"bookbinder\" xmlns:t=\"test\">\n" + content + "\n</Control>");
@@ -261,6 +283,46 @@ class XmlBuilderTest {
         fails("just text", "use an attribute");
         fails("<Column>", "Not valid XML");
         fails("<t:unknown/>", "There is no file assets/test/bookbinder/unknown.xml");
+    }
+
+    @Test void findsImpossibleNumbersWithoutBuilding() {
+        fails("<Paragraph Text=\"a\" MaxLines=\"0\"/>", "MaxLines=\"0\" is too small, it needs at least 1");
+        fails("<TextArea Text=\"{Binding text}\" Lines=\"0\"/>", "at least 1");
+        fails("<TextInput Text=\"{Binding text}\" MaxLength=\"-1\"/>", "at least 1");
+        fails("<ItemGrid Items=\"{Binding chests}\" Columns=\"0\"/>", "at least 1");
+        fails("<Column Gap=\"-1\"/>", "at least 0");
+        fails("<NumberRow Title=\"a\" Value=\"{Binding amount}\" Min=\"5\" Max=\"1\"/>", "Impossible range: 5 to 1");
+        fails("<Picture Texture=\"Not a path\" TextureWidth=\"1\" TextureHeight=\"1\"/>", "\"Not a path\" is not the path of a file");
+        fails("<ItemIcon Item=\"minecraft:chst\"/>", "There is no item minecraft:chst");
+        // The entries are only built later, but the mistake is found right away.
+        model.chests.clear();
+        fails("<Repeat Items=\"{Binding chests}\"><Paragraph Text=\"a\" MaxLines=\"0\"/></Repeat>", "at least 1");
+    }
+
+    @Test void knowsTheTypesOfGenericHolders() {
+        probe("Switch=\"{Binding on.value}\"").changeFlag("Switch").accept(false);
+        assertEquals(false, model.on.value);
+        probe("Change=\"{Binding range.again}\"").changeNumber("Change").accept(7);
+        assertEquals(7L, model.range.value);
+        build("<Repeat Items=\"{Binding stored.value}\"><t:probe Text=\"{Binding name}\"/></Repeat>");
+        PROBES.clear();
+        fails("<SwitchRow Title=\"a\" Value=\"{Binding range.value}\"/>", "Value needs true or false, but \"range.value\" is Long");
+        fails("<Repeat Items=\"{Binding stored.value}\"><TextLine Text=\"{Binding nme}\"/></Repeat>", "Chest has no public part \"nme\"");
+        fails("<Repeat Items=\"{Binding names}\"><TextLine Text=\"{Binding nme}\"/></Repeat>", "Chest has no public part \"nme\"");
+        fails("<TextButton Text=\"a\" Click=\"{Binding on.put, Parameter=text}\"/>", "put needs Boolean, but gets String");
+        fails("<SwitchRow Title=\"a\" Value=\"{Binding raw.value}\"/>", "does not say which type \"raw.value\" has");
+        fails("<SwitchRow Title=\"a\" Value=\"{Binding wild.value}\"/>", "does not say which type \"wild.value\" has");
+        assertEquals("a", probe("Text=\"{Binding wild.value}\"").text("Text").get().getString());
+    }
+
+    @Test void survivesWrongTypesAtRuntime() {
+        var wrong = Value.of(Model.class, () -> "not a model").at("amount", new XmlException.Place("test", 1));
+        assertNull(wrong.get());
+        wrong.set(5);
+        Value.of(Model.class, () -> model).at("amount", new XmlException.Place("test", 1)).set("five");
+        assertEquals(7, model.amount);
+        assertEquals(BookColor.GRAY, Attribute.colorOf("no color"));
+        probe("Click=\"{Binding failing}\"").command("Click").run();
     }
 
     @Test void explainsMistakesInControls() {

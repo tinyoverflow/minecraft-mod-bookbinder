@@ -66,6 +66,7 @@ public final class TextArea extends BookWidget {
     public TextArea setMaxLength(int maxLength) {
         this.maxLength = maxLength;
         box.setMaxLength(maxLength);
+        load();
         return this;
     }
 

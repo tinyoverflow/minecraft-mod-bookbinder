@@ -5,7 +5,7 @@ public record GridLayout(int columns, int columnStep, int rowStep, int left, int
     public static final int SLOT = 18;
     private static final int STEP = 20;
     /** Scroll bar and the gap next to it. */
-    private static final int BAR = 7;
+    public static final int BAR = 7;
 
     public static GridLayout of(int count, int width, int height, int wantedColumns) {
         // The frame of the outer slots may stick out by one on each side.

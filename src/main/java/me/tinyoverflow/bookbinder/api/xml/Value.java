@@ -38,15 +38,14 @@ interface Value extends Supplier<Object> {
         if (known == Object.class) return new UnknownPart(owner, name);
         Member member = Member.find(known, name);
         if (member == null) throw new XmlException(place, Member.explain(known, name, false));
-        return new Part(owner, member);
+        return new Part(owner, member, Member.resolve(owner.type(), member.type()));
     }
 
     private static boolean isName(String name) {
         return !name.isEmpty() && Character.isJavaIdentifierStart(name.charAt(0)) && name.chars().allMatch(Character::isJavaIdentifierPart);
     }
 
-    record Part(Value owner, Member member) implements Value {
-        @Override public Type type() { return member.type(); }
+    record Part(Value owner, Member member, Type type) implements Value {
         @Override public Object get() { return member.get(owner.get()); }
         @Override public boolean isWritable() { return member.writable(); }
         @Override public void set(Object value) { member.set(owner.get(), value); }
@@ -87,7 +86,7 @@ interface Value extends Supplier<Object> {
         if (method == null && argument == null) method = Member.method(type, name, 0);
         if (method != null) {
             if (method.getParameterCount() == 1) {
-                Class<?> wanted = Member.boxed(method.getParameterTypes()[0]);
+                Class<?> wanted = Member.boxed(Member.classOf(Member.resolve(owner.type(), method.getGenericParameterTypes()[0])));
                 Class<?> has = Member.boxed(Member.classOf(given));
                 if (has != Object.class && !wanted.isAssignableFrom(has)) throw new XmlException(place, name + " needs " + wanted.getSimpleName() + ", but gets " + has.getSimpleName());
             }
@@ -97,7 +96,11 @@ interface Value extends Supplier<Object> {
         Member member = Member.find(type, name);
         if (member != null && Runnable.class.isAssignableFrom(Member.classOf(member.type()))) {
             return value -> {
-                if (member.get(owner.get()) instanceof Runnable action) action.run();
+                try {
+                    if (member.get(owner.get()) instanceof Runnable action) action.run();
+                } catch (RuntimeException e) {
+                    LoggerFactory.getLogger("Bookbinder").error("{}.{} failed", type.getSimpleName(), name, e);
+                }
             };
         }
         if (type == Object.class) {

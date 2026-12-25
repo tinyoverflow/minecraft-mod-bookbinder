@@ -263,7 +263,7 @@
       <xs:annotation><xs:documentation>A number like 0xRRGGBB.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="Label" type="xs:string">
-      <xs:annotation><xs:documentation>For the narrator.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation>For the narrator, read once.</xs:documentation></xs:annotation>
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="ColorRow">
@@ -792,7 +792,7 @@
         <xs:annotation><xs:documentation>Something to sort by.</xs:documentation></xs:annotation>
         <xs:complexType>
           <xs:attribute name="Name" use="required" type="xs:string">
-            <xs:annotation><xs:documentation>What it is called.</xs:documentation></xs:annotation>
+            <xs:annotation><xs:documentation>What it is called, read once.</xs:documentation></xs:annotation>
           </xs:attribute>
           <xs:attribute name="Descending" type="Flag">
             <xs:annotation><xs:documentation>Whether it starts with the largest.</xs:documentation></xs:annotation>

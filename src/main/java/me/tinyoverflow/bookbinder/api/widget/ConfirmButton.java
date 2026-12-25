@@ -1,6 +1,7 @@
 package me.tinyoverflow.bookbinder.api.widget;
 
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
 import me.tinyoverflow.bookbinder.api.Pen;
@@ -13,7 +14,7 @@ public final class ConfirmButton extends BookWidget {
     private static final int NOTE_WIDTH = 160;
     private static final int MAX_LINES = 14;
 
-    private final Component label;
+    private final Supplier<Component> label;
     private final Popover popover;
     private BooleanSupplier enabled = () -> true;
 
@@ -21,19 +22,28 @@ public final class ConfirmButton extends BookWidget {
         this(new Area(0, 0, 0, 17), label, question, explanation, confirm, action);
     }
 
+    /** With texts that can change. */
+    public ConfirmButton(Supplier<Component> label, Supplier<Component> question, Supplier<Component> explanation, Supplier<Component> confirm, Runnable action) {
+        this(new Area(0, 0, 0, 17), label, question, explanation, confirm, action);
+    }
+
     public ConfirmButton(Area area, Component label, Component question, Component explanation, Component confirm, Runnable action) {
+        this(area, () -> label, () -> question, () -> explanation, () -> confirm, action);
+    }
+
+    public ConfirmButton(Area area, Supplier<Component> label, Supplier<Component> question, Supplier<Component> explanation, Supplier<Component> confirm, Runnable action) {
         super(area);
         this.label = label;
         popover = new Popover(new Column(8)
             .add(new TextLine(question).setStyle(TextStyle.HEADING).setAlign(Align.CENTER).setWidth(Length.FILL))
             .add(new Paragraph(explanation).setAlign(Align.CENTER).setMaxLines(MAX_LINES))
             .add(new Row(6)
-                .add(button(CommonComponents.GUI_CANCEL, ButtonStyle.NORMAL, () -> {}))
+                .add(button(() -> CommonComponents.GUI_CANCEL, ButtonStyle.NORMAL, () -> {}))
                 .add(button(confirm, ButtonStyle.PRIMARY, action)))
             .setWidth(Length.fixed(NOTE_WIDTH))).setCentered().setPadding(10).setLook(3);
     }
 
-    private BookWidget button(Component label, ButtonStyle style, Runnable click) {
+    private BookWidget button(Supplier<Component> label, ButtonStyle style, Runnable click) {
         return new TextButton(label, style, () -> {
             getOverlay().close();
             click.run();
@@ -48,12 +58,12 @@ public final class ConfirmButton extends BookWidget {
     @Override
     public int getContentWidth() {
         int own = super.getContentWidth();
-        return own > 0 ? own : Minecraft.getInstance().font.width(label.getString()) + 20;
+        return own > 0 ? own : Minecraft.getInstance().font.width(label.get().getString()) + 20;
     }
 
     @Override
     public void draw(Pen pen, float delta) {
-        pen.button(getArea(), label.getString(), ButtonStyle.PRIMARY, enabled.getAsBoolean());
+        pen.button(getArea(), label.get().getString(), ButtonStyle.PRIMARY, enabled.getAsBoolean());
     }
 
     @Override

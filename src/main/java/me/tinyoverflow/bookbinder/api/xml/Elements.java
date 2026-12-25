@@ -68,6 +68,7 @@ public final class Elements {
         return OWN;
     }
 
+    /** For what the narrator reads, and where another part keeps it up to date. */
     private static Component once(Attributes a, String name) {
         return a.text(name).get();
     }
@@ -79,6 +80,12 @@ public final class Elements {
 
     private static NumberRange range(Attributes a) {
         return new NumberRange(a.number("Min").getAsInt(), a.number("Max").getAsInt(), a.number("Step").getAsInt());
+    }
+
+    private static void checkRange(Attributes a) {
+        Integer min = a.writtenNumber("Min");
+        Integer max = a.writtenNumber("Max");
+        if (min != null && max != null) new NumberRange(min, max, 1);
     }
 
     private static IntFunction<Component> format(Attributes a) {
@@ -107,22 +114,22 @@ public final class Elements {
         OWN.put("Column", Element.widget("Widgets below each other.", a -> {
             var column = new Column(a.number("Gap").getAsInt()).setAlign(choose(a, "Align", Align.class, Align.START)).setWidgets(a.getWidgets());
             return a.flag("Scroll").getAsBoolean() ? column.setScrolling() : column;
-        }).with(number("Gap", "Distance between two widgets.").fallback("4"),
+        }).with(number("Gap", "Distance between two widgets.").atLeast(0).fallback("4"),
             flag("Scroll", "Whether it scrolls if there is too little space. It then takes the space that is left."),
             choice("Align", Align.class, "Where narrower widgets are.")).withWidgets());
         OWN.put("Row", Element.widget("Widgets next to each other.", a -> {
             var row = new Row(a.number("Gap").getAsInt()).setAlign(choose(a, "Align", Align.class, Align.CENTER));
             a.getWidgets().forEach(row::add);
             return row;
-        }).with(number("Gap", "Distance between two widgets.").fallback("4"),
+        }).with(number("Gap", "Distance between two widgets.").atLeast(0).fallback("4"),
             choice("Align", Align.class, "Where lower widgets are, usually in the middle.")).withWidgets());
         OWN.put("Spacer", Element.widget("Empty space. Without a size it takes what is left.", a -> a.has("Size") ? new Spacer(a.number("Size").getAsInt()) : new Spacer())
-            .with(number("Size", "In pixels.")));
+            .with(number("Size", "In pixels.").atLeast(0)));
         OWN.put("Repeat", Element.widget("The widgets inside, once for every entry of a list. {Binding …} then means the entry, {Binding $root.…} still the page.", a -> {
             var repeat = new Repeat(a.number("Gap").getAsInt(), a.list("Items"), entry -> a.widgetsFor(entry, "Items"));
             a.onFrame(repeat::update);
             return repeat;
-        }).with(list("Items", "The entries.").required(), number("Gap", "Distance between two widgets.").fallback("4")).withWidgetsPerEntry());
+        }).with(list("Items", "The entries.").required(), number("Gap", "Distance between two widgets.").atLeast(0).fallback("4")).withWidgetsPerEntry());
     }
 
     private static void texts() {
@@ -132,14 +139,17 @@ public final class Elements {
         OWN.put("Paragraph", Element.widget("A text with as many lines as it needs.", a -> {
             var paragraph = new Paragraph(a.text("Text")).setStyle(choose(a, "Style", TextStyle.class, TextStyle.NORMAL)).setAlign(choose(a, "Align", Align.class, Align.START));
             return a.has("MaxLines") ? paragraph.setMaxLines(a.number("MaxLines").getAsInt()) : paragraph;
-        }).with(text("Text", "What it says.").required(), choice("Style", TextStyle.class, "What the text is for."), choice("Align", Align.class, "Where the lines are."), number("MaxLines", "The last line is shortened if there would be more.")));
+        }).with(text("Text", "What it says.").required(), choice("Style", TextStyle.class, "What the text is for."), choice("Align", Align.class, "Where the lines are."), number("MaxLines", "The last line is shortened if there would be more.").atLeast(1)));
         OWN.put("Badge", Element.widget("A small red label with a number or a word.", a -> new Badge(a.text("Text"))).with(text("Text", "What it says.").required()));
         OWN.put("Bar", Element.widget("A bar that moves softly to its value.", a -> new Bar(a.decimal("Value"), a.color("Color")).setShowsLoss(a.flag("ShowsLoss").getAsBoolean()))
             .with(decimal("Value", "From 0 to 1.").required(), color("Color", "One of the palette or #RRGGBB.").fallback("Gold"), flag("ShowsLoss", "Whether a lost part turns white before it goes, for example for health.")));
         OWN.put("ItemIcon", Element.widget("An item without a frame.", a -> new ItemIcon(a.stack("Item"))).with(item("Item", "For example minecraft:chest, or a bound Item or ItemStack.").required()));
         OWN.put("Picture", Element.widget("A picture with a thin frame. What is too much is cut off.", a -> new Picture(Identifier.parse(a.string("Texture")), a.number("TextureWidth").getAsInt(), a.number("TextureHeight").getAsInt()))
-            .with(string("Texture", "The file, for example my-mod:textures/gui/picture.png.").required(), number("TextureWidth", "Size of the file.").required(), number("TextureHeight", "Size of the file.").required()));
-        OWN.put("EmptyHint", Element.widget("Fills an empty page, so it does not look broken.", a -> new EmptyHint(once(a, "Title"), once(a, "Text")))
+            .with(string("Texture", "The file, for example my-mod:textures/gui/picture.png.").required(), number("TextureWidth", "Size of the file.").atLeast(1).required(), number("TextureHeight", "Size of the file.").atLeast(1).required())
+            .checking(a -> {
+                if (Identifier.tryParse(a.string("Texture")) == null) throw new IllegalArgumentException("\"" + a.string("Texture") + "\" is not the path of a file");
+            }));
+        OWN.put("EmptyHint", Element.widget("Fills an empty page, so it does not look broken.", a -> new EmptyHint(a.text("Title"), a.text("Text")))
             .with(text("Title", "What is missing.").required(), text("Text", "What the player can do.")));
     }
 
@@ -153,9 +163,9 @@ public final class Elements {
             .with("Choice", Element.part("A possible value.").with(string("Value", "Name of the enum value, a number, True, False or a text, whatever the setting is.").required(), text("Text", "What it says.").required()))
             .checking(a -> a.parts("Choice").forEach(it -> constant(a.typeOf("Value"), it.string("Value")))));
         OWN.put("SliderRow", Element.widget("A number that is dragged.", a -> titled(new SliderRow(once(a, "Title"), range(a), format(a), a.number("Value"), a.changeNumber("Value")), a))
-            .with(title, number("Value", "The setting.").required().writable(), number("Min", "The lowest number.").required(), number("Max", "The highest number.").required(), number("Step", "Distance between two numbers.").fallback("1"), string("Format", FORMAT)));
+            .with(title, number("Value", "The setting.").required().writable(), number("Min", "The lowest number.").required(), number("Max", "The highest number.").required(), number("Step", "Distance between two numbers.").atLeast(1).fallback("1"), string("Format", FORMAT)).checking(Elements::checkRange));
         OWN.put("NumberRow", Element.widget("A number to type, with buttons for one step less or more.", a -> titled(new NumberRow(once(a, "Title"), range(a), format(a), a.number("Value"), a.changeNumber("Value")), a))
-            .with(title, number("Value", "The setting.").required().writable(), number("Min", "The lowest number.").required(), number("Max", "The highest number.").required(), number("Step", "Distance between two numbers.").fallback("1"), string("Format", FORMAT)));
+            .with(title, number("Value", "The setting.").required().writable(), number("Min", "The lowest number.").required(), number("Max", "The highest number.").required(), number("Step", "Distance between two numbers.").atLeast(1).fallback("1"), string("Format", FORMAT)).checking(Elements::checkRange));
         OWN.put("ColorRow", Element.widget("A color.", a -> titled(new ColorRow(once(a, "Title"), a.rgb("Value"), a.changeRgb("Value")), a))
             .with(title, rgb("Value", "The setting, a number like 0xRRGGBB.").required().writable()));
         OWN.put("ItemRow", Element.widget("An item, chosen from all of them.", a -> titled(new ItemRow(once(a, "Title"), a.item("Value"), a.changeItem("Value")), a))
@@ -164,7 +174,7 @@ public final class Elements {
 
     private static void pickers() {
         OWN.put("ColorPicker", Element.widget("Chooses a color, directly on the page.", a -> new ColorPicker(once(a, "Label"), a.rgb("Value"), a.changeRgb("Value")))
-            .with(rgb("Value", "A number like 0xRRGGBB.").required().writable(), text("Label", "For the narrator.")));
+            .with(rgb("Value", "A number like 0xRRGGBB.").required().writable(), text("Label", "For the narrator, read once.")));
         OWN.put("ItemPicker", Element.widget("Chooses one of all items, directly on the page.", a -> new ItemPicker(a.item("Value"), a.changeItem("Value")))
             .with(item("Value", "An Item, or its id as String or Identifier.").required().writable()));
     }
@@ -204,26 +214,26 @@ public final class Elements {
     private static void inputs() {
         Attribute hint = text("Hint", "Shown while it is empty.");
         OWN.put("TextInput", Element.widget("One line of text.", a -> {
-            var input = new TextInput(once(a, "Hint"), () -> once(a, "Text").getString(), a.changeText("Text")).setMaxLength(a.number("MaxLength").getAsInt());
+            var input = new TextInput(once(a, "Hint"), () -> once(a, "Text").getString(), a.changeText("Text")).setHint(a.text("Hint")).setMaxLength(a.number("MaxLength").getAsInt());
             if (a.has("Icon")) input.setIcon(a.choice("Icon", BookIcon.class));
             if (a.has("Enter")) input.setEnter(a.command("Enter"));
             return input;
-        }).with(text("Text", "What is in it, a String.").required().writable(), hint, number("MaxLength", "How many letters fit.").fallback("256"),
+        }).with(text("Text", "What is in it, a String.").required().writable(), hint, number("MaxLength", "How many letters fit.").atLeast(1).fallback("256"),
             choice("Icon", BookIcon.class, "A symbol at the left."), command("Enter", "Called when the player presses Enter.")));
         OWN.put("TextRow", Element.widget("A setting that is a short text.", a -> titled(new TextRow(once(a, "Title"), () -> once(a, "Value").getString(), a.changeText("Value")).setHint(a.text("Hint")).setMaxLength(a.number("MaxLength").getAsInt()), a))
-            .with(text("Title", "What the setting is called.").required(), text("Value", "The setting, a String.").required().writable(), hint, number("MaxLength", "How many letters fit.").fallback("256")));
+            .with(text("Title", "What the setting is called.").required(), text("Value", "The setting, a String.").required().writable(), hint, number("MaxLength", "How many letters fit.").atLeast(1).fallback("256")));
         OWN.put("TextArea", Element.widget("Text with several lines. It grows with the text and scrolls after that. With Height=\"*\" it takes what is left.", a -> {
-            var area = new TextArea(once(a, "Hint"), () -> once(a, "Text").getString(), a.changeText("Text")).setLines(a.number("Lines").getAsInt(), Math.max(a.number("Lines").getAsInt(), a.number("MaxLines").getAsInt()));
+            var area = new TextArea(once(a, "Hint"), () -> once(a, "Text").getString(), a.changeText("Text")).setHint(a.text("Hint")).setLines(a.number("Lines").getAsInt(), Math.max(a.number("Lines").getAsInt(), a.number("MaxLines").getAsInt()));
             return a.has("MaxLength") ? area.setMaxLength(a.number("MaxLength").getAsInt()) : area;
-        }).with(text("Text", "What is in it, a String.").required().writable(), hint, number("MaxLength", "How many letters fit. Without it there is no limit."),
-            number("Lines", "How many are visible at least.").fallback("3"), number("MaxLines", "How many are visible at most before it scrolls.").fallback("6")));
+        }).with(text("Text", "What is in it, a String.").required().writable(), hint, number("MaxLength", "How many letters fit. Without it there is no limit.").atLeast(1),
+            number("Lines", "How many are visible at least.").atLeast(1).fallback("3"), number("MaxLines", "How many are visible at most before it scrolls.").atLeast(1).fallback("6")));
     }
 
     private static void buttons() {
         Attribute click = command("Click", "The public method that is called.");
         Attribute onlyClick = command("Click", "The public method that is called.").required();
         Element popover = Element.part("A note that opens below the button, with other widgets on it. It needs no Click then.").with(string("Name", "To find the Popover in the code, for example to close it."),
-            choice("Align", Align.class, "Which edge it has in common with the button."), number("Padding", "Distance between the edge of the note and its content.").fallback("8"), flag("Centered", "Whether it opens in the middle of the book, for questions.")).withWidgets();
+            choice("Align", Align.class, "Which edge it has in common with the button."), number("Padding", "Distance between the edge of the note and its content.").atLeast(0).fallback("8"), flag("Centered", "Whether it opens in the middle of the book, for questions.")).withWidgets();
         Attribute enabled = flag("Enabled", "Whether it can be clicked.").fallback("True");
         OWN.put("TextButton", Element.widget("A button with a text.", a -> {
             var style = choose(a, "Style", ButtonStyle.class, ButtonStyle.NORMAL);
@@ -232,10 +242,10 @@ public final class Elements {
             .with(text("Text", "What it says.").required(), click, choice("Style", ButtonStyle.class, "Primary for the most important one."), enabled).with("Popover", popover).checking(Elements::checkPopover));
         OWN.put("IconButton", Element.widget("A small button with a symbol.", a -> {
             var icon = a.choice("Icon", BookIcon.class);
-            return (a.parts("Popover").isEmpty() ? new IconButton(icon, once(a, "Tooltip"), a.command("Click")) : new IconButton(icon, once(a, "Tooltip"), popover(a))).setEnabled(a.flag("Enabled"));
+            return (a.parts("Popover").isEmpty() ? new IconButton(icon, a.text("Tooltip"), a.command("Click")) : new IconButton(icon, a.text("Tooltip"), popover(a))).setEnabled(a.flag("Enabled"));
         })
             .with(choice("Icon", BookIcon.class, "The symbol.").required(), text("Tooltip", "Has to say what the button does.").required(), click, enabled).with("Popover", popover).checking(Elements::checkPopover));
-        OWN.put("ConfirmButton", Element.widget("A button for something that cannot be undone. It asks first.", a -> new ConfirmButton(once(a, "Text"), once(a, "Question"), once(a, "Explanation"), once(a, "Confirm"), a.command("Click")).setEnabled(a.flag("Enabled")))
+        OWN.put("ConfirmButton", Element.widget("A button for something that cannot be undone. It asks first.", a -> new ConfirmButton(a.text("Text"), a.text("Question"), a.text("Explanation"), a.text("Confirm"), a.command("Click")).setEnabled(a.flag("Enabled")))
             .with(text("Text", "What it says.").required(), text("Question", "The heading of the note.").required(), text("Explanation", "What will happen."), text("Confirm", "What the button on the note says.").required(), onlyClick, enabled));
         OWN.put("PageTurner", Element.widget("Arrows to turn pages.", a -> {
             var turner = new PageTurner(a.number("Pages"), a.changeNumber("Page"));
@@ -263,14 +273,14 @@ public final class Elements {
     private static void lists() {
         OWN.put("SearchField", Element.widget("Field to search with. It has the focus when the page opens.", Elements::searchField)
             .with(text("Hint", "Shown while it is empty."), query("Text", "What was typed, a String or a SearchQuery.").required().writable(), value("Order", "A SortOrder. Together with <SortField> it adds a symbol for sorting.").writable().passes(SortOrder.class))
-            .with("SortField", Element.part("Something to sort by.").with(text("Name", "What it is called.").required(), flag("Descending", "Whether it starts with the largest."))));
+            .with("SortField", Element.part("Something to sort by.").with(text("Name", "What it is called, read once.").required(), flag("Descending", "Whether it starts with the largest."))));
         OWN.put("EntryList", Element.widget("A list that scrolls. <Entry> says how an entry looks.", Elements::entryList)
             .with(list("Items", "The entries.").required(),
                 value("Selected", "The selected entry, or null.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks an entry.").passesEntryOf("Items"),
                 query("Query", "Highlights what was searched for."), text("EmptyTitle", "Shown instead of an empty list."), text("EmptyText", "What the player can do."))
             .with("Entry", "Items", Element.part("How an entry looks.").with(text("Title", "What it is called.").required(), item("Icon", "An item at the left."), text("Line", "A second line."), text("Number", "At the right edge, for example an amount."), text("Tooltip", "Shown next to the mouse."))));
         OWN.put("ItemGrid", Element.widget("Items in slots. <ItemSlot> says how an entry looks, without it the entries have to be items.", Elements::itemGrid)
-            .with(list("Items", "The entries.").required(), command("Select", "Called when the player clicks an item.").passesEntryOf("Items"), number("Columns", "How many are next to each other.").fallback("9"))
+            .with(list("Items", "The entries.").required(), command("Select", "Called when the player clicks an item.").passesEntryOf("Items"), number("Columns", "How many are next to each other.").atLeast(1).fallback("9"))
             .with("ItemSlot", "Items", Element.part("How an entry looks.").with(item("Item", "An Item, an ItemStack or an id.").required(), text("Count", "Shown instead of the size of the stack."), flag("Highlighted", "Whether it has a golden frame."), text("Tooltip", "Shown instead of the usual one."))));
     }
 
@@ -278,6 +288,7 @@ public final class Elements {
         SearchField[] self = new SearchField[1];
         var change = a.changeQuery("Text", () -> self[0].getText());
         var field = self[0] = new SearchField(once(a, "Hint"), change);
+        field.setHint(a.text("Hint"));
         var fields = a.parts("SortField").stream().map(it -> it.flag("Descending").getAsBoolean() ? SortField.of(once(it, "Name")).withDescendingFirst() : SortField.of(once(it, "Name"))).toList();
         if (a.has("Order") && !fields.isEmpty()) {
             var order = a.value("Order");
@@ -285,7 +296,9 @@ public final class Elements {
         }
         var text = a.value("Text");
         a.onFrame(() -> {
-            if (text.get() instanceof String now && !now.equals(field.getText())) field.setText(now);
+            Object value = text.get();
+            String now = value instanceof SearchQuery query ? query.getText() : value instanceof String written ? written : field.getText();
+            if (!now.equals(field.getText())) field.setText(now);
         });
         return field;
     }
@@ -336,7 +349,7 @@ public final class Elements {
             changeSelected.accept(it);
             select.accept(it);
         });
-        if (a.has("EmptyTitle")) list.setHint(once(a, "EmptyTitle"), once(a, "EmptyText"));
+        if (a.has("EmptyTitle")) list.setHint(a.text("EmptyTitle"), a.text("EmptyText"));
         var items = a.list("Items");
         var selected = a.value("Selected");
         var query = a.value("Query");

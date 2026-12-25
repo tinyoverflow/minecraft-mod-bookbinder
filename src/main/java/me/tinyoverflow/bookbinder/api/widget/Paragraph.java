@@ -43,6 +43,7 @@ public final class Paragraph extends BookWidget {
 
     /** The last line is shortened if there would be more. */
     public Paragraph setMaxLines(int maxLines) {
+        if (maxLines < 1) throw new IllegalArgumentException("Impossible number of lines: " + maxLines);
         this.maxLines = maxLines;
         wrapped = null;
         return this;

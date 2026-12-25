@@ -21,6 +21,7 @@ import me.tinyoverflow.bookbinder.api.widget.Column;
 import me.tinyoverflow.bookbinder.api.widget.Paragraph;
 import me.tinyoverflow.bookbinder.internal.Reloads;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.repository.PackSource;
@@ -64,6 +65,7 @@ public final class XmlPage implements BookPage {
 
     /**
      * Checks a file without the game, for unit tests of your mod. It has to be in the resources of the class path.
+     * Only the game knows which items there are, so a wrong id is not found.
      *
      * @throws XmlException if something is wrong
      */
@@ -74,7 +76,7 @@ public final class XmlPage implements BookPage {
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
-        }).check(id, Value.of(model, () -> null));
+        }, item -> true).check(id, Value.of(model, () -> null));
     }
 
     /**
@@ -100,7 +102,7 @@ public final class XmlPage implements BookPage {
         loaded = now;
         var before = new Object[] {page, named, updates};
         try {
-            var builder = new XmlBuilder(XmlPage::read);
+            var builder = new XmlBuilder(XmlPage::read, BuiltInRegistries.ITEM::containsKey);
             var built = builder.page(id, Value.of(model.getClass(), () -> model));
             show(built.title().text("Title"), built.content());
             named = builder.named;
@@ -108,22 +110,27 @@ public final class XmlPage implements BookPage {
             updates.forEach(Runnable::run);
             for (var listener : listeners) listener.accept(this);
             works = true;
-        } catch (RuntimeException e) {
-            LOGGER.error("The page {} could not be loaded{}", id, e instanceof XmlException ? ": " + e.getMessage() : "", e instanceof XmlException && e.getCause() == null ? null : e);
+        } catch (RuntimeException | LinkageError | StackOverflowError e) {
+            log("loaded", e);
             if (works) restore(before, e);
             else showMistake(e);
         }
     }
 
+    private void log(String action, Throwable e) {
+        LOGGER.error("The page {} could not be {}{}", id, action, e instanceof XmlException ? ": " + e.getMessage() : "", e instanceof XmlException && e.getCause() == null ? null : e);
+    }
+
     @SuppressWarnings("unchecked")
-    private void restore(Object[] before, RuntimeException e) {
+    private void restore(Object[] before, Throwable e) {
         page = (BookPage) before[0];
         named = (Map<String, BookWidget>) before[1];
         updates = (List<Runnable>) before[2];
         Toasts.show(BookToast.of(id.getNamespace(), Component.translatable("bookbinder.xml.kept")).text(Component.literal(messageOf(e))).id("bookbinder.xml." + id));
     }
 
-    private void showMistake(RuntimeException e) {
+    private void showMistake(Throwable e) {
+        works = false;
         named = Map.of();
         updates = List.of();
         show(() -> Component.translatable("bookbinder.xml.broken"), new Column(4).setScrolling().add(new Paragraph(() -> Component.literal(messageOf(e)))));
@@ -133,7 +140,7 @@ public final class XmlPage implements BookPage {
         page = right ? BookPage.right(title, content) : BookPage.left(title, content);
     }
 
-    private static String messageOf(RuntimeException e) {
+    private static String messageOf(Throwable e) {
         return e instanceof XmlException ? e.getMessage() : e.toString();
     }
 
@@ -154,7 +161,13 @@ public final class XmlPage implements BookPage {
     @Override
     public void draw(Pen pen, float delta) {
         load();
-        updates.forEach(Runnable::run);
+        try {
+            updates.forEach(Runnable::run);
+        } catch (RuntimeException | LinkageError | StackOverflowError e) {
+            // Entries of a list are only built when they are there, so not every mistake is found while loading.
+            log("shown", e);
+            showMistake(e);
+        }
         page.draw(pen, delta);
     }
 

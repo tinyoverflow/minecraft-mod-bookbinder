@@ -200,15 +200,20 @@ public abstract class BookbinderScreen extends Screen {
 
     /** Hidden fields must not get any input. */
     private void updateFields() {
+        boolean lost = false;
         for (BookField field : fields) {
             field.box().visible = field.visible().getAsBoolean();
-            if (!field.box().visible && getFocused() == field.box()) clearFocus();
+            if (field.box().visible || getFocused() != field.box()) continue;
+            clearFocus();
+            lost = true;
         }
         List<BookOverlay> now = showing().stream().filter(BookOverlay::isOpen).toList();
         int same = 0;
         while (same < now.size() && same < overlays.size() && now.get(same) == overlays.get(same)) same++;
         boolean changed = same < now.size() || same < overlays.size();
         GuiEventListener back = same < overlays.size() ? focusedBelow.get(same) : getFocused();
+        // If its button is gone, a note must not come back together with it.
+        for (BookOverlay gone : overlays.subList(same, overlays.size())) if (gone.isOpen()) gone.hide();
         overlays.subList(same, overlays.size()).clear();
         focusedBelow.subList(same, focusedBelow.size()).clear();
         for (BookOverlay opened : now.subList(same, now.size())) {
@@ -218,7 +223,10 @@ public abstract class BookbinderScreen extends Screen {
         List<AbstractWidget> boxes = widgetFields().stream().map(BookField::box).toList();
         for (AbstractWidget box : List.copyOf(widgetBoxes)) {
             if (boxes.contains(box)) continue;
-            if (getFocused() == box) clearFocus();
+            if (getFocused() == box) {
+                clearFocus();
+                lost = true;
+            }
             removeWidget(box);
             widgetBoxes.remove(box);
         }
@@ -227,7 +235,10 @@ public abstract class BookbinderScreen extends Screen {
             addWidget(box);
             widgetBoxes.add(box);
         }
-        if (!changed) return;
+        if (!changed) {
+            if (lost) focusHome();
+            return;
+        }
         if (now.size() == same && usableFields().stream().anyMatch(it -> it.box() == back && it.box().visible)) setFocused(back);
         else focusHome();
     }

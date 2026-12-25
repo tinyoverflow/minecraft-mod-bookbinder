@@ -66,6 +66,12 @@ public final class Attributes {
         return expression == null ? null : expression.text;
     }
 
+    /** Null if it is missing or bound, for checks. */
+    Integer writtenNumber(String name) {
+        Expression expression = find(name);
+        return expression == null || expression.kind != Expression.Kind.CONSTANT ? null : Integer.valueOf(expression.text.strip());
+    }
+
     public Supplier<Component> text(String name) {
         Expression expression = find(name);
         if (expression == null) return Component::empty;

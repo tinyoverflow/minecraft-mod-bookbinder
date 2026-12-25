@@ -1,0 +1,40 @@
+package me.tinyoverflow.bookbinder.api.widget;
+
+import me.tinyoverflow.bookbinder.api.Area;
+import me.tinyoverflow.bookbinder.api.BookIcon;
+import me.tinyoverflow.bookbinder.api.Pen;
+import me.tinyoverflow.bookbinder.api.TextLayout;
+import net.minecraft.network.chat.Component;
+
+/** Fills an empty page or list, so it does not look broken. */
+public final class EmptyHint extends BookWidget {
+    private final Component title;
+    private final Component text;
+
+    /** Centered in the area. */
+    public EmptyHint(Area area, Component title, Component text) {
+        super(area);
+        this.title = title;
+        this.text = text;
+    }
+
+    static EmptyHint nothingFound(Area area) {
+        return new EmptyHint(area, Component.translatable("bookbinder.search.none"), Component.translatable("bookbinder.search.other"));
+    }
+
+    @Override
+    public void draw(Pen pen, float delta) {
+        Area area = getArea();
+        var colors = pen.getSkin().getPage();
+        var lines = TextLayout.wrap(text.getString(), area.w() - 8, pen::measure);
+        int center = area.x() + area.w() / 2;
+        int y = area.y() + Math.max(0, (area.h() - 30 - lines.size() * 10) / 2);
+        pen.icon(BookIcon.NOTHING, center - BookIcon.NOTHING.getWidth() / 2, y, colors.muted());
+        pen.textCenter(TextLayout.fit(title.getString(), area.w(), pen::measure), center, y + 16, colors.heading(), colors.shadow());
+        y += 28;
+        for (String line : lines) {
+            pen.textCenter(line, center, y, colors.muted(), colors.shadow());
+            y += 10;
+        }
+    }
+}

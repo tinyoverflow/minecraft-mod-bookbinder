@@ -44,6 +44,15 @@ public interface BookSkin {
     /** Loose sheet of paper with {@link #getPage} colors. The number selects how it is crumpled. */
     void note(GuiGraphicsExtractor g, int x, int y, int w, int h, int number);
 
-    /** Progress bar, 6 high. {@code share} goes from 0 to 1. */
-    void bar(GuiGraphicsExtractor g, int x, int y, int w, double share, boolean done);
+    /**
+     * Progress bar without animation, see {@link ProgressBar}. {@code share} and {@code lost} go from 0 to 1,
+     * the part between them is white. The color is {@code 0xRRGGBB}.
+     */
+    void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, double share, double lost, int color);
+
+    /** Color of a bar while something is going on. */
+    int getProgress();
+
+    /** Color of a full bar. */
+    int getDone();
 }

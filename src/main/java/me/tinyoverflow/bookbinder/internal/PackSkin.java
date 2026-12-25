@@ -41,7 +41,7 @@ public final class PackSkin implements BookSkin {
     static final List<Identifier> TEXTURES = Stream.of(PANEL, LIST, SLOT, BUTTON, BUTTON_HOVERED, BUTTON_DISABLED, FIELD, SCROLL_THUMB, SCROLL_TRACK)
         .map(PackSkin::texture).toList();
 
-    private static final BarColors BAR = new BarColors(rgb(0x202020), rgb(0x8b8b8b), rgb(0xd9a441), rgb(0x4c7a2a));
+    private static final BarColors BAR = new BarColors(rgb(0x202020), rgb(0x8b8b8b), rgb(0xffffff), rgb(0xd9a441), rgb(0x4c7a2a));
 
     private final SkinColors page;
     private final SkinColors list;
@@ -125,9 +125,12 @@ public final class PackSkin implements BookSkin {
     }
 
     @Override
-    public void bar(GuiGraphicsExtractor g, int x, int y, int w, double share, boolean done) {
-        BAR.draw(g, x, y, w, share, done);
+    public void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, double share, double lost, int color) {
+        BAR.draw(g, x, y, w, h, share, lost, color);
     }
+
+    @Override public int getProgress() { return BAR.progress(); }
+    @Override public int getDone() { return BAR.done(); }
 
     private static void draw(GuiGraphicsExtractor g, Identifier sprite, int x, int y, int w, int h) {
         g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h);

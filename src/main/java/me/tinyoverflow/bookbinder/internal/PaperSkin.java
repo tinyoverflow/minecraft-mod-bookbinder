@@ -63,8 +63,8 @@ public final class PaperSkin implements BookSkin {
         noteEdge = rgb(dark ? 0x15110f : 0xb99f6e);
         note = rgb(dark ? 0x382f29 : 0xfbf1d6);
         bar = dark
-            ? new BarColors(rgb(0x0c0806), rgb(0x1d1815), rgb(0xa07a35), rgb(0xa5cf72))
-            : new BarColors(rgb(0x2a160c), rgb(0xd8c294), rgb(0xd9a441), rgb(0x4c7a2a));
+            ? new BarColors(rgb(0x0c0806), rgb(0x1d1815), rgb(0xeadfc9), rgb(0xa07a35), rgb(0xa5cf72))
+            : new BarColors(rgb(0x2a160c), rgb(0xd8c294), rgb(0xfffaf0), rgb(0xd9a441), rgb(0x4c7a2a));
     }
 
     @Override public SkinColors getPage() { return page; }
@@ -150,9 +150,12 @@ public final class PaperSkin implements BookSkin {
     }
 
     @Override
-    public void bar(GuiGraphicsExtractor g, int x, int y, int w, double share, boolean done) {
-        bar.draw(g, x, y, w, share, done);
+    public void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, double share, double lost, int color) {
+        bar.draw(g, x, y, w, h, share, lost, color);
     }
+
+    @Override public int getProgress() { return bar.progress(); }
+    @Override public int getDone() { return bar.done(); }
 
     private static void draw(GuiGraphicsExtractor g, Identifier sprite, int x, int y, int w, int h) {
         g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h);

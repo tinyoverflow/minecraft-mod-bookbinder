@@ -180,7 +180,7 @@ public final class ToastOverlay {
         }
         if (toast.getProgress() >= 0) {
             int width = ToastPosition.WIDTH - layout.textX() - ToastLayout.PADDING;
-            skin.bar(g, layout.textX(), layout.barY(), width, entry.progress(), toast.getProgress() >= 1);
+            skin.bar(g, layout.textX(), layout.barY(), width, 6, entry.progress(), 0, toast.getProgress() >= 1 ? skin.getDone() : skin.getProgress());
         }
         if (growing) g.disableScissor();
         g.pose().popMatrix();

@@ -1,88 +1,81 @@
 package me.tinyoverflow.bookbinder.example;
 
-import java.util.List;
-import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.BookColor;
 import me.tinyoverflow.bookbinder.api.BookPage;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
-import me.tinyoverflow.bookbinder.api.Pen;
-import me.tinyoverflow.bookbinder.api.ProgressBar;
+import me.tinyoverflow.bookbinder.api.widget.Badge;
+import me.tinyoverflow.bookbinder.api.widget.Bar;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
+import me.tinyoverflow.bookbinder.api.widget.Column;
+import me.tinyoverflow.bookbinder.api.widget.Length;
 import me.tinyoverflow.bookbinder.api.widget.Picture;
+import me.tinyoverflow.bookbinder.api.widget.Row;
+import me.tinyoverflow.bookbinder.api.widget.Spacer;
 import me.tinyoverflow.bookbinder.api.widget.TextButton;
+import me.tinyoverflow.bookbinder.api.widget.TextLine;
+import me.tinyoverflow.bookbinder.api.widget.TextStyle;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 /** Bars, a picture and badges. */
 final class DisplayPages {
-    private final ProgressBar health = new ProgressBar();
-    private final ProgressBar progress = new ProgressBar();
+    private static final Identifier PANORAMA = Identifier.withDefaultNamespace("textures/gui/title/background/panorama_0.png");
+
     private int hearts = 14;
     private double loaded = .4;
 
-    final BookPage left = new BarPage();
-    final BookPage right = new PicturePage();
+    final BookPage left = BookPage.left(text("Bars"), new Column(4)
+        .add(new Row(4)
+            .add(new TextLine(text("Health")).setWidth(Length.FILL))
+            .add(new TextLine(() -> text(hearts + " / 20")).setStyle(TextStyle.MUTED)))
+        // What was lost stays white for a moment.
+        .add(new Bar(() -> hearts / 20.0, () -> BookColor.RED).setShowsLoss(true).setHeight(Length.fixed(9)))
+        .add(new Row(4)
+            .add(button("Damage", () -> hearts = Math.max(0, hearts - 3)))
+            .add(button("More", () -> hearts = Math.max(0, hearts - 9)))
+            .add(button("Heal", () -> hearts = Math.min(20, hearts + 5))))
+        .add(new Spacer(5))
+        .add(new Row(4)
+            .add(new TextLine(text("Progress")).setWidth(Length.FILL))
+            .add(new TextLine(() -> text(Math.round(loaded * 100) + " %")).setStyle(TextStyle.MUTED)))
+        .add(new Bar(() -> loaded, () -> loaded >= 1 ? BookColor.GREEN : BookColor.GOLD))
+        .add(button("Continue", () -> loaded = loaded >= 1 ? 0 : Math.min(1, loaded + .2)).setWidth(Length.share(1, 2)))
+        .add(new Spacer(5))
+        .add(new TextLine(text("Colors")))
+        .add(palette()));
 
-    DisplayPages() {
-        health.setShowsLoss(true);
-    }
+    final BookPage right = BookPage.right(text("Picture and badges"), new Column(6)
+        .add(new Picture(PANORAMA, 1024, 1024).setHeight(Length.fixed(101)))
+        .add(badge("New chests", 3))
+        .add(badge("Found", 128)));
 
-    private final class BarPage implements BookPage {
-        private final List<BookWidget> buttons = List.of(
-            button(16, 62, 55, "Damage", () -> hearts = Math.max(0, hearts - 3)),
-            button(74, 62, 55, "More", () -> hearts = Math.max(0, hearts - 9)),
-            button(132, 62, 56, "Heal", () -> hearts = Math.min(20, hearts + 5)),
-            button(16, 116, 84, "Continue", () -> loaded = loaded >= 1 ? 0 : Math.min(1, loaded + .2)));
-
-        private static TextButton button(int x, int y, int w, String label, Runnable click) {
-            return new TextButton(new Area(x, y, w, 17), Component.literal(label), ButtonStyle.NORMAL, click);
-        }
-
-        @Override
-        public void draw(Pen pen, float delta) {
-            var colors = pen.getSkin().getPage();
-            var g = pen.getGraphics();
-            pen.heading("Bars", 101);
-            pen.text("Health", 16, 36, colors.text(), colors.shadow());
-            pen.textRight(hearts + " / 20", 188, 36, colors.muted(), colors.shadow());
-            health.setValue(hearts / 20.0);
-            health.draw(g, 16, 47, 172, 9, BookColor.RED);
-
-            pen.text("Progress", 16, 92, colors.text(), colors.shadow());
-            pen.textRight(Math.round(loaded * 100) + " %", 188, 92, colors.muted(), colors.shadow());
-            progress.setValue(loaded);
-            progress.draw(g, 16, 103, 172, 7, loaded >= 1 ? BookColor.GREEN : BookColor.GOLD);
-
-            pen.text("Colors", 16, 146, colors.text(), colors.shadow());
-            var all = BookColor.PALETTE;
-            for (int i = 0; i < all.size(); i++) {
-                pen.getSkin().bar(g, 16 + i % 2 * 88, 158 + i / 2 * 11, 84, 7, 1 - i * .08, 0, all.get(i));
+    private static BookWidget palette() {
+        var rows = new Column(4);
+        var all = BookColor.PALETTE;
+        for (int i = 0; i < all.size(); i += 2) {
+            var row = new Row(4);
+            for (int j = i; j < Math.min(i + 2, all.size()); j++) {
+                var color = all.get(j);
+                double value = 1 - j * .08;
+                row.add(new Bar(() -> value, () -> color));
             }
+            rows.add(row);
         }
-
-        @Override
-        public List<BookWidget> widgets() {
-            return buttons;
-        }
+        return rows;
     }
 
-    private static final class PicturePage implements BookPage {
-        private final List<BookWidget> picture = List.of(
-            new Picture(new Area(206, 32, 176, 101), Identifier.withDefaultNamespace("textures/gui/title/background/panorama_0.png"), 1024, 1024));
+    private static BookWidget badge(String label, int count) {
+        return new Row(4)
+            .add(new TextLine(text(label)).setWidth(Length.FILL))
+            .add(new Badge(() -> text(String.valueOf(count))));
+    }
 
-        @Override
-        public void draw(Pen pen, float delta) {
-            var colors = pen.getSkin().getPage();
-            pen.heading("Picture and badges", 294);
-            pen.text("New chests", 206, 146, colors.text(), colors.shadow());
-            pen.badge("3", 382, 144);
-            pen.text("Found", 206, 162, colors.text(), colors.shadow());
-            pen.badge("128", 382, 160);
-        }
+    /** All buttons in a row are equally wide. */
+    private static BookWidget button(String label, Runnable click) {
+        return new TextButton(text(label), ButtonStyle.NORMAL, click).setWidth(Length.FILL);
+    }
 
-        @Override
-        public List<BookWidget> widgets() {
-            return picture;
-        }
+    private static Component text(String text) {
+        return Component.literal(text);
     }
 }

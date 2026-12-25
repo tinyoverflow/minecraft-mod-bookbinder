@@ -58,41 +58,100 @@ Pages use book coordinates: the book is 396 wide and 220 high, the fold is at 19
 
 ## Widgets
 
-A page can consist of ready-made widgets. The book draws them and passes mouse and keyboard on to them:
+A page usually consists of ready-made widgets that arrange themselves. The book draws them and passes mouse and keyboard on to them:
 
 ```java
-var rows = new Column(new Area(14, 32, 176, 172), 4).setScrolling()
-    .add(new SwitchRow(0, 0, Component.literal("Through walls"), () -> config.throughWalls, value -> config.throughWalls = value))
-    .add(new SliderRow(0, 0, Component.literal("Distance"), new NumberRange(16, 128, 8),
-        value -> Component.literal(value + " blocks"), () -> config.distance, value -> config.distance = value));
-
-BookPage left = new BookPage() {
-    @Override public void draw(Pen pen, float delta) { pen.heading("Settings", 101); }
-    @Override public List<BookWidget> widgets() { return List.of(rows); }
-};
+BookPage left = BookPage.left(Component.literal("Settings"), new Column(4).setScrolling()
+    .add(new SwitchRow(Component.literal("Through walls"), () -> config.throughWalls, value -> config.throughWalls = value))
+    .add(new SliderRow(Component.literal("Distance"), new NumberRange(16, 128, 8),
+        value -> Component.literal(value + " blocks"), () -> config.distance, value -> config.distance = value)));
 ```
 
 | Widget | For |
 |---|---|
-| `SwitchRow`, `ChoiceRow`, `SliderRow`, `NumberRow`, `ColorRow`, `ItemRow` | one value each, with a title |
-| `Row`, `Column` | arrange widgets next to and below each other, a column can scroll |
+| `Row`, `Column`, `Spacer` | arrange widgets next to and below each other, a column can scroll |
+| `TextLine`, `Paragraph`, `Badge`, `ItemIcon`, `Picture`, `Bar`, `EmptyHint` | show something |
+| `SwitchRow`, `ChoiceRow`, `SliderRow`, `NumberRow`, `TextRow`, `ColorRow`, `ItemRow` | one value each, with a title |
+| `TextInput`, `TextArea` | text with one line or several, without a title |
 | `SearchField` | typing right away, a cross to clear it, and an optional symbol for sorting |
 | `EntryList` | entries with icon, second line and number, highlights what was searched for |
 | `ItemGrid` | items in slots, nine in a row even next to a scroll bar |
+| `ColorPicker`, `ItemPicker` | what `ColorRow` and `ItemRow` open, directly on the page |
 | `TextButton`, `IconButton`, `PageTurner` | actions |
 | `ConfirmButton` | actions that cannot be undone, asks first |
-| `Picture`, `EmptyHint` | pictures and empty pages |
+| `Popover` | a note that a button opens, with any widgets on it, even some that open another note |
+
+Every widget has a sensible size. Change it with `setWidth` and `setHeight`:
+
+| Java | XML | Meaning |
+|---|---|---|
+| `Length.CONTENT` | `Auto` | as much as the widget needs |
+| `Length.fixed(60)` | `60` | pixels of the book |
+| `Length.share(2, 3)` | `2/3` | a part of the whole space |
+| `Length.FILL`, `Length.fill(2)` | `*`, `2*` | what all others leave over, also those that come later |
+
+With `setVisible(() -> …)` a widget disappears and the others move together. Without a `Row` or `Column` you can also give most widgets an `Area` and return them from `BookPage.widgets()`.
 
 - Create widgets once, not in `widgets()` or with every frame. They remember where the player scrolled and what is open.
 - Widgets read and write your values with the functions you give them and never keep a copy, only `PageTurner` knows its page itself. A slider reports every step while it is dragged, so save your file later. The best place is `closed()` in your screen, there a number typed last already counts.
 - `SearchQuery` finds words in several texts. Filter with `matches`, or use `rate` to forgive typos as well and to show the best entries first.
-- For your own widgets extend `BookWidget`, for notes on top of the page `BookOverlay`.
+- For your own widgets extend `Composite` if they consist of others, otherwise `BookWidget`. For something on top of the page use `Popover`, or extend `BookOverlay` to draw it yourself.
 
 `ProgressBar` moves smoothly to its new value, unless you call `setAnimated(false)`. With `setShowsLoss(true)` the lost part stays white for a moment, for example for health. `BookColor` has colors that match the book, `BookColor.of(0x3366CC)` makes your own, `BookColor.of(0x3366CC, 0x7FA6FF)` with another shade for the dark design. The light and dark edges are calculated.
 
 Players can turn off all animations for every mod at once, with `"animations": false` in `config/bookbinder.json`. Everything in Bookbinder follows that by itself, and mods cannot override it. If you move something yourself, use `Spring` or ask `Animations.areEnabled()`.
 
 A `ScrollArea` moves smoothly and fades out into the paper where more follows. Draw your content with `scroll.draw(pen, () -> …)`.
+
+## Pages in XML
+
+Instead of building a page in Java, you can describe it in a file and bind it to an object of yours, similar to XAML:
+
+```java
+public class SettingsModel {
+    public boolean throughWalls = true;
+    private int distance = 64;
+
+    public int getDistance() { return distance; }
+    public void setDistance(int distance) { this.distance = distance; }
+    public void reset() { throughWalls = true; distance = 64; }
+}
+```
+
+```xml
+<!-- assets/my-mod/bookbinder/settings.xml -->
+<Page xmlns="bookbinder" Title="{Text my-mod.settings}">
+    <Column Gap="4" Scroll="True">
+        <SwitchRow Title="Through walls" Value="{Binding throughWalls}"/>
+        <SliderRow Title="Distance" Value="{Binding distance}" Min="16" Max="128" Step="8"
+                   Format="%s blocks" Visible="{Binding throughWalls}"/>
+        <TextButton Text="Reset" Click="{Binding reset}"/>
+    </Column>
+</Page>
+```
+
+```java
+BookPage left = XmlPage.left(Identifier.fromNamespaceAndPath("my-mod", "settings"), new SettingsModel());
+```
+
+- **`{Binding name}`** is a public field, a getter with its setter, or a part of a record. For `Click` it is a public method. Paths like `{Binding chest.name}` work, and if something on the way is null, the widget is empty. `{Binding !name}` turns a flag around.
+- **You do not have to report changes.** Widgets read their values with every frame. So keep getters fast, and calculate expensive things only when something changes.
+- **`{Text key}`** is a translation from your language files. `Format="%s blocks"` or the key of a translation says how a value is shown.
+- **Lists** describe one entry: `<EntryList Items="{Binding chests}"><Entry Title="{Binding name}"/></EntryList>`. Inside, `{Binding …}` means the entry and `{Binding $root.…}` still the page. `<Repeat>` does the same with any widgets.
+- **Notes** stand inside of their button: `<TextButton Text="More"><Popover>…</Popover></TextButton>`.
+- **Widgets of your own** only need a file with `<Control>`. See [`fill_level.xml`](src/example/resources/assets/bookbinder-example/bookbinder/fill_level.xml), which [`chests.xml`](src/example/resources/assets/bookbinder-example/bookbinder/chests.xml) uses as `<my:fill_level chest="…"/>`. A widget written in Java is added with `Elements.register`.
+- **`Name="…"`** lets your code find a widget: `page.onLoaded(it -> it.find("list", EntryList.class).ifPresent(…))`. It runs again whenever the file was loaded again.
+- **F3+T** loads changed files while the game is running. After a mistake the last working page stays, and a toast shows the file and the line. Resource packs of the player can replace the files, those of servers cannot.
+
+`XmlPage.check` finds mistakes in a unit test, without starting the game:
+
+```java
+@Test void pagesFitTheirModels() {
+    XmlPage.check(Identifier.fromNamespaceAndPath("my-mod", "settings"), SettingsModel.class);
+}
+```
+
+**Completion in the IDE** comes from [the schema](src/main/resources/assets/bookbinder/schema/bookbinder.xsd). In IntelliJ open *Settings, Languages & Frameworks, Schemas and DTDs* and add the file with the URI `bookbinder`. It knows all elements, attributes and values. Names inside of `{Binding …}` are only checked by `XmlPage.check` and by the game.
 
 ## Toasts
 

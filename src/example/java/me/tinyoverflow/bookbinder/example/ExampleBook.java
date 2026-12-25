@@ -10,7 +10,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Shows every widget. Each page is a class of its own, copy what you need. */
+/** Shows every widget. Every tab has a class of its own, copy what you need. */
 public class ExampleBook extends BookbinderScreen {
     public final SettingsModel settings = new SettingsModel();
     public final ChestModel chests = new ChestModel();
@@ -24,13 +24,15 @@ public class ExampleBook extends BookbinderScreen {
         var input = new InputPages();
         var lists = new ListPages();
         var display = new DisplayPages();
+        var text = new TextPages();
         return List.of(
             tab("input", "Input", new ItemStack(Items.COMPARATOR), input.left, input.right),
             tab("lists", "Lists", new ItemStack(Items.SPYGLASS), lists.left, lists.right),
             tab("display", "Display", new ItemStack(Items.PAINTING), display.left, display.right),
-            tab("toasts", "Toasts", new ItemStack(Items.BELL), BookPage.EMPTY, new ToastsPage()),
+            tab("toasts", "Toasts", new ItemStack(Items.BELL), BookPage.EMPTY, new ToastsPage().page),
             // Both pages stand in assets/bookbinder-example/bookbinder. F3+T loads them again.
-            tab("xml", "XML", new ItemStack(Items.WRITABLE_BOOK), XmlPage.left(id("settings"), settings), XmlPage.right(id("chests"), chests)));
+            tab("xml", "XML", new ItemStack(Items.WRITABLE_BOOK), XmlPage.left(id("settings"), settings), XmlPage.right(id("chests"), chests)),
+            tab("text", "Text", new ItemStack(Items.FEATHER), text.left, text.right));
     }
 
     private static Identifier id(String path) {

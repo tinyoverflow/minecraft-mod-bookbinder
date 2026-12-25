@@ -3,12 +3,13 @@ package me.tinyoverflow.bookbinder.example;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.IntStream;
-import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.BookPage;
 import me.tinyoverflow.bookbinder.api.SearchQuery;
+import me.tinyoverflow.bookbinder.api.widget.Column;
 import me.tinyoverflow.bookbinder.api.widget.EntryList;
 import me.tinyoverflow.bookbinder.api.widget.EntryList.Entry;
 import me.tinyoverflow.bookbinder.api.widget.ItemGrid;
+import me.tinyoverflow.bookbinder.api.widget.Length;
 import me.tinyoverflow.bookbinder.api.widget.SearchField;
 import me.tinyoverflow.bookbinder.api.widget.SortField;
 import me.tinyoverflow.bookbinder.api.widget.SortOrder;
@@ -34,7 +35,7 @@ final class ListPages {
     private static final List<Comparator<Chest>> ORDERS = List.of(
         Comparator.comparing(Chest::name), Comparator.comparingInt(Chest::distance), Comparator.comparingInt(Chest::items));
 
-    private final EntryList<Chest> list = new EntryList<>(new Area(14, 50, 176, 154), ListPages::look, chest -> {});
+    private final EntryList<Chest> list = new EntryList<>(ListPages::look, chest -> {});
     private SearchQuery query = SearchQuery.EMPTY;
     private SortOrder order = new SortOrder(1, false);
 
@@ -42,23 +43,25 @@ final class ListPages {
     final BookPage right;
 
     ListPages() {
-        var search = new SearchField(new Area(14, 29, 176, 16), Component.literal("Search chests"), text -> {
+        var search = new SearchField(Component.literal("Search chests"), text -> {
             query = text;
             update();
         }).setSorting(List.of(
-            new SortField(Component.literal("Name"), false),
-            new SortField(Component.literal("Distance"), false),
-            new SortField(Component.literal("Amount"), true)), () -> order, wanted -> {
+            SortField.of(Component.literal("Name")),
+            SortField.of(Component.literal("Distance")),
+            SortField.of(Component.literal("Amount")).withDescendingFirst()), () -> order, wanted -> {
                 order = wanted;
                 update();
             });
         update();
-        left = new WidgetPage("Search", 101, List.of(search, list));
+        left = BookPage.left(Component.literal("Search"), new Column(5)
+            .add(search)
+            .add(list.setHeight(Length.FILL)));
 
-        var grid = new ItemGrid(new Area(206, 32, 176, 172), index -> {});
+        var grid = new ItemGrid(index -> {});
         var items = BuiltInRegistries.ITEM.stream().filter(it -> it != Items.AIR).limit(120).toList();
         grid.setItems(IntStream.range(0, items.size()).mapToObj(i -> ItemGrid.Slot.of(new ItemStack(items.get(i), 1 + i * 37 % 64)).withHighlight(i == 12)).toList());
-        right = new WidgetPage("Items", 294, List.of(grid));
+        right = BookPage.right(Component.literal("Items"), grid);
     }
 
     /** What to show is up to you, the list only draws it. */

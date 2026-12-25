@@ -30,7 +30,7 @@ In your `fabric.mod.json`, require at least the version you build against:
 }
 ```
 
-Keep this number up to date. If the player has a separate Bookbinder jar in the mods folder, Fabric Loader prefers it over the embedded ones, even if it is older. With the right minimum version, the game names the problem at startup instead of crashing later.
+Keep this number up to date. If the player has a separate Bookbinder jar in the mods folder, Fabric Loader prefers it over the embedded ones, even if it is older. The minimum version makes it skip a jar that is too old for your mod.
 
 ## A first book
 

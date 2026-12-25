@@ -20,7 +20,10 @@ public final class Skins {
         Config.get().setDesign(design);
     }
 
-    /** For mods that had their own choice of design: takes it over, unless there already is one for all mods. */
+    /**
+     * For mods that had their own choice of design before Bookbinder: takes it over, unless there already is one.
+     * It is stored permanently and applies to all mods, so do not use it to set a default for your mod.
+     */
     public static void adoptDesign(Design design) {
         if (!Config.get().hasDesign()) setDesign(design);
     }

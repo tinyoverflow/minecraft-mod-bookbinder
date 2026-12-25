@@ -80,6 +80,17 @@ public final class ScrollArea {
         this.offset = target = Math.clamp(offset, 0, getMax());
     }
 
+    /** Where it is moving to. */
+    public int getTarget() {
+        return (int) target;
+    }
+
+    /** Moves smoothly until that part of the content is visible, but not further than necessary. */
+    public void reveal(int top, int height) {
+        if (top < target) target = Math.clamp(top, 0, getMax());
+        else if (top + height > target + view.h()) target = Math.clamp(top + height - view.h(), 0, getMax());
+    }
+
     /** Moves smoothly. Several calls add up. */
     public void scrollBy(double distance) {
         target = Math.clamp(target + distance, 0, getMax());

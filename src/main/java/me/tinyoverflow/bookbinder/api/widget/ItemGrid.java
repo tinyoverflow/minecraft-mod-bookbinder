@@ -13,16 +13,29 @@ import net.minecraft.world.item.ItemStack;
 
 /** Items in slots. A page fits nine of them next to each other like a chest, with and without a scroll bar. */
 public final class ItemGrid extends BookWidget {
-    /** @param stack empty for an empty slot
-     *  @param count shown instead of the size of the stack, null for the real size
-     *  @param tooltip null for the usual one of the item */
-    public record Slot(ItemStack stack, String count, boolean highlighted, List<Component> tooltip) {
+    /** What is in a slot. */
+    public static final class Slot {
+        private final ItemStack stack;
+        private final String count;
+        private final boolean highlighted;
+        private final List<Component> tooltip;
+
+        private Slot(ItemStack stack, String count, boolean highlighted, List<Component> tooltip) {
+            this.stack = stack;
+            this.count = count;
+            this.highlighted = highlighted;
+            this.tooltip = tooltip;
+        }
+
+        /** Empty for an empty slot. */
         public static Slot of(ItemStack stack) {
             return new Slot(stack, null, false, null);
         }
 
+        /** Shown instead of the size of the stack, null for the real size. */
         public Slot withCount(String count) { return new Slot(stack, count, highlighted, tooltip); }
         public Slot withHighlight(boolean highlighted) { return new Slot(stack, count, highlighted, tooltip); }
+        /** Shown instead of the usual one of the item, null for the usual one. */
         public Slot withTooltip(List<Component> tooltip) { return new Slot(stack, count, highlighted, tooltip); }
     }
 

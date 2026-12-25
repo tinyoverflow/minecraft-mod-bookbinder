@@ -97,6 +97,8 @@ public final class Elements {
         layout();
         texts();
         settings();
+        inputs();
+        pickers();
         buttons();
         lists();
     }
@@ -160,6 +162,13 @@ public final class Elements {
             .with(title, item("Value", "The setting: an Item, or its id as String or Identifier.").required().writable()));
     }
 
+    private static void pickers() {
+        OWN.put("ColorPicker", Element.widget("Chooses a color, directly on the page.", a -> new ColorPicker(once(a, "Label"), a.rgb("Value"), a.changeRgb("Value")))
+            .with(rgb("Value", "A number like 0xRRGGBB.").required().writable(), text("Label", "For the narrator.")));
+        OWN.put("ItemPicker", Element.widget("Chooses one of all items, directly on the page.", a -> new ItemPicker(a.item("Value"), a.changeItem("Value")))
+            .with(item("Value", "An Item, or its id as String or Identifier.").required().writable()));
+    }
+
     private static ChoiceRow<Object> choiceRow(Attributes a) {
         var values = new ArrayList<Object>(a.list("Items").get());
         var names = new java.util.HashMap<Object, Supplier<Component>>();
@@ -192,21 +201,63 @@ public final class Elements {
         };
     }
 
+    private static void inputs() {
+        Attribute hint = text("Hint", "Shown while it is empty.");
+        OWN.put("TextInput", Element.widget("One line of text.", a -> {
+            var input = new TextInput(once(a, "Hint"), () -> once(a, "Text").getString(), a.changeText("Text")).setMaxLength(a.number("MaxLength").getAsInt());
+            if (a.has("Icon")) input.setIcon(a.choice("Icon", BookIcon.class));
+            if (a.has("Enter")) input.setEnter(a.command("Enter"));
+            return input;
+        }).with(text("Text", "What is in it, a String.").required().writable(), hint, number("MaxLength", "How many letters fit.").fallback("256"),
+            choice("Icon", BookIcon.class, "A symbol at the left."), command("Enter", "Called when the player presses Enter.")));
+        OWN.put("TextRow", Element.widget("A setting that is a short text.", a -> titled(new TextRow(once(a, "Title"), () -> once(a, "Value").getString(), a.changeText("Value")).setHint(a.text("Hint")).setMaxLength(a.number("MaxLength").getAsInt()), a))
+            .with(text("Title", "What the setting is called.").required(), text("Value", "The setting, a String.").required().writable(), hint, number("MaxLength", "How many letters fit.").fallback("256")));
+        OWN.put("TextArea", Element.widget("Text with several lines. It grows with the text and scrolls after that. With Height=\"*\" it takes what is left.", a -> {
+            var area = new TextArea(once(a, "Hint"), () -> once(a, "Text").getString(), a.changeText("Text")).setLines(a.number("Lines").getAsInt(), Math.max(a.number("Lines").getAsInt(), a.number("MaxLines").getAsInt()));
+            return a.has("MaxLength") ? area.setMaxLength(a.number("MaxLength").getAsInt()) : area;
+        }).with(text("Text", "What is in it, a String.").required().writable(), hint, number("MaxLength", "How many letters fit. Without it there is no limit."),
+            number("Lines", "How many are visible at least.").fallback("3"), number("MaxLines", "How many are visible at most before it scrolls.").fallback("6")));
+    }
+
     private static void buttons() {
-        Attribute click = command("Click", "The public method that is called.").required();
+        Attribute click = command("Click", "The public method that is called.");
+        Attribute onlyClick = command("Click", "The public method that is called.").required();
+        Element popover = Element.part("A note that opens below the button, with other widgets on it. It needs no Click then.").with(string("Name", "To find the Popover in the code, for example to close it."),
+            choice("Align", Align.class, "Which edge it has in common with the button."), number("Padding", "Distance between the edge of the note and its content.").fallback("8"), flag("Centered", "Whether it opens in the middle of the book, for questions.")).withWidgets();
         Attribute enabled = flag("Enabled", "Whether it can be clicked.").fallback("True");
-        OWN.put("TextButton", Element.widget("A button with a text.", a -> new TextButton(a.text("Text"), choose(a, "Style", ButtonStyle.class, ButtonStyle.NORMAL), a.command("Click")).setEnabled(a.flag("Enabled")))
-            .with(text("Text", "What it says.").required(), click, choice("Style", ButtonStyle.class, "Primary for the most important one."), enabled));
-        OWN.put("IconButton", Element.widget("A small button with a symbol.", a -> new IconButton(a.choice("Icon", BookIcon.class), once(a, "Tooltip"), a.command("Click")).setEnabled(a.flag("Enabled")))
-            .with(choice("Icon", BookIcon.class, "The symbol.").required(), text("Tooltip", "Has to say what the button does.").required(), click, enabled));
+        OWN.put("TextButton", Element.widget("A button with a text.", a -> {
+            var style = choose(a, "Style", ButtonStyle.class, ButtonStyle.NORMAL);
+            return (a.parts("Popover").isEmpty() ? new TextButton(a.text("Text"), style, a.command("Click")) : new TextButton(a.text("Text"), style, popover(a))).setEnabled(a.flag("Enabled"));
+        })
+            .with(text("Text", "What it says.").required(), click, choice("Style", ButtonStyle.class, "Primary for the most important one."), enabled).with("Popover", popover).checking(Elements::checkPopover));
+        OWN.put("IconButton", Element.widget("A small button with a symbol.", a -> {
+            var icon = a.choice("Icon", BookIcon.class);
+            return (a.parts("Popover").isEmpty() ? new IconButton(icon, once(a, "Tooltip"), a.command("Click")) : new IconButton(icon, once(a, "Tooltip"), popover(a))).setEnabled(a.flag("Enabled"));
+        })
+            .with(choice("Icon", BookIcon.class, "The symbol.").required(), text("Tooltip", "Has to say what the button does.").required(), click, enabled).with("Popover", popover).checking(Elements::checkPopover));
         OWN.put("ConfirmButton", Element.widget("A button for something that cannot be undone. It asks first.", a -> new ConfirmButton(once(a, "Text"), once(a, "Question"), once(a, "Explanation"), once(a, "Confirm"), a.command("Click")).setEnabled(a.flag("Enabled")))
-            .with(text("Text", "What it says.").required(), text("Question", "The heading of the note.").required(), text("Explanation", "What will happen."), text("Confirm", "What the button on the note says.").required(), click, enabled));
+            .with(text("Text", "What it says.").required(), text("Question", "The heading of the note.").required(), text("Explanation", "What will happen."), text("Confirm", "What the button on the note says.").required(), onlyClick, enabled));
         OWN.put("PageTurner", Element.widget("Arrows to turn pages.", a -> {
             var turner = new PageTurner(a.number("Pages"), a.changeNumber("Page"));
             var page = a.number("Page");
             a.onFrame(() -> turner.setPage(page.getAsInt()));
             return turner;
         }).with(number("Pages", "How many there are.").required(), number("Page", "The open one, the first is 0.").required().writable()));
+    }
+
+    private static void checkPopover(Attributes a) {
+        int popovers = a.parts("Popover").size();
+        if (popovers > 1) throw new IllegalArgumentException("Only one <Popover> can open");
+        if (popovers == 1 == a.has("Click")) throw new IllegalArgumentException("It needs either Click or a <Popover>");
+    }
+
+    private static Popover popover(Attributes button) {
+        Attributes a = button.parts("Popover").getFirst();
+        var widgets = a.getWidgets();
+        var popover = new Popover(widgets.size() == 1 ? widgets.getFirst() : new Column(4).setWidgets(widgets)).setAlign(choose(a, "Align", Align.class, Align.START)).setPadding(a.number("Padding").getAsInt());
+        if (a.flag("Centered").getAsBoolean()) popover.setCentered();
+        a.giveName(popover);
+        return popover;
     }
 
     private static void lists() {
@@ -227,7 +278,7 @@ public final class Elements {
         SearchField[] self = new SearchField[1];
         var change = a.changeQuery("Text", () -> self[0].getText());
         var field = self[0] = new SearchField(once(a, "Hint"), change);
-        var fields = a.parts("SortField").stream().map(it -> new SortField(once(it, "Name"), it.flag("Descending").getAsBoolean())).toList();
+        var fields = a.parts("SortField").stream().map(it -> it.flag("Descending").getAsBoolean() ? SortField.of(once(it, "Name")).withDescendingFirst() : SortField.of(once(it, "Name"))).toList();
         if (a.has("Order") && !fields.isEmpty()) {
             var order = a.value("Order");
             field.setSorting(fields, () -> order.get() instanceof SortOrder now ? now : new SortOrder(0, false), a.changeValue("Order")::accept);

@@ -17,7 +17,21 @@ import net.minecraft.world.level.ItemLike;
 /** A list that scrolls. One entry can be selected. */
 public final class EntryList<T> extends BookWidget {
     /** How an entry looks. Everything except the title can be missing. */
-    public record Entry(Component title, ItemStack icon, Component line, String number, List<Component> tooltip) {
+    public static final class Entry {
+        private final Component title;
+        private final ItemStack icon;
+        private final Component line;
+        private final String number;
+        private final List<Component> tooltip;
+
+        private Entry(Component title, ItemStack icon, Component line, String number, List<Component> tooltip) {
+            this.title = title;
+            this.icon = icon;
+            this.line = line;
+            this.number = number;
+            this.tooltip = List.copyOf(tooltip);
+        }
+
         public static Entry of(Component title) {
             return new Entry(title, ItemStack.EMPTY, null, null, List.of());
         }

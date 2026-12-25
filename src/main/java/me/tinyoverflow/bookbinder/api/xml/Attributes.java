@@ -298,6 +298,11 @@ public final class Attributes {
         };
     }
 
+    /** For parts with a name. Widgets get theirs without it. */
+    void giveName(BookWidget widget) {
+        if (has("Name")) builder.named.putIfAbsent(string("Name"), widget);
+    }
+
     /** Runs before every frame, for widgets that have to be told about new values. */
     public void onFrame(Runnable update) {
         builder.updates.add(update);

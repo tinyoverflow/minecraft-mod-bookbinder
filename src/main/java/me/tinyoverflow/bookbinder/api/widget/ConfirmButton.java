@@ -4,14 +4,17 @@ import java.util.function.BooleanSupplier;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
 import me.tinyoverflow.bookbinder.api.Pen;
-import me.tinyoverflow.bookbinder.internal.ConfirmSheet;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 /** A button for something that cannot be undone. It asks first, and only a click on {@code confirm} runs the action. */
 public final class ConfirmButton extends BookWidget {
+    private static final int NOTE_WIDTH = 160;
+    private static final int MAX_LINES = 14;
+
     private final Component label;
-    private final ConfirmSheet sheet;
+    private final Popover popover;
     private BooleanSupplier enabled = () -> true;
 
     public ConfirmButton(Component label, Component question, Component explanation, Component confirm, Runnable action) {
@@ -21,7 +24,20 @@ public final class ConfirmButton extends BookWidget {
     public ConfirmButton(Area area, Component label, Component question, Component explanation, Component confirm, Runnable action) {
         super(area);
         this.label = label;
-        sheet = new ConfirmSheet(question, explanation, confirm, action);
+        popover = new Popover(new Column(8)
+            .add(new TextLine(question).setStyle(TextStyle.HEADING).setAlign(Align.CENTER).setWidth(Length.FILL))
+            .add(new Paragraph(explanation).setAlign(Align.CENTER).setMaxLines(MAX_LINES))
+            .add(new Row(6)
+                .add(button(CommonComponents.GUI_CANCEL, ButtonStyle.NORMAL, () -> {}))
+                .add(button(confirm, ButtonStyle.PRIMARY, action)))
+            .setWidth(Length.fixed(NOTE_WIDTH))).setCentered().setPadding(10).setLook(3);
+    }
+
+    private BookWidget button(Component label, ButtonStyle style, Runnable click) {
+        return new TextButton(label, style, () -> {
+            getOverlay().close();
+            click.run();
+        }).setWidth(Length.FILL);
     }
 
     public ConfirmButton setEnabled(BooleanSupplier enabled) {
@@ -43,12 +59,12 @@ public final class ConfirmButton extends BookWidget {
     @Override
     public boolean click(double x, double y, boolean doubleClick) {
         if (!enabled.getAsBoolean()) return false;
-        sheet.open();
+        popover.open();
         return true;
     }
 
     @Override
     public BookOverlay getOverlay() {
-        return sheet;
+        return popover;
     }
 }

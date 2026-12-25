@@ -16,15 +16,16 @@ import me.tinyoverflow.bookbinder.api.Design;
 import me.tinyoverflow.bookbinder.api.Skins;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.api.widget.ItemGrid;
+import me.tinyoverflow.bookbinder.api.widget.ItemPicker;
 import me.tinyoverflow.bookbinder.api.widget.SortOrder;
 import me.tinyoverflow.bookbinder.api.xml.XmlPage;
 import me.tinyoverflow.bookbinder.example.ExampleBook;
-import me.tinyoverflow.bookbinder.internal.ItemSheet;
 import me.tinyoverflow.bookbinder.example.SettingsModel;
 import me.tinyoverflow.bookbinder.internal.Config;
 import me.tinyoverflow.bookbinder.internal.Reloads;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -55,6 +56,11 @@ public class WidgetGameTest implements FabricClientGameTest {
             sorting();
             lists();
             grids();
+            texts();
+            longTexts();
+            textsInAColumn();
+            notesInNotes();
+            pickersOnAPage();
             xml();
             screenshots();
         }
@@ -234,25 +240,25 @@ public class WidgetGameTest implements FabricClientGameTest {
         book(book -> check(sheet(book).getFound().size() > 1000, "Items: " + sheet(book).getFound().size()));
         context.getInput().typeChars("sword");
         context.waitTick();
-        book(book -> check(!sheet(book).getFound().isEmpty() && sheet(book).getFound().stream().allMatch(it -> it.id().getPath().contains("sword") || it.name().toLowerCase(Locale.ROOT).contains("sword")),
+        book(book -> check(!sheet(book).getFound().isEmpty() && sheet(book).getFound().stream().allMatch(it -> it.toString().contains("sword")),
             "Found: " + sheet(book).getFound()));
         context.takeScreenshot("items");
         window(1000, 700, 2);
         context.getInput().typeChars("zzz");
         context.waitTick();
-        book(book -> check(sheet(book).getFound().isEmpty() && sheet(book).isOpen(), "Lost the text or the focus after resizing"));
+        book(book -> check(sheet(book).getFound().isEmpty() && book.item.getOverlay().isOpen(), "Lost the text or the focus after resizing"));
         window(1680, 944, 4);
         for (int i = 0; i < 8; i++) context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
         context.getInput().typeChars("daimond");
         context.waitTick();
-        book(book -> check(sheet(book).getFound().getFirst().item() == Items.DIAMOND, "First: " + sheet(book).getFound().getFirst()));
+        book(book -> check(sheet(book).getFound().getFirst() == Items.DIAMOND, "First: " + sheet(book).getFound().getFirst()));
         clickIn(book -> book.item.getOverlay(), .1, .25);
         book(book -> check(book.chosen == Items.DIAMOND, "Chosen: " + book.chosen));
         context.waitTicks(ANIMATION);
     }
 
-    private static ItemSheet sheet(WidgetBook book) {
-        return (ItemSheet) book.item.getOverlay();
+    private static ItemPicker sheet(WidgetBook book) {
+        return (ItemPicker) book.item.getOverlay().getChildren().getFirst();
     }
 
     private void withoutAnimations() {
@@ -271,6 +277,7 @@ public class WidgetGameTest implements FabricClientGameTest {
         open(0);
         click(300, 38);
         context.waitTicks(ANIMATION);
+        book(book -> check(book.confirm.getOverlay().getArea().w() == 180, "The note is as wide as its text: " + book.confirm.getOverlay().getArea().w()));
         context.takeScreenshot("confirm");
         context.getInput().pressKey(InputConstants.KEY_RETURN);
         clickIn(book -> book.confirm.getOverlay(), .3, .85);
@@ -327,22 +334,22 @@ public class WidgetGameTest implements FabricClientGameTest {
         open(1);
         click(182, 37);
         context.waitTicks(ANIMATION);
-        clickIn(book -> book.search.getOverlay(), .5, .75);
+        clickIn(book -> book.sortNote(), .5, .75);
         order(new SortOrder(1, true));
-        clickIn(book -> book.search.getOverlay(), .5, .75);
+        clickIn(book -> book.sortNote(), .5, .75);
         order(new SortOrder(1, false));
         context.takeScreenshot("sorting");
-        clickIn(book -> book.search.getOverlay(), .5, .25);
+        clickIn(book -> book.sortNote(), .5, .25);
         order(new SortOrder(0, false));
         click(300, 200);
-        book(book -> check(!book.search.getOverlay().isOpen(), "Still open after a click next to it"));
+        book(book -> check(!book.sortNote().isOpen(), "Still open after a click next to it"));
         type("a");
         book(book -> check(book.search.getText().equals("a"), "The field lost its focus"));
         context.waitTicks(ANIMATION);
     }
 
     private void order(SortOrder expected) {
-        book(book -> check(book.order.equals(expected) && book.search.getOverlay().isOpen(), "Order: " + book.order));
+        book(book -> check(book.order.equals(expected) && book.sortNote().isOpen(), "Order: " + book.order));
     }
 
     private void lists() {
@@ -377,6 +384,163 @@ public class WidgetGameTest implements FabricClientGameTest {
             check(book.grid.getColumns() == 5, "Columns: " + book.grid.getColumns());
             book.grid.setItems(List.of());
         });
+    }
+
+    private void texts() {
+        open(2);
+        // The title belongs to the field.
+        click(30, 40);
+        type("Barn");
+        book(book -> check(book.name.equals("Barn"), "Name: " + book.name));
+        type("house");
+        book(book -> check(book.name.equals("Barnhous"), "Longer than allowed: " + book.name));
+
+        click(100, 70);
+        type("one");
+        context.getInput().pressKey(InputConstants.KEY_RETURN);
+        type("two");
+        context.getInput().pressKey(InputConstants.KEY_UP);
+        type("x");
+        book(book -> check(book.note.equals("onex\ntwo"), "Lines: " + book.note));
+        window(1000, 700, 2);
+        type("y");
+        book(book -> check(book.note.equals("onexy\ntwo"), "After resizing: " + book.note));
+        window(1680, 944, 4);
+        selectAll();
+        type("hello world");
+        context.waitTicks(ANIMATION);
+        click(55, 63);
+        click(55, 63);
+        type("x");
+        book(book -> check(book.note.equals("hello x"), "A double click does not mark a word: " + book.note));
+
+        // Somebody else changes it.
+        click(30, 40);
+        book(book -> book.note = "other");
+        context.waitTicks(ANIMATION);
+        click(170, 63);
+        type("!");
+        book(book -> {
+            check(book.note.equals("other!"), "Not the new text: " + book.note);
+            book.noted = false;
+        });
+        context.waitTick();
+        book(book -> check(book.getFocused() == null, "An invisible field has the focus"));
+        type("lost");
+        book(book -> check(book.note.equals("other!"), "Typed into an invisible field: " + book.note));
+    }
+
+    /** The simulated keyboard does not say that Control is held. */
+    private void selectAll() {
+        context.runOnClient(client -> client.gui.screen().keyPressed(new KeyEvent(InputConstants.KEY_A, 'a', InputConstants.MOD_CONTROL)));
+        context.waitTick();
+    }
+
+    private void longTexts() {
+        open(2);
+        click(100, 70);
+        book(book -> check(book.noteArea.getArea().h() == 38, "Height: " + book.noteArea.getArea().h()));
+        // No spaces, so it has to break inside of the word.
+        type("m".repeat(120));
+        context.waitTicks(10);
+        book(book -> {
+            check(book.noteArea.getArea().h() == 58, "Did not grow: " + book.noteArea.getArea().h());
+            check(!book.noteArea.getScroll().canScroll(), "Scrolls without a reason");
+        });
+        type("m".repeat(300));
+        context.waitTicks(10);
+        book(book -> {
+            var scroll = book.noteArea.getScroll();
+            check(book.note.length() == 400, "Limit: " + book.note.length());
+            check(book.noteArea.getArea().h() == 68 && scroll.canScroll() && scroll.getOffset() == scroll.getMax(), "The cursor is not visible: " + scroll.getOffset());
+        });
+        context.takeScreenshot("text-limit");
+        point(100, 70);
+        context.getInput().scroll(20);
+        context.waitTicks(10);
+        book(book -> check(book.noteArea.getScroll().getOffset() == 0, "The mouse wheel does not scroll it"));
+        context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+        context.waitTicks(10);
+        book(book -> check(book.note.length() == 399 && book.noteArea.getScroll().getOffset() == book.noteArea.getScroll().getMax(), "Deleted where nobody can see it"));
+        selectAll();
+        context.takeScreenshot("text-selected");
+        context.getInput().pressKey(InputConstants.KEY_DELETE);
+        context.waitTicks(2);
+        book(book -> check(book.note.isEmpty() && book.noteArea.getArea().h() == 38, "Not empty: " + book.note));
+    }
+
+    private void textsInAColumn() {
+        open(2);
+        click(300, 50);
+        point(300, 100);
+        context.getInput().scroll(-20);
+        context.waitTicks(10);
+        book(book -> check(book.manyAreas.getScroll().getOffset() == book.manyAreas.getScroll().getMax(), "Not at the end"));
+        type("a");
+        context.waitTicks(10);
+        book(book -> check(book.many[0].equals("a") && book.manyAreas.getScroll().getOffset() <= 4, "Typed where nobody can see it: " + book.manyAreas.getScroll().getOffset()));
+    }
+
+    private void notesInNotes() {
+        open(3);
+        click(20, 38);
+        context.waitTicks(ANIMATION);
+        clickIn(book -> book.noteName, .5, .5);
+        type("ab");
+        context.getInput().pressKey(InputConstants.KEY_RETURN);
+        context.waitTick();
+        book(book -> check(book.name.equals("ab") && book.entered == 1, "Typed: " + book.name + ", entered: " + book.entered));
+        clickIn(book -> book.noteChoice, .5, .5);
+        context.waitTicks(ANIMATION);
+        context.takeScreenshot("note-in-note");
+        book(book -> check(book.noteChoice.getOverlay().isOpen() && book.getFocused() == null, "The note on the note did not open"));
+        // Only what is on top closes.
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(ANIMATION);
+        book(book -> check(!book.noteChoice.getOverlay().isShowing() && book.popover.isOpen(), "Escape closed the wrong note"));
+        clickIn(book -> book.noteName, .9, .5);
+        type("c");
+        book(book -> check(book.name.equals("abc"), "The field on the outer note does not work any more: " + book.name));
+        clickIn(book -> book.noteChoice, .5, .5);
+        context.waitTicks(ANIMATION);
+        click(380, 210);
+        book(book -> check(!book.noteChoice.getOverlay().isOpen() && book.popover.isOpen(), "A click next to both closed the wrong note"));
+        context.waitTicks(ANIMATION);
+        clickIn(book -> book.noteChoice, .5, .5);
+        context.waitTicks(ANIMATION);
+        clickIn(book -> book.noteChoice.getOverlay(), .5, .84);
+        book(book -> check(book.choice.equals("c") && book.popover.isOpen(), "Chosen: " + book.choice));
+        context.waitTicks(ANIMATION);
+
+        // The note grows with its content.
+        int before = context.computeOnClient(client -> ((WidgetBook) client.gui.screen()).popover.getArea().h());
+        book(book -> book.note = "a\nb\nc\nd\ne");
+        context.waitTicks(2);
+        book(book -> check(book.popover.getArea().h() == before + 20, "Height: " + before + ", then " + book.popover.getArea().h()));
+
+        // Somebody closes the outer one while the inner one is open.
+        clickIn(book -> book.noteChoice, .5, .5);
+        context.waitTicks(ANIMATION);
+        book(book -> book.popover.close());
+        context.waitTicks(ANIMATION);
+        book(book -> check(!book.popover.isShowing(), "Still there"));
+        type("x");
+        book(book -> check(book.name.equals("abc"), "Typed into a closed note: " + book.name));
+        click(20, 38);
+        context.waitTicks(ANIMATION);
+        book(book -> check(book.popover.isOpen() && !book.noteChoice.getOverlay().isShowing(), "The inner note opened again on its own"));
+    }
+
+    private void pickersOnAPage() {
+        open(3);
+        clickIn(book -> book.colorPicker, .42, .001);
+        book(book -> check(book.color != 0x3366cc && (book.color & 0xff) == 0xff, "Color: " + Integer.toHexString(book.color)));
+        type("diamond_sword");
+        context.waitTick();
+        context.takeScreenshot("pickers");
+        book(book -> check(book.itemPicker.getFound().equals(List.of(Items.DIAMOND_SWORD)), "Found: " + book.itemPicker.getFound()));
+        click(214, 60);
+        book(book -> check(book.chosen == Items.DIAMOND_SWORD, "Chosen: " + book.chosen));
     }
 
     private void xml() {
@@ -479,6 +643,11 @@ public class WidgetGameTest implements FabricClientGameTest {
             click(300, 108);
             context.waitTicks(16);
             context.takeScreenshot("xml-" + name);
+            tab(5);
+            click(300, 90);
+            point(100, 90);
+            context.waitTicks(2);
+            context.takeScreenshot("text-" + name);
         }
         context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
     }

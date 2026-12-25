@@ -13,6 +13,7 @@ public final class TextButton extends BookWidget {
     private final Supplier<Component> label;
     private final ButtonStyle style;
     private final Runnable click;
+    private Popover popover;
     private BooleanSupplier enabled = () -> true;
 
     public TextButton(Component label, ButtonStyle style, Runnable click) {
@@ -33,6 +34,16 @@ public final class TextButton extends BookWidget {
         this.label = label;
         this.style = style;
         this.click = click;
+    }
+
+    /** Opens something below it. */
+    public TextButton(Supplier<Component> label, ButtonStyle style, Popover popover) {
+        this(label, style, popover::open);
+        this.popover = popover.attachTo(this);
+    }
+
+    public TextButton(Component label, ButtonStyle style, Popover popover) {
+        this(() -> label, style, popover);
     }
 
     public TextButton setEnabled(BooleanSupplier enabled) {
@@ -56,5 +67,10 @@ public final class TextButton extends BookWidget {
         if (!enabled.getAsBoolean()) return false;
         click.run();
         return true;
+    }
+
+    @Override
+    public BookOverlay getOverlay() {
+        return popover;
     }
 }

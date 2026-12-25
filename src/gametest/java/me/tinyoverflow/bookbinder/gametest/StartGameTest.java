@@ -6,7 +6,7 @@ import me.tinyoverflow.bookbinder.api.BookToast;
 import me.tinyoverflow.bookbinder.api.Design;
 import me.tinyoverflow.bookbinder.api.Skins;
 import me.tinyoverflow.bookbinder.api.Toasts;
-import me.tinyoverflow.bookbinder.internal.ItemSheet;
+import me.tinyoverflow.bookbinder.api.widget.ItemPicker;
 import me.tinyoverflow.bookbinder.internal.ToastOverlay;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -37,7 +37,7 @@ public class StartGameTest implements ClientModInitializer, FabricClientGameTest
         context.runOnClient(client -> {
             var book = (WidgetBook) client.gui.screen();
             book.item.getOverlay().open();
-            check(((ItemSheet) book.item.getOverlay()).getFound().isEmpty(), "Found items without a world");
+            check(((ItemPicker) book.item.getOverlay().getChildren().getFirst()).getFound().isEmpty(), "Found items without a world");
         });
         context.waitTicks(5);
         context.takeScreenshot("items-unknown");

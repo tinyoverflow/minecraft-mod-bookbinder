@@ -23,6 +23,19 @@ class ScrollAreaTest {
         assertEquals(0, area.getOffset());
     }
 
+    @Test void revealsWithoutMovingMoreThanNecessary() {
+        area.reveal(0, 10);
+        assertEquals(0, area.getTarget());
+        area.reveal(100, 10);
+        assertEquals(60, area.getTarget());
+        area.reveal(70, 10);
+        assertEquals(60, area.getTarget());
+        area.reveal(30, 10);
+        assertEquals(30, area.getTarget());
+        area.reveal(500, 10);
+        assertEquals(150, area.getTarget());
+    }
+
     @Test void movesUpWhenTheContentShrinks() {
         area.setOffset(150);
         area.setContent(60);

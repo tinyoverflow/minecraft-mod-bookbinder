@@ -14,6 +14,7 @@ public final class IconButton extends BookWidget {
     private final BookIcon icon;
     private final Component tooltip;
     private final Runnable click;
+    private Popover popover;
     private BooleanSupplier enabled = () -> true;
 
     public IconButton(BookIcon icon, Component tooltip, Runnable click) {
@@ -25,6 +26,12 @@ public final class IconButton extends BookWidget {
         this.icon = icon;
         this.tooltip = tooltip;
         this.click = click;
+    }
+
+    /** Opens something below it. */
+    public IconButton(BookIcon icon, Component tooltip, Popover popover) {
+        this(icon, tooltip, popover::open);
+        this.popover = popover.attachTo(this);
     }
 
     public IconButton setEnabled(BooleanSupplier enabled) {
@@ -43,5 +50,10 @@ public final class IconButton extends BookWidget {
         if (!enabled.getAsBoolean()) return false;
         click.run();
         return true;
+    }
+
+    @Override
+    public BookOverlay getOverlay() {
+        return popover;
     }
 }

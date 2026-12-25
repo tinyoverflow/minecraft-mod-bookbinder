@@ -8,22 +8,30 @@ import me.tinyoverflow.bookbinder.api.BookTab;
 import me.tinyoverflow.bookbinder.api.BookbinderScreen;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
 import me.tinyoverflow.bookbinder.api.Pen;
+import me.tinyoverflow.bookbinder.api.widget.BookOverlay;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.api.widget.ChoiceRow;
+import me.tinyoverflow.bookbinder.api.widget.ColorPicker;
 import me.tinyoverflow.bookbinder.api.widget.ColorRow;
 import me.tinyoverflow.bookbinder.api.widget.ConfirmButton;
 import me.tinyoverflow.bookbinder.api.widget.EntryList;
 import me.tinyoverflow.bookbinder.api.widget.ItemGrid;
+import me.tinyoverflow.bookbinder.api.widget.ItemPicker;
 import me.tinyoverflow.bookbinder.api.widget.ItemRow;
+import me.tinyoverflow.bookbinder.api.widget.Length;
 import me.tinyoverflow.bookbinder.api.widget.NumberRange;
 import me.tinyoverflow.bookbinder.api.widget.NumberRow;
 import me.tinyoverflow.bookbinder.api.widget.PageTurner;
+import me.tinyoverflow.bookbinder.api.widget.Popover;
 import me.tinyoverflow.bookbinder.api.widget.SearchField;
 import me.tinyoverflow.bookbinder.api.widget.SliderRow;
 import me.tinyoverflow.bookbinder.api.widget.SortField;
 import me.tinyoverflow.bookbinder.api.widget.SortOrder;
 import me.tinyoverflow.bookbinder.api.widget.SwitchRow;
+import me.tinyoverflow.bookbinder.api.widget.TextArea;
 import me.tinyoverflow.bookbinder.api.widget.TextButton;
+import me.tinyoverflow.bookbinder.api.widget.TextInput;
+import me.tinyoverflow.bookbinder.api.widget.TextRow;
 import me.tinyoverflow.bookbinder.api.widget.Column;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -64,12 +72,34 @@ class WidgetBook extends BookbinderScreen {
     final List<String> columnChoices = new ArrayList<>(List.of("x", "x", "x", "x", "x", "x", "x", "x"));
 
     final SearchField search = new SearchField(new Area(14, 29, 176, 16), text("Search"), query -> {})
-        .setSorting(List.of(new SortField(text("Name"), false), new SortField(text("Amount"), true)), () -> order, value -> order = value);
+        .setSorting(List.of(SortField.of(text("Name")), SortField.of(text("Amount")).withDescendingFirst()), () -> order, value -> order = value);
+    BookOverlay sortNote() { return search.getChildren().getLast().getOverlay(); }
     final EntryList<String> list = new EntryList<>(new Area(14, 50, 176, 100), it -> EntryList.Entry.of(text(it)).withLine(text("Line")), value -> entry = value);
     final ItemGrid grid = new ItemGrid(new Area(206, 30, 176, 100), index -> slot = index);
 
+    String name = "";
+    String note = "";
+    boolean noted = true;
+    final TextRow nameRow = new TextRow(text("Name"), () -> name, value -> name = value).setMaxLength(8);
+    final TextArea noteArea = new TextArea(text("Note"), () -> note, value -> note = value).setMaxLength(400);
+    final Column texts = new Column(new Area(14, 30, 176, 172), 4).add(nameRow).add(noteArea.setVisible(() -> noted));
+    final String[] many = {"", "", "", "", "", ""};
+    final Column manyAreas = new Column(new Area(206, 30, 176, 172), 4).setScrolling();
+
+    int entered;
+    final TextInput noteName = new TextInput(text("Name"), () -> name, value -> name = value).setEnter(() -> entered++);
+    final ChoiceRow<String> noteChoice = new ChoiceRow<>(text("Choice"), List.of("a", "b", "c"), WidgetBook::text, () -> choice, value -> choice = value);
+    final Popover popover = new Popover(new Column(4).add(noteName).add(noteChoice).add(new TextArea(text("Note"), () -> note, value -> note = value)));
+    final TextButton opener = new TextButton(text("Open"), ButtonStyle.NORMAL, popover);
+    final ColorPicker colorPicker = new ColorPicker(text("Color"), () -> color, value -> color = value);
+    final ItemPicker itemPicker = new ItemPicker(() -> chosen, value -> chosen = value);
+
     WidgetBook() {
         super(Component.empty());
+        for (int i = 0; i < many.length; i++) {
+            int index = i;
+            manyAreas.add(new TextArea(text("Note " + i), () -> many[index], value -> many[index] = value));
+        }
         for (int i = 0; i < columnChoices.size(); i++) {
             int index = i;
             column.add(new ChoiceRow<>(0, 0, text("Row " + i), List.of("x", "y", "z"), WidgetBook::text, () -> columnChoices.get(index), value -> columnChoices.set(index, value)));
@@ -94,7 +124,9 @@ class WidgetBook extends BookbinderScreen {
     protected List<BookTab> tabs() {
         return List.of(
             tab("rows", new Page(List.of(toggle, choices, slider, numbers, colors, item)), new Page(List.of(confirm, disabled, turner, column))),
-            tab("lists", new Page(List.of(search, list)), new Page(List.of(grid))));
+            tab("lists", new Page(List.of(search, list)), new Page(List.of(grid))),
+            tab("texts", new Page(List.of(texts)), new Page(List.of(manyAreas))),
+            tab("notes", new Page(List.of(new Column(new Area(14, 30, 176, 172), 4).add(opener).add(colorPicker))), new Page(List.of(new Column(new Area(206, 30, 176, 172), 4).add(itemPicker.setHeight(Length.FILL).setWidth(Length.FILL))))));
     }
 
     private static BookTab tab(String id, BookPage left, BookPage right) {

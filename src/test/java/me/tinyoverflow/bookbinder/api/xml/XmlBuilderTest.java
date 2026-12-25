@@ -2,6 +2,7 @@ package me.tinyoverflow.bookbinder.api.xml;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -15,6 +16,7 @@ import me.tinyoverflow.bookbinder.api.BookColor;
 import me.tinyoverflow.bookbinder.api.widget.Align;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.api.widget.Column;
+import me.tinyoverflow.bookbinder.api.widget.Popover;
 import me.tinyoverflow.bookbinder.api.widget.Spacer;
 import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.BeforeEach;
@@ -81,6 +83,18 @@ class XmlBuilderTest {
     private Attributes probe(String attributes) {
         build("<t:probe " + attributes + "/>");
         return PROBES.getLast();
+    }
+
+    @Test void buttonsOpenNotes() {
+        var button = build("<TextButton Text=\"More\"><Popover Name=\"note\"><Spacer Size=\"3\"/><t:probe Text=\"{Binding text}\"/></Popover></TextButton>").content();
+        var popover = assertInstanceOf(Popover.class, button.getOverlay());
+        assertInstanceOf(Column.class, popover.getContent());
+        assertEquals("a", PROBES.getLast().text("Text").get().getString());
+        PROBES.clear();
+        fails("<TextButton Text=\"More\"/>", "It needs either Click or a <Popover>");
+        fails("<TextButton Text=\"More\" Click=\"{Binding save}\"><Popover/></TextButton>", "It needs either Click or a <Popover>");
+        fails("<TextButton Text=\"More\"><Popover/><Popover/></TextButton>", "Only one <Popover>");
+        fails("<TextButton Text=\"More\"><Popover><t:probe Text=\"{Binding wrong}\"/></Popover></TextButton>", "wrong");
     }
 
     private void fails(String content, String message) {

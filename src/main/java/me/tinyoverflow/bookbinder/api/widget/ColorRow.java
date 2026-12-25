@@ -4,14 +4,13 @@ import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.Pen;
-import me.tinyoverflow.bookbinder.internal.ColorSheet;
 import me.tinyoverflow.bookbinder.internal.Hsv;
 import net.minecraft.network.chat.Component;
 
 /** A color as {@code 0xRRGGBB}. */
 public final class ColorRow extends SettingRow {
     private final IntSupplier value;
-    private final ColorSheet sheet;
+    private final Popover popover;
 
     public ColorRow(Component title, IntSupplier value, IntConsumer change) {
         this(0, 0, title, value, change);
@@ -20,7 +19,7 @@ public final class ColorRow extends SettingRow {
     public ColorRow(int x, int y, Component title, IntSupplier value, IntConsumer change) {
         super(x, y, HEIGHT, title);
         this.value = value;
-        sheet = new ColorSheet(this::getArea, title, value, change);
+        popover = new Popover(new ColorPicker(title, value, change)).attachTo(this).setAlign(Align.END);
     }
 
     @Override
@@ -40,12 +39,12 @@ public final class ColorRow extends SettingRow {
 
     @Override
     public boolean click(double x, double y, boolean doubleClick) {
-        sheet.open();
+        popover.open();
         return true;
     }
 
     @Override
     public BookOverlay getOverlay() {
-        return sheet;
+        return popover;
     }
 }

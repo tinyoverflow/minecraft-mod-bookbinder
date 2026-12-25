@@ -3,7 +3,6 @@ package me.tinyoverflow.bookbinder.api.widget;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.Pen;
-import me.tinyoverflow.bookbinder.internal.ItemSheet;
 import me.tinyoverflow.bookbinder.internal.Stacks;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -11,7 +10,7 @@ import net.minecraft.world.item.Item;
 /** An item, chosen from all of them. The search finds names and ids and forgives typos. */
 public final class ItemRow extends SettingRow {
     private final Supplier<Item> value;
-    private final ItemSheet sheet;
+    private final Popover popover;
 
     public ItemRow(Component title, Supplier<Item> value, Consumer<Item> change) {
         this(0, 0, title, value, change);
@@ -20,7 +19,11 @@ public final class ItemRow extends SettingRow {
     public ItemRow(int x, int y, Component title, Supplier<Item> value, Consumer<Item> change) {
         super(x, y, HEIGHT, title);
         this.value = value;
-        sheet = new ItemSheet(this::getArea, value, change);
+        var picker = new ItemPicker(value, item -> {
+            change.accept(item);
+            getOverlay().close();
+        });
+        popover = new Popover(picker).attachTo(this).setPadding(7).setLook(2).setPrepare(picker::clear);
     }
 
     @Override
@@ -32,12 +35,12 @@ public final class ItemRow extends SettingRow {
 
     @Override
     public boolean click(double x, double y, boolean doubleClick) {
-        sheet.open();
+        popover.open();
         return true;
     }
 
     @Override
     public BookOverlay getOverlay() {
-        return sheet;
+        return popover;
     }
 }

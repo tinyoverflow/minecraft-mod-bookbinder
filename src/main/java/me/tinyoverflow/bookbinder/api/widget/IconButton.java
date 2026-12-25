@@ -1,0 +1,43 @@
+package me.tinyoverflow.bookbinder.api.widget;
+
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import me.tinyoverflow.bookbinder.api.Area;
+import me.tinyoverflow.bookbinder.api.BookIcon;
+import me.tinyoverflow.bookbinder.api.Pen;
+import net.minecraft.network.chat.Component;
+
+/** A small button with a symbol. The tooltip has to say what it does. */
+public final class IconButton extends BookWidget {
+    public static final int SIZE = 17;
+
+    private final BookIcon icon;
+    private final Component tooltip;
+    private final Runnable click;
+    private BooleanSupplier enabled = () -> true;
+
+    public IconButton(int x, int y, BookIcon icon, Component tooltip, Runnable click) {
+        super(new Area(x, y, SIZE, SIZE));
+        this.icon = icon;
+        this.tooltip = tooltip;
+        this.click = click;
+    }
+
+    public IconButton setEnabled(BooleanSupplier enabled) {
+        this.enabled = enabled;
+        return this;
+    }
+
+    @Override
+    public void draw(Pen pen, float delta) {
+        pen.button(getArea(), icon, enabled.getAsBoolean());
+        if (pen.hovers(getArea())) pen.setTooltip(List.of(tooltip));
+    }
+
+    @Override
+    public boolean click(double x, double y, boolean doubleClick) {
+        if (!enabled.getAsBoolean()) return false;
+        click.run();
+        return true;
+    }
+}

@@ -67,6 +67,7 @@ public class WidgetGameTest implements FabricClientGameTest {
             pickersOnAPage();
             xml();
             changingPage();
+            tiles();
             shorterTexts();
             pickerThatMoves();
             screenshots();
@@ -631,6 +632,40 @@ public class WidgetGameTest implements FabricClientGameTest {
         context.takeScreenshot("xml-late");
     }
 
+    /** Tiles and lists made of small widgets, like the search page of a storage book. */
+    private void tiles() {
+        for (Design design : Design.values()) {
+            context.runOnClient(client -> Skins.setDesign(design));
+            String name = design.name().toLowerCase(Locale.ROOT);
+            var model = context.computeOnClient(client -> new StockModel());
+            var left = XmlPage.left(Identifier.fromNamespaceAndPath("bookbinder-gametest", "stock"), model);
+            var right = XmlPage.right(Identifier.fromNamespaceAndPath("bookbinder-gametest", "places"), model);
+            context.setScreen(() -> new PlainXmlBook(left, right));
+            context.waitTicks(2);
+            // The second tile in the second row.
+            Area grid = context.computeOnClient(client -> left.find("grid", BookWidget.class).orElseThrow().getArea());
+            click(grid.x() + 42, grid.y() + 44);
+            check(model.getSelected() == model.getFound().get(7), "Selected: " + model.getSelected());
+            // A place in the second world.
+            click(260, 150);
+            check(model.place.name().equals("Barrel"), "Place: " + model.place);
+            click(350, 196);
+            check(model.marked == model.place, "Not highlighted: " + model.marked);
+            context.waitTicks(2);
+            context.takeScreenshot("tiles-" + name);
+            type("st");
+            context.waitTicks(2);
+            click(grid.x() + 42, grid.y() + 33);
+            check(model.getSelected() == model.getFound().get(1), "Selected in the list: " + model.getSelected());
+            context.takeScreenshot("tiles-list-" + name);
+            type("xyz");
+            context.waitTicks(2);
+            check(model.getSelected() == null, "Still selected: " + model.getSelected());
+            context.takeScreenshot("tiles-empty-" + name);
+        }
+        context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
+    }
+
     private int widthOf(XmlPage page, String name) {
         return context.computeOnClient(client -> page.find(name, BookWidget.class).map(it -> it instanceof Popover ? it.getArea().w() : it.getContentWidth()).orElseThrow());
     }
@@ -679,19 +714,25 @@ public class WidgetGameTest implements FabricClientGameTest {
 
     private static final class PlainXmlBook extends BookbinderScreen {
         private final BookPage page;
+        private final BookPage right;
 
         private PlainXmlBook(String page) {
             this(XmlPage.left(Identifier.fromNamespaceAndPath("bookbinder-gametest", page), new SettingsModel()));
         }
 
         private PlainXmlBook(BookPage page) {
+            this(page, BookPage.EMPTY);
+        }
+
+        private PlainXmlBook(BookPage page, BookPage right) {
             super(Component.empty());
             this.page = page;
+            this.right = right;
         }
 
         @Override
         protected List<BookTab> tabs() {
-            return List.of(new BookTab(Identifier.fromNamespaceAndPath("bookbinder-gametest", "xml"), Component.empty(), () -> ItemStack.EMPTY, page, BookPage.EMPTY));
+            return List.of(new BookTab(Identifier.fromNamespaceAndPath("bookbinder-gametest", "xml"), Component.empty(), () -> ItemStack.EMPTY, page, right));
         }
     }
 

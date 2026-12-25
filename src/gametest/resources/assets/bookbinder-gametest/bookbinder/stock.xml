@@ -1,0 +1,23 @@
+<Page xmlns="bookbinder" Title="Stock">
+    <Column Gap="4">
+        <SearchField Hint="Item …" Text="{Binding query}"/>
+        <TileGrid Name="grid" Items="{Binding found}" Selected="{Binding selected}" Columns="6" Visible="{Binding !searching}" Height="*">
+            <Tile Tooltip="{Binding name}">
+                <Column Gap="0" Align="Center">
+                    <ItemIcon Item="{Binding item}"/>
+                    <TextLine Text="{Binding shortAmount}" Style="Muted"/>
+                </Column>
+            </Tile>
+        </TileGrid>
+        <TileGrid Name="list" Items="{Binding found}" Selected="{Binding selected}" Columns="1" TileHeight="22" Visible="{Binding searching}" Height="*">
+            <Tile>
+                <Row Gap="4" Height="*">
+                    <ItemIcon Item="{Binding item}"/>
+                    <Paragraph Text="{Binding name}" Query="{Binding $root.query}" MaxLines="2" Width="*"/>
+                    <TextLine Text="{Binding amount}" Style="Muted"/>
+                </Row>
+            </Tile>
+        </TileGrid>
+        <TextLine Text="{Binding found.size, Format='%s items'}" Style="Muted"/>
+    </Column>
+</Page>

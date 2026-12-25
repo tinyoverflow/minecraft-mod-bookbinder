@@ -1,0 +1,16 @@
+<Page xmlns="bookbinder" Title="{Binding selected.name}">
+    <Column Gap="4">
+        <Column Gap="4" Scroll="True">
+            <Repeat Items="{Binding selected.worlds}">
+                <TextLine Text="{Binding name}" Style="Heading"/>
+                <EntryList Items="{Binding places}" Selected="{Binding $root.place}" Height="Auto">
+                    <Entry Icon="minecraft:chest" Title="{Binding name}" Line="{Binding distance, Format='%s blocks'}" Number="{Binding amount}"/>
+                </EntryList>
+            </Repeat>
+        </Column>
+        <Row Gap="4">
+            <TextButton Text="Contents" Click="{Binding open, Parameter=place}" Enabled="{Binding hasPlace}" Width="*"/>
+            <TextButton Text="Highlight" Click="{Binding mark, Parameter=place}" Enabled="{Binding hasPlace}" Style="Primary" Width="*"/>
+        </Row>
+    </Column>
+</Page>

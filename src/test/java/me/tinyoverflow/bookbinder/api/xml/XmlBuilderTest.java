@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.BookColor;
 import me.tinyoverflow.bookbinder.api.widget.Align;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
@@ -225,6 +226,40 @@ class XmlBuilderTest {
         assertEquals(2, column.getChildren().size());
         assertSame(second, column.getChildren().getFirst());
         assertEquals(3, PROBES.size());
+    }
+
+    @Test void buildsTilesOnlyWhenTheyAreVisible() {
+        for (int i = 0; i < 1000; i++) model.chests.add(new Chest("Chest " + i, i));
+        var page = builder();
+        files.put("bookbinder/page.xml", "<Page xmlns=\"bookbinder\" xmlns:t=\"test\"><TileGrid Items=\"{Binding chests}\" Columns=\"2\" TileHeight=\"20\" Gap=\"0\" Selected=\"{Binding selected}\">"
+            + "<Tile><t:probe Text=\"{Binding name}\" Number=\"{Binding $root.amount}\"/></Tile></TileGrid></Page>");
+        BookWidget grid = page.page(PAGE, Value.of(Model.class, () -> model)).content();
+        grid.setArea(new Area(0, 0, 109, 39));
+        page.updates.forEach(Runnable::run);
+        assertEquals(4, PROBES.size());
+        assertEquals(List.of("Barrel", "Chest", "Chest 0", "Chest 1"), PROBES.stream().map(it -> it.text("Text").get().getString()).toList());
+        assertEquals(7, PROBES.get(1).number("Number").getAsInt());
+
+        assertTrue(grid.click(60, 25, false));
+        assertEquals("Chest 1", model.selected.name());
+        assertFalse(grid.click(105, 25, false), "Next to the scroll bar is no entry");
+
+        grid.getScroll().setOffset(10_000);
+        page.updates.forEach(Runnable::run);
+        assertEquals("Chest 999", PROBES.getLast().text("Text").get().getString());
+        assertTrue(PROBES.size() <= 10, "Built: " + PROBES.size());
+
+        model.chests.subList(2, model.chests.size()).clear();
+        int built = PROBES.size();
+        page.updates.forEach(Runnable::run);
+        assertEquals(2, grid.getChildren().size());
+        assertEquals(built, PROBES.size(), "Entries that stay keep their widgets");
+    }
+
+    @Test void findsMistakesInTiles() {
+        fails("<TileGrid Items=\"{Binding chests}\" Columns=\"2\"/>", "It needs a <Tile>");
+        fails("<TileGrid Items=\"{Binding chests}\" Columns=\"0\"><Tile/></TileGrid>", "at least 1");
+        fails("<TileGrid Items=\"{Binding chests}\" Columns=\"2\"><Tile><TextLine Text=\"{Binding nme}\"/></Tile></TileGrid>", "Chest has no public part \"nme\"");
     }
 
     @Test void buildsControlsFromFiles() {

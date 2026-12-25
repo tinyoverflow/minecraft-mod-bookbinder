@@ -134,12 +134,12 @@ public final class Elements {
 
     private static void texts() {
         OWN.put("TextLine", Element.widget("A text in one line. If it is too long, it is shortened.", a -> new TextLine(a.text("Text"))
-            .setStyle(choose(a, "Style", TextStyle.class, TextStyle.NORMAL)).setAlign(choose(a, "Align", Align.class, Align.START)))
-            .with(text("Text", "What it says.").required(), choice("Style", TextStyle.class, "What the text is for."), choice("Align", Align.class, "Where the text is if there is more space.")));
+            .setStyle(choose(a, "Style", TextStyle.class, TextStyle.NORMAL)).setAlign(choose(a, "Align", Align.class, Align.START)).setQuery(queryOf(a)))
+            .with(text("Text", "What it says.").required(), choice("Style", TextStyle.class, "What the text is for."), choice("Align", Align.class, "Where the text is if there is more space."), query("Query", "Highlights what was searched for.")));
         OWN.put("Paragraph", Element.widget("A text with as many lines as it needs.", a -> {
-            var paragraph = new Paragraph(a.text("Text")).setStyle(choose(a, "Style", TextStyle.class, TextStyle.NORMAL)).setAlign(choose(a, "Align", Align.class, Align.START));
+            var paragraph = new Paragraph(a.text("Text")).setStyle(choose(a, "Style", TextStyle.class, TextStyle.NORMAL)).setAlign(choose(a, "Align", Align.class, Align.START)).setQuery(queryOf(a));
             return a.has("MaxLines") ? paragraph.setMaxLines(a.number("MaxLines").getAsInt()) : paragraph;
-        }).with(text("Text", "What it says.").required(), choice("Style", TextStyle.class, "What the text is for."), choice("Align", Align.class, "Where the lines are."), number("MaxLines", "The last line is shortened if there would be more.").atLeast(1)));
+        }).with(text("Text", "What it says.").required(), choice("Style", TextStyle.class, "What the text is for."), choice("Align", Align.class, "Where the lines are."), query("Query", "Highlights what was searched for."), number("MaxLines", "The last line is shortened if there would be more.").atLeast(1)));
         OWN.put("Badge", Element.widget("A small red label with a number or a word.", a -> new Badge(a.text("Text"))).with(text("Text", "What it says.").required()));
         OWN.put("Bar", Element.widget("A bar that moves softly to its value.", a -> new Bar(a.decimal("Value"), a.color("Color")).setShowsLoss(a.flag("ShowsLoss").getAsBoolean()))
             .with(decimal("Value", "From 0 to 1.").required(), color("Color", "One of the palette or #RRGGBB.").fallback("Gold"), flag("ShowsLoss", "Whether a lost part turns white before it goes, for example for health.")));
@@ -279,6 +279,16 @@ public final class Elements {
                 value("Selected", "The selected entry, or null.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks an entry.").passesEntryOf("Items"),
                 query("Query", "Highlights what was searched for."), text("EmptyTitle", "Shown instead of an empty list."), text("EmptyText", "What the player can do."))
             .with("Entry", "Items", Element.part("How an entry looks.").with(text("Title", "What it is called.").required(), item("Icon", "An item at the left."), text("Line", "A second line."), text("Number", "At the right edge, for example an amount."), text("Tooltip", "Shown next to the mouse."))));
+        OWN.put("TileGrid", Element.widget("Entries next to each other, each made of the widgets in <Tile>. It scrolls. With Columns=\"1\" it is a list.", Elements::tileGrid)
+            .with(list("Items", "The entries.").required(), number("Columns", "How many are next to each other.").atLeast(1).required(),
+                value("Selected", "The selected entry, or null.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks an entry.").passesEntryOf("Items"),
+                number("Gap", "Distance between two entries.").atLeast(0).fallback("1"), number("Padding", "Distance between the edge of an entry and its widgets.").atLeast(0).fallback("2"),
+                number("TileHeight", "Height of an entry. Without it, all are as high as the first one needs.").atLeast(1),
+                text("EmptyTitle", "Shown instead of an empty grid."), text("EmptyText", "What the player can do."))
+            .with("Tile", "Items", Element.part("The widgets of an entry, below each other. {Binding …} means the entry, {Binding $root.…} still the page.").with(text("Tooltip", "Shown next to the mouse.")).withWidgets())
+            .checking(a -> {
+                if (a.parts("Tile").isEmpty()) throw new IllegalArgumentException("It needs a <Tile>, that says how an entry looks");
+            }));
         OWN.put("ItemGrid", Element.widget("Items in slots. <ItemSlot> says how an entry looks, without it the entries have to be items.", Elements::itemGrid)
             .with(list("Items", "The entries.").required(), command("Select", "Called when the player clicks an item.").passesEntryOf("Items"), number("Columns", "How many are next to each other.").atLeast(1).fallback("9"))
             .with("ItemSlot", "Items", Element.part("How an entry looks.").with(item("Item", "An Item, an ItemStack or an id.").required(), text("Count", "Shown instead of the size of the stack."), flag("Highlighted", "Whether it has a golden frame."), flag("Faded", "Whether it steps back behind the others."), text("Tooltip", "Shown instead of the usual one."))));
@@ -352,16 +362,75 @@ public final class Elements {
         if (a.has("EmptyTitle")) list.setHint(a.text("EmptyTitle"), a.text("EmptyText"));
         var items = a.list("Items");
         var selected = a.value("Selected");
-        var query = a.value("Query");
+        var query = queryOf(a);
         boolean hasSelected = a.has("Selected");
         boolean hasQuery = a.has("Query");
         var refresh = new Refresh(list::setEntries);
         a.onFrame(() -> {
             refresh.show(items.get());
             if (hasSelected) list.setSelected(selected.get());
-            if (hasQuery) list.setQuery(query.get() instanceof SearchQuery it ? it : query.get() instanceof String text ? SearchQuery.of(text) : SearchQuery.EMPTY);
+            if (hasQuery) list.setQuery(query.get());
         });
         return list;
+    }
+
+    /** Nothing to highlight without the attribute. */
+    private static Supplier<SearchQuery> queryOf(Attributes a) {
+        var query = a.value("Query");
+        String[] last = {""};
+        SearchQuery[] parsed = {SearchQuery.EMPTY};
+        return () -> switch (query.get()) {
+            case SearchQuery it -> it;
+            case String text when text.equals(last[0]) -> parsed[0];
+            case String text -> parsed[0] = SearchQuery.of(last[0] = text);
+            case null, default -> SearchQuery.EMPTY;
+        };
+    }
+
+    /** What stands in {@code <Tile>} for one entry. */
+    private static final class Tile extends Composite {
+        private final Attributes part;
+
+        private Tile(Attributes part) {
+            this.part = part;
+            var widgets = part.getWidgets();
+            setContent(widgets.size() == 1 ? widgets.getFirst() : new Column(0).setWidgets(widgets));
+            part.update();
+        }
+    }
+
+    private static TileGrid<Object> tileGrid(Attributes a) {
+        // Tiles are built while drawing, where nobody expects a mistake. The next update reports it.
+        RuntimeException[] mistake = new RuntimeException[1];
+        var tooltips = a.perEntry("Tile", e -> lines(e, "Tooltip"));
+        var select = a.action("Select");
+        var changeSelected = a.changeValue("Selected");
+        var grid = new TileGrid<Object>(a.number("Columns").getAsInt(), entry -> {
+            try {
+                return new Tile(a.partFor(entry, "Tile"));
+            } catch (RuntimeException e) {
+                mistake[0] = e;
+                return new Spacer(1);
+            }
+        }, it -> {
+            changeSelected.accept(it);
+            select.accept(it);
+        }).setGap(a.number("Gap").getAsInt()).setPadding(a.number("Padding").getAsInt()).setTooltip(tooltips);
+        if (a.has("TileHeight")) grid.setTileHeight(a.number("TileHeight").getAsInt());
+        if (a.has("EmptyTitle")) grid.setHint(a.text("EmptyTitle"), a.text("EmptyText"));
+        var items = a.list("Items");
+        var selected = a.value("Selected");
+        boolean hasSelected = a.has("Selected");
+        Object[] shown = new Object[1];
+        a.onFrame(() -> {
+            var now = items.get();
+            if (!now.equals(shown[0])) grid.setEntries(now);
+            shown[0] = now;
+            if (hasSelected) grid.setSelected(selected.get());
+            for (var tile : grid.getChildren()) if (tile instanceof Tile it) it.part.update();
+            if (mistake[0] != null) throw mistake[0];
+        });
+        return grid;
     }
 
     private static ItemGrid itemGrid(Attributes a) {

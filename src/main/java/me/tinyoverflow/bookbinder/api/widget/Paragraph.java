@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.Pen;
+import me.tinyoverflow.bookbinder.api.SearchQuery;
 import me.tinyoverflow.bookbinder.api.TextLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -15,6 +16,7 @@ public final class Paragraph extends BookWidget {
     private final Supplier<Component> text;
     private TextStyle style = TextStyle.NORMAL;
     private Align align = Align.START;
+    private Supplier<SearchQuery> query = () -> SearchQuery.EMPTY;
     private int maxLines = Integer.MAX_VALUE;
     private String wrapped;
     private int wrappedWidth = -1;
@@ -63,6 +65,12 @@ public final class Paragraph extends BookWidget {
         return lines;
     }
 
+    /** Highlights what was searched for. */
+    public Paragraph setQuery(Supplier<SearchQuery> query) {
+        this.query = query;
+        return this;
+    }
+
     @Override
     public int getContentWidth() {
         return Minecraft.getInstance().font.width(text.get().getString());
@@ -82,7 +90,7 @@ public final class Paragraph extends BookWidget {
         var colors = pen.getSkin().getPage();
         int y = area.y();
         for (String line : lines(area.w())) {
-            pen.text(line, area.x() + align.offset(area.w(), pen.measure(line)), y, style.color(colors), colors.shadow());
+            pen.marked(line, area.x() + align.offset(area.w(), pen.measure(line)), y, style.color(colors), colors.shadow(), query.get());
             y += LINE;
         }
     }

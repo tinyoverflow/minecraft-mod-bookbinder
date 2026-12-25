@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.Pen;
+import me.tinyoverflow.bookbinder.api.SearchQuery;
 import me.tinyoverflow.bookbinder.api.TextLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -13,6 +14,7 @@ public final class TextLine extends BookWidget {
     private final Supplier<Component> text;
     private TextStyle style = TextStyle.NORMAL;
     private Align align = Align.START;
+    private Supplier<SearchQuery> query = () -> SearchQuery.EMPTY;
 
     public TextLine(Component text) {
         this(() -> text);
@@ -35,6 +37,12 @@ public final class TextLine extends BookWidget {
         return this;
     }
 
+    /** Highlights what was searched for. */
+    public TextLine setQuery(Supplier<SearchQuery> query) {
+        this.query = query;
+        return this;
+    }
+
     @Override
     public int getContentWidth() {
         return Minecraft.getInstance().font.width(text.get().getString());
@@ -49,7 +57,7 @@ public final class TextLine extends BookWidget {
         var colors = pen.getSkin().getPage();
         String full = text.get().getString();
         String fitted = TextLayout.fit(full, area.w(), pen::measure);
-        pen.text(fitted, area.x() + align.offset(area.w(), pen.measure(fitted)), area.y() + 1 + (area.h() - 9) / 2, style.color(colors), colors.shadow());
+        pen.marked(fitted, area.x() + align.offset(area.w(), pen.measure(fitted)), area.y() + 1 + (area.h() - 9) / 2, style.color(colors), colors.shadow(), query.get());
         if (!fitted.equals(full) && pen.hovers(area)) pen.setTooltip(List.of(text.get()));
     }
 }

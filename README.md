@@ -138,6 +138,7 @@ BookPage left = XmlPage.left(Identifier.fromNamespaceAndPath("my-mod", "settings
 - **You do not have to report changes.** Widgets read their values with every frame. So keep getters fast, and calculate expensive things only when something changes.
 - **`{Text key}`** is a translation from your language files. `Format="%s blocks"` or the key of a translation says how a value is shown.
 - **Lists** describe one entry: `<EntryList Items="{Binding chests}"><Entry Title="{Binding name}"/></EntryList>`. Inside, `{Binding …}` means the entry and `{Binding $root.…}` still the page. `<Repeat>` does the same with any widgets.
+- **Your own look for entries:** `<TileGrid Items="{Binding items}" Columns="6"><Tile>…</Tile></TileGrid>` puts any widgets into each entry, for example an `<ItemIcon>` above a `<TextLine>`. It scrolls and selects like a list, and with `Columns="1"` it is one. It only creates the entries that are visible.
 - **Notes** stand inside of their button: `<TextButton Text="More"><Popover>…</Popover></TextButton>`.
 - **Widgets of your own** only need a file with `<Control>`. See [`fill_level.xml`](src/example/resources/assets/bookbinder-example/bookbinder/fill_level.xml), which [`chests.xml`](src/example/resources/assets/bookbinder-example/bookbinder/chests.xml) uses as `<my:fill_level chest="…"/>`. A widget written in Java is added with `Elements.register`.
 - **`Name="…"`** lets your code find a widget: `page.onLoaded(it -> it.find("list", EntryList.class).ifPresent(…))`. It runs again whenever the file was loaded again.

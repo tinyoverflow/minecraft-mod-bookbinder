@@ -13,12 +13,12 @@ Bookbinder is not published yet. For now, build it yourself with `./gradlew publ
 
 ```kotlin
 repositories {
-    mavenLocal { content { includeGroup("io.github.tinyoverflow") } }
+    mavenLocal { content { includeGroup("me.tinyoverflow") } }
 }
 
 dependencies {
-    implementation("io.github.tinyoverflow:bookbinder:$bookbinder_version")
-    include("io.github.tinyoverflow:bookbinder:$bookbinder_version")
+    implementation("me.tinyoverflow:bookbinder:$bookbinder_version")
+    include("me.tinyoverflow:bookbinder:$bookbinder_version")
 }
 ```
 
@@ -54,7 +54,7 @@ Open it with `minecraft.gui.setScreen(new MyBook())`.
 
 Pages use book coordinates: the book is 396 wide and 220 high, the fold is at 198, and the origin is the top left corner. On small windows the whole book shrinks, mouse included.
 
-[ExampleBook](src/example/java/io/github/tinyoverflow/bookbinder/example/ExampleBook.java) uses every building block and is meant to be copied from. Only the package `io.github.tinyoverflow.bookbinder.api` is meant for mods, everything else can change at any time.
+[ExampleBook](src/example/java/me/tinyoverflow/bookbinder/example/ExampleBook.java) uses every building block and is meant to be copied from. Only the package `me.tinyoverflow.bookbinder.api` is meant for mods, everything else can change at any time.
 
 ## Building
 

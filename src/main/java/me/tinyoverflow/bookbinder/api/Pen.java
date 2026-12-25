@@ -16,6 +16,7 @@ public final class Pen {
     private final double mouseX;
     private final double mouseY;
     private List<Component> tooltip;
+    private Area clip;
 
     public Pen(GuiGraphicsExtractor graphics, Font font, BookSkin skin, double mouseX, double mouseY) {
         this.graphics = graphics;
@@ -93,8 +94,48 @@ public final class Pen {
         }
     }
 
+    /** Always false for parts that are cut off by {@link #clip}. */
     public boolean hovers(Area area) {
-        return area.contains(mouseX, mouseY);
+        return (clip == null || clip.contains(mouseX, mouseY)) && area.contains(mouseX, mouseY);
+    }
+
+    /** Text whose searched parts are highlighted. */
+    public void marked(String text, int x, int y, int color, boolean shadow, SearchQuery query) {
+        for (var range : query.marks(text)) {
+            int start = x + font.width(text.substring(0, range.start()));
+            graphics.fill(start - 1, y - 1, start + font.width(text.substring(range.start(), range.end())), y + 9, skin.getMark());
+        }
+        text(text, x, y, color, shadow);
+    }
+
+    public void icon(BookIcon icon, int x, int y, int color) {
+        for (int row = 0; row < icon.rows.length; row++) {
+            String pixels = icon.rows[row];
+            for (int start = pixels.indexOf('#'); start >= 0; ) {
+                int end = start;
+                while (end < pixels.length() && pixels.charAt(end) == '#') end++;
+                graphics.fill(x + start, y + row, x + end, y + row + 1, color);
+                start = pixels.indexOf('#', end);
+            }
+        }
+    }
+
+    /** Button with a symbol, best 17 x 17. */
+    public void button(Area area, BookIcon icon, boolean enabled) {
+        ButtonState state = !enabled ? ButtonState.DISABLED : hovers(area) ? ButtonState.HOVERED : ButtonState.NORMAL;
+        skin.button(graphics, area.x(), area.y(), area.w(), area.h(), ButtonStyle.NORMAL, state);
+        icon(icon, area.x() + (area.w() - icon.getWidth()) / 2, area.y() + (area.h() - icon.getHeight()) / 2, skin.label(ButtonStyle.NORMAL, state).color());
+    }
+
+    /** Small red label with a number or a word, 11 high. It ends at {@code right}. */
+    public void badge(String text, int right, int y) {
+        int w = font.width(text) + 7;
+        int x = right - w;
+        graphics.fill(x, y, right, y + 11, skin.getOutline());
+        graphics.fill(x + 1, y + 1, right - 1, y + 10, 0xff96402a);
+        graphics.fill(x + 1, y + 1, right - 1, y + 2, 0xffc0603f);
+        graphics.fill(x + 1, y + 9, right - 1, y + 10, 0xff6a2a1a);
+        text(text, x + 4, y + 2, 0xfffff3d6);
     }
 
     public void button(Area area, String label) {
@@ -111,11 +152,14 @@ public final class Pen {
 
     /** Hides everything that is drawn outside of the area. */
     public void clip(Area area, Runnable draw) {
+        Area outside = clip;
+        clip = outside == null ? area : outside.intersect(area);
         graphics.enableScissor(area.x(), area.y(), area.x() + area.w(), area.y() + area.h());
         try {
             draw.run();
         } finally {
             graphics.disableScissor();
+            clip = outside;
         }
     }
 }

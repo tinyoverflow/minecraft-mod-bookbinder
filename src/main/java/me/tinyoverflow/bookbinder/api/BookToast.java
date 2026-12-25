@@ -1,6 +1,7 @@
 package me.tinyoverflow.bookbinder.api;
 
 import java.util.Objects;
+import me.tinyoverflow.bookbinder.internal.Stacks;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -107,7 +108,7 @@ public final class BookToast {
     /** A new stack, empty without an item or while Minecraft does not know its items yet. */
     public ItemStack getItem() {
         if (item == null) return stack.copy();
-        return item.asItem().builtInRegistryHolder().areComponentsBound() ? new ItemStack(item) : ItemStack.EMPTY;
+        return Stacks.of(item);
     }
     /** Null without a sprite. */
     public Identifier getSprite() { return sprite; }

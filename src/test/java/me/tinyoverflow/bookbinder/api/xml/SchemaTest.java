@@ -48,6 +48,12 @@ class SchemaTest {
         assertDoesNotThrow(() -> validate("<Control xmlns=\"bookbinder\"><Parameter Name=\"a\"/><TextLine Text=\"{Param a}\" Style=\"{Param b}\"/><Slot/></Control>"));
     }
 
+    @Test void examplesAreValid() throws IOException, SAXException {
+        try (var files = Files.list(Path.of("src/example/resources/assets/bookbinder-example/bookbinder"))) {
+            for (Path file : files.toList()) validate(Files.readString(file));
+        }
+    }
+
     @Test void findsMistakes() {
         invalid("<TextLin Text=\"a\"/>");
         invalid("<TextLine/>");

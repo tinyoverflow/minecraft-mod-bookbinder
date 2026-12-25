@@ -66,6 +66,8 @@ dependencies {
 
     "gametestImplementation"("net.fabricmc.fabric-api:fabric-api:${prop("fabric_api_version")}")
     testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
+    // The example shows how a mod checks its pages.
+    testImplementation(example.output)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

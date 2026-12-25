@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import me.tinyoverflow.bookbinder.api.Area;
+import me.tinyoverflow.bookbinder.api.BookPage;
 import me.tinyoverflow.bookbinder.api.BookTab;
 import me.tinyoverflow.bookbinder.api.BookbinderScreen;
 import me.tinyoverflow.bookbinder.api.Design;
@@ -16,11 +17,16 @@ import me.tinyoverflow.bookbinder.api.Skins;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.api.widget.ItemGrid;
 import me.tinyoverflow.bookbinder.api.widget.SortOrder;
+import me.tinyoverflow.bookbinder.api.xml.XmlPage;
 import me.tinyoverflow.bookbinder.example.ExampleBook;
 import me.tinyoverflow.bookbinder.internal.ItemSheet;
+import me.tinyoverflow.bookbinder.example.SettingsModel;
 import me.tinyoverflow.bookbinder.internal.Config;
+import me.tinyoverflow.bookbinder.internal.Reloads;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -49,6 +55,7 @@ public class WidgetGameTest implements FabricClientGameTest {
             sorting();
             lists();
             grids();
+            xml();
             screenshots();
         }
     }
@@ -372,6 +379,71 @@ public class WidgetGameTest implements FabricClientGameTest {
         });
     }
 
+    private void xml() {
+        context.setScreen(ExampleBook::new);
+        context.waitTick();
+        tab(4);
+        context.waitTick();
+        example(book -> check(book.chests.getCount() == 5, "Chests: " + book.chests.getCount()));
+        type("ba");
+        example(book -> check(book.chests.getCount() == 2, "Found: " + book.chests.getFound()));
+        click(260, 90);
+        example(book -> check(book.chests.selected != null && book.chests.selected.name().equals("Barn"), "Selected: " + book.chests.selected));
+        context.waitTick();
+        click(370, 196);
+        example(book -> check(book.chests.selected.amount() == 0, "Not emptied: " + book.chests.selected));
+        click(100, 40);
+        example(book -> check(!book.settings.throughWalls, "The switch did not turn off"));
+        click(100, 64);
+        context.waitTicks(ANIMATION);
+        click(170, 104);
+        example(book -> check(book.settings.mode == SettingsModel.Mode.ALL, "Mode: " + book.settings.mode));
+        context.waitTicks(ANIMATION);
+        // The slider is gone, so the color is there now.
+        click(100, 88);
+        context.waitTicks(ANIMATION);
+        context.takeScreenshot("xml-color");
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(ANIMATION);
+        for (String page : List.of("missing", "broken")) {
+            context.setScreen(() -> new PlainXmlBook(page));
+            context.waitTicks(2);
+            context.takeScreenshot("xml-" + page);
+        }
+        reloading();
+    }
+
+    /** What the player did stays in the model, and the widgets are new. */
+    private void reloading() {
+        context.setScreen(ExampleBook::new);
+        context.waitTick();
+        tab(4);
+        example(book -> book.settings.throughWalls = false);
+        context.waitTick();
+        context.runOnClient(client -> Reloads.count++);
+        context.waitTick();
+        click(100, 40);
+        example(book -> check(book.settings.throughWalls, "The page does not work after loading it again"));
+    }
+
+    private void example(Consumer<ExampleBook> action) {
+        context.runOnClient(client -> action.accept((ExampleBook) client.gui.screen()));
+    }
+
+    private static final class PlainXmlBook extends BookbinderScreen {
+        private final BookPage page;
+
+        private PlainXmlBook(String page) {
+            super(Component.empty());
+            this.page = XmlPage.left(Identifier.fromNamespaceAndPath("bookbinder-gametest", page), new SettingsModel());
+        }
+
+        @Override
+        protected List<BookTab> tabs() {
+            return List.of(new BookTab(Identifier.fromNamespaceAndPath("bookbinder-gametest", "xml"), Component.empty(), () -> ItemStack.EMPTY, page, BookPage.EMPTY));
+        }
+    }
+
     private void screenshots() {
         for (Design design : Design.values()) {
             context.runOnClient(client -> Skins.setDesign(design));
@@ -403,6 +475,10 @@ public class WidgetGameTest implements FabricClientGameTest {
             for (int i = 0; i < 3; i++) click(58, 124);
             context.waitTicks(16);
             context.takeScreenshot("display-" + name);
+            tab(4);
+            click(300, 108);
+            context.waitTicks(16);
+            context.takeScreenshot("xml-" + name);
         }
         context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
     }

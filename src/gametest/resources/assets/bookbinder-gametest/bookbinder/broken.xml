@@ -1,0 +1,5 @@
+<Page xmlns="bookbinder" Title="Broken">
+    <Column>
+        <SwitchRow Title="Through walls" Value="{Binding throughWals}"/>
+    </Column>
+</Page>

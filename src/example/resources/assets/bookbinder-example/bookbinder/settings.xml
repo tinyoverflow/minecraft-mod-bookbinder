@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Page xmlns="bookbinder" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="bookbinder ../../../../../main/resources/assets/bookbinder/schema/bookbinder.xsd"
+      Title="Settings">
+    <Column Gap="4" Scroll="True">
+        <SwitchRow Title="Through walls" Value="{Binding throughWalls}"/>
+        <ChoiceRow Title="Sort in" Value="{Binding mode}">
+            <Choice Value="Next" Text="next chest"/>
+            <Choice Value="Best" Text="best chest"/>
+            <Choice Value="All" Text="all chests"/>
+        </ChoiceRow>
+        <SliderRow Title="Distance" Value="{Binding distance}" Min="16" Max="128" Step="8" Format="%s blocks" Visible="{Binding throughWalls}"/>
+        <ColorRow Title="Color" Value="{Binding color}"/>
+        <Paragraph Style="Muted" Text="The distance disappears without &quot;Through walls&quot;, and everything below moves up."/>
+    </Column>
+</Page>

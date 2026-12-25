@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A widget of its own. Other files use it as <my:fill_level chest="…"/>. -->
+<Control xmlns="bookbinder" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="bookbinder ../../../../../main/resources/assets/bookbinder/schema/bookbinder.xsd">
+    <Parameter Name="chest" Required="True" Description="What to show."/>
+    <Column Gap="3">
+        <Row>
+            <TextLine Text="{Param chest.name}" Width="*"/>
+            <TextLine Text="{Param chest.amount, Format='%s items'}" Style="Muted"/>
+        </Row>
+        <Bar Value="{Param chest.share}" Color="Green"/>
+    </Column>
+</Control>

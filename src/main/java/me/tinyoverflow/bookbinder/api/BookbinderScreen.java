@@ -298,6 +298,7 @@ public abstract class BookbinderScreen extends Screen {
             pose.translate(originX, originY);
             pose.scale(scale, scale);
             pen = new Pen(g, font, skin, bookX(mouseX), bookY(mouseY));
+            pen.setGround(BookGround.NOTE);
             open.draw(pen, delta);
             pose.popMatrix();
         }

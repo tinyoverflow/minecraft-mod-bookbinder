@@ -2,7 +2,6 @@ package me.tinyoverflow.bookbinder.api;
 
 import me.tinyoverflow.bookbinder.internal.BookClock;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Scroll position of a visible part of a page, with a bar that can be dragged. The mouse wheel moves it smoothly. */
 public final class ScrollArea {
@@ -11,7 +10,7 @@ public final class ScrollArea {
     /** Per second. 90 % of the way are done after 0.1 seconds. */
     private static final double SPEED = 25;
     private static final double FADE = .15;
-    private static final int SHADOW = 12;
+    private static final int FADE_HEIGHT = 16;
     private static final long LONGEST_FRAME = 250;
 
     private final Area view;
@@ -26,6 +25,7 @@ public final class ScrollArea {
     private boolean grabbed;
     private boolean onThumb;
     private double grabbedAt;
+    private BookGround ground;
 
     /** @param view the visible part
      *  @param barX left edge of the scroll bar */
@@ -36,6 +36,12 @@ public final class ScrollArea {
 
     public Area getView() {
         return view;
+    }
+
+    /** Only needed on {@link BookSkin#listPanel}, otherwise it is the page or the note. */
+    public ScrollArea setGround(BookGround ground) {
+        this.ground = ground;
+        return this;
     }
 
     /** Height of everything that can be scrolled. */
@@ -76,10 +82,10 @@ public final class ScrollArea {
         offset = target = 0;
     }
 
-    /** Strength of the shadow at the top, from 0 to 1. */
-    public double getShadowAbove() { return above; }
+    /** How much the content fades out at the top, from 0 to 1. */
+    public double getFadeAbove() { return above; }
 
-    public double getShadowBelow() { return below; }
+    public double getFadeBelow() { return below; }
 
     /** Starts dragging if the bar is at this position. */
     public boolean grab(double x, double y) {
@@ -107,7 +113,7 @@ public final class ScrollArea {
     public void step(double seconds) {
         offset += (target - offset) * (1 - Math.exp(-SPEED * seconds));
         if (Math.abs(target - offset) < .1) offset = target;
-        // Depends on where it is going, so the shadow is gone when the end is reached.
+        // Depends on where it is going, so everything is visible when the end is reached.
         double change = stepped ? seconds / FADE : 1;
         above = approach(above, target > 0 ? 1 : 0, change);
         below = approach(below, target < getMax() ? 1 : 0, change);
@@ -125,7 +131,7 @@ public final class ScrollArea {
     }
 
     /**
-     * Draws the content, the shadows and the bar. The content has to subtract {@link #getOffset} from its position,
+     * Draws the content, fades it out where more follows, and draws the bar. The content has to subtract {@link #getOffset} from its position,
      * everything outside of the view is cut off.
      */
     public void draw(Pen pen, Runnable drawContent) {
@@ -142,36 +148,26 @@ public final class ScrollArea {
         drawEdges(pen);
     }
 
-    /** Only draws the shadows and the bar, after the content. */
+    /** Only fades out the edges and draws the bar, after the content. */
     public void draw(Pen pen) {
         step();
         drawEdges(pen);
     }
 
     private void drawEdges(Pen pen) {
-        shadow(pen, above, true);
-        shadow(pen, below, false);
+        fade(pen, above, true);
+        fade(pen, below, false);
         if (canScroll()) pen.getSkin().scrollbar(pen.getGraphics(), bar.x(), view.y(), view.h(), thumbTop(), thumbHeight());
     }
 
-    private void shadow(Pen pen, double strength, boolean top) {
-        double eased = BookClock.ease(strength);
-        int color = pen.getSkin().getShadow();
-        int alpha = (int) ((color >>> 24) * eased);
-        if (alpha == 0) return;
-        GuiGraphicsExtractor g = pen.getGraphics();
-        int height = Math.min(SHADOW, view.h() / 2);
+    /** Covers the content with the ground, so it seems to go on below the paper. */
+    private void fade(Pen pen, double strength, boolean top) {
+        if (strength <= 0) return;
+        int height = Math.min(FADE_HEIGHT, view.h() / 2);
         for (int row = 0; row < height; row++) {
-            double left = 1 - (double) row / height;
             int y = top ? view.y() + row : view.y() + view.h() - 1 - row;
-            int rgb = color & 0xffffff;
-            // Ends softly at the sides, too.
-            for (int side = 0; side < 4; side++) {
-                int part = (int) (alpha * left * left * (side + 1) / 5) << 24 | rgb;
-                g.fill(view.x() + side, y, view.x() + side + 1, y + 1, part);
-                g.fill(view.x() + view.w() - side - 1, y, view.x() + view.w() - side, y + 1, part);
-            }
-            g.fill(view.x() + 4, y, view.x() + view.w() - 4, y + 1, (int) (alpha * left * left) << 24 | rgb);
+            double cover = BookClock.ease(1 - (double) row / height) * BookClock.ease(strength);
+            pen.getSkin().cover(pen.getGraphics(), view.x(), y, view.w(), 1, ground == null ? pen.getGround() : ground, cover);
         }
     }
 

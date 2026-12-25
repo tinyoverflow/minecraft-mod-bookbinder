@@ -56,8 +56,8 @@ public interface BookSkin {
     /** Line around bars, pictures and other small things. */
     int getOutline();
 
-    /** Shadow at the edge of a {@link ScrollArea}, at its strongest. */
-    int getShadow();
+    /** Covers a part of the book with the ground it is drawn on. {@code strength} goes from 0 to 1. Needs book coordinates. */
+    void cover(GuiGraphicsExtractor g, int x, int y, int w, int h, BookGround ground, double strength);
 
     /** Color of a check mark. */
     int getYes();

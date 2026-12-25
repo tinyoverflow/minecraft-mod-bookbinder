@@ -16,6 +16,14 @@ public final class Luminance {
         return 0xff << 24 | (int) Math.round(average[0]) << 16 | (int) Math.round(average[1]) << 8 | (int) Math.round(average[2]);
     }
 
+    /** Average color as see-through as the pixels are. */
+    public static int averageFill(int[] argb) {
+        long alpha = 0;
+        for (int pixel : argb) alpha += pixel >>> 24;
+        int average = argb.length == 0 ? 0 : Math.round((float) alpha / argb.length);
+        return average << 24 | averageColor(argb) & 0xffffff;
+    }
+
     private static double[] average(int[] argb) {
         long weight = 0;
         double[] sums = new double[3];

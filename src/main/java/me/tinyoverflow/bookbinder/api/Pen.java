@@ -17,6 +17,7 @@ public final class Pen {
     private final double mouseY;
     private List<Component> tooltip;
     private Area clip;
+    private BookGround ground = BookGround.PAGE;
 
     public Pen(GuiGraphicsExtractor graphics, Font font, BookSkin skin, double mouseX, double mouseY) {
         this.graphics = graphics;
@@ -31,6 +32,10 @@ public final class Pen {
     public BookSkin getSkin() { return skin; }
     public double getMouseX() { return mouseX; }
     public double getMouseY() { return mouseY; }
+
+    /** The page, or the note while a {@link me.tinyoverflow.bookbinder.api.widget.BookOverlay} is drawn. */
+    public BookGround getGround() { return ground; }
+    public void setGround(BookGround ground) { this.ground = ground; }
 
     /** The lines shown next to the mouse, or null. */
     public List<Component> getTooltip() { return tooltip; }

@@ -4,6 +4,7 @@ import static me.tinyoverflow.bookbinder.internal.BookbinderClient.rgb;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import me.tinyoverflow.bookbinder.api.BookColor;
+import me.tinyoverflow.bookbinder.api.BookGround;
 import me.tinyoverflow.bookbinder.api.BookSkin;
 import me.tinyoverflow.bookbinder.api.ButtonState;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
@@ -48,12 +49,18 @@ public final class PackSkin implements BookSkin {
 
     private final SkinColors page;
     private final SkinColors list;
+    private final int pageFill;
+    private final int listFill;
     private final int slotFill;
     private final int slotMuted;
 
     PackSkin(ResourceManager manager) throws IOException {
-        page = colors(Luminance.averageLuminance(center(manager, PANEL)) < DARK_PANEL);
-        list = colors(Luminance.averageLuminance(center(manager, LIST)) < DARK_LIST);
+        int[] panel = center(manager, PANEL);
+        int[] entry = center(manager, LIST);
+        page = colors(Luminance.averageLuminance(panel) < DARK_PANEL);
+        list = colors(Luminance.averageLuminance(entry) < DARK_LIST);
+        pageFill = Luminance.averageFill(panel);
+        listFill = Luminance.averageFill(entry);
         int[] slot = center(manager, SLOT);
         slotFill = Luminance.averageColor(slot);
         slotMuted = rgb(Luminance.averageLuminance(slot) < DARK_LIST ? 0xd8d8d8 : 0x404040);
@@ -132,9 +139,14 @@ public final class PackSkin implements BookSkin {
         BAR.draw(g, x, y, w, h, share, lost, color);
     }
 
+    @Override
+    public void cover(GuiGraphicsExtractor g, int x, int y, int w, int h, BookGround ground, double strength) {
+        int color = ground == BookGround.LIST ? listFill : pageFill;
+        g.fill(x, y, x + w, y + h, (int) Math.round((color >>> 24) * strength) << 24 | color & 0xffffff);
+    }
+
     @Override public int getColor(BookColor color) { return PaperSkin.lightColor(color); }
     @Override public int getOutline() { return BAR.frame(); }
-    @Override public int getShadow() { return page.shadow() ? 0x90000000 : 0x60000000; }
     @Override public int getYes() { return rgb(page.shadow() ? 0x8fe05a : 0x2f7d1e); }
     @Override public int getNo() { return rgb(page.shadow() ? 0xff8066 : 0xa8301c); }
     @Override public int getHover() { return page.shadow() ? 0x28ffffff : 0x50ffffff; }

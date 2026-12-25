@@ -3,6 +3,7 @@ package me.tinyoverflow.bookbinder.internal;
 import static me.tinyoverflow.bookbinder.internal.BookbinderClient.rgb;
 
 import me.tinyoverflow.bookbinder.api.BookColor;
+import me.tinyoverflow.bookbinder.api.BookGround;
 import me.tinyoverflow.bookbinder.api.BookSkin;
 import me.tinyoverflow.bookbinder.api.ButtonState;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
@@ -156,9 +157,16 @@ public final class PaperSkin implements BookSkin {
         bar.draw(g, x, y, w, h, share, lost, color);
     }
 
+    @Override
+    public void cover(GuiGraphicsExtractor g, int x, int y, int w, int h, BookGround ground, double strength) {
+        int alpha = (int) Math.round(255 * strength) << 24;
+        if (ground == BookGround.NOTE) g.fill(x, y, x + w, y + h, alpha | note & 0xffffff);
+        // The same part of the picture, so its pattern does not show where the cover ends.
+        else g.blit(RenderPipelines.GUI_TEXTURED, book, x, y, x, y, w, h, 512, 256, alpha | 0xffffff);
+    }
+
     @Override public int getColor(BookColor color) { return dark ? darkColor(color) : lightColor(color); }
     @Override public int getOutline() { return bar.frame(); }
-    @Override public int getShadow() { return dark ? 0x80000000 : 0x66502c10; }
     @Override public int getYes() { return rgb(dark ? 0xa5cf72 : 0x4c7a2a); }
     @Override public int getNo() { return rgb(dark ? 0xe0805c : 0xa5452a); }
     @Override public int getHover() { return dark ? 0x29d9a441 : 0x38c49646; }

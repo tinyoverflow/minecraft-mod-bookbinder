@@ -95,19 +95,19 @@ class ScrollAreaTest {
         assertTrue(area.getOffset() > 50);
     }
 
-    @Test void shadowsShowWhereSomethingFollows() {
+    @Test void fadesOutWhereSomethingFollows() {
         area.step(0);
-        assertEquals(0, area.getShadowAbove());
-        assertEquals(1, area.getShadowBelow());
+        assertEquals(0, area.getFadeAbove());
+        assertEquals(1, area.getFadeBelow());
         area.scrollBy(999);
         area.step(.075);
-        assertEquals(.5, area.getShadowAbove(), 1e-9);
-        assertEquals(.5, area.getShadowBelow(), 1e-9);
+        assertEquals(.5, area.getFadeAbove(), 1e-9);
+        assertEquals(.5, area.getFadeBelow(), 1e-9);
         area.step(.1);
-        assertEquals(1, area.getShadowAbove());
-        assertEquals(0, area.getShadowBelow());
+        assertEquals(1, area.getFadeAbove());
+        assertEquals(0, area.getFadeBelow());
         area.setContent(10);
         area.step(1);
-        assertEquals(0, area.getShadowAbove());
+        assertEquals(0, area.getFadeAbove());
     }
 }

@@ -90,7 +90,7 @@ BookPage left = new BookPage() {
 
 `ProgressBar` moves smoothly to its new value, unless you call `setAnimated(false)`. With `setShowsLoss(true)` the lost part stays white for a moment, for example for health. Any color works, the light and dark edges are calculated. `BookColor` has a few that match the design.
 
-A `ScrollArea` moves smoothly and shades its edges as long as there is more. Draw your content with `scroll.draw(pen, () -> …)`.
+A `ScrollArea` moves smoothly and fades out into the paper where more follows. Draw your content with `scroll.draw(pen, () -> …)`.
 
 ## Toasts
 

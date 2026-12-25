@@ -1,0 +1,237 @@
+package io.github.tinyoverflow.bookbinder.gametest;
+
+import static io.github.tinyoverflow.bookbinder.gametest.SkinGameTest.check;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import io.github.tinyoverflow.bookbinder.api.Area;
+import io.github.tinyoverflow.bookbinder.api.BookPage;
+import io.github.tinyoverflow.bookbinder.api.BookTab;
+import io.github.tinyoverflow.bookbinder.api.BookbinderScreen;
+import io.github.tinyoverflow.bookbinder.api.Design;
+import io.github.tinyoverflow.bookbinder.api.Skins;
+import io.github.tinyoverflow.bookbinder.example.ExampleBook;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/** Uses the example book with mouse and keyboard. */
+public class BookGameTest implements FabricClientGameTest {
+    private static final int LEFT = InputConstants.MOUSE_BUTTON_LEFT;
+    private ClientGameTestContext context;
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        this.context = context;
+        try (var game = context.worldBuilder().create()) {
+            window(1680, 944, 4);
+            homeFieldKeepsTheFocus();
+            otherFieldsWantAClick();
+            draggingSelectsText();
+            scrollsBothPages();
+            buttonsAndClosing();
+            survivesResizing();
+            limitsTheTabs();
+            screenshots();
+        }
+    }
+
+    private void homeFieldKeepsTheFocus() {
+        open();
+        type("Row 1");
+        book(book -> check(book.getQuery().equals("Row 1"), "Typed: " + book.getQuery()));
+        click(60, 48 + 11 + 5);
+        type("0");
+        book(book -> {
+            check(book.getSelected() == 10, "Selected: " + book.getSelected());
+            check(book.getQuery().equals("Row 10"), "Lost the focus: " + book.getQuery());
+        });
+        tab(1);
+        tab(0);
+        type("x");
+        book(book -> check(book.getQuery().equals("Row 10x"), "No focus after coming back: " + book.getQuery()));
+    }
+
+    private void otherFieldsWantAClick() {
+        open();
+        tab(1);
+        type("a");
+        click(300, 53);
+        type("b");
+        click(300, 150);
+        type("c");
+        book(book -> {
+            check(book.getNote().equals("b"), "Note: " + book.getNote());
+            check(book.getQuery().isEmpty(), "The hidden field was changed: " + book.getQuery());
+            check(book.getFocused() == null, "Focus: " + book.getFocused());
+        });
+    }
+
+    private void draggingSelectsText() {
+        open();
+        type("abcdef");
+        point(170, 35);
+        context.getInput().holdMouse(LEFT);
+        context.waitTick();
+        point(20, 100);
+        context.getInput().releaseMouse(LEFT);
+        type("z");
+        book(book -> check(book.getQuery().equals("z"), "The text was not selected: " + book.getQuery()));
+    }
+
+    private void scrollsBothPages() {
+        open();
+        point(100, 100);
+        context.getInput().scroll(-2);
+        context.waitTick();
+        book(book -> check(book.getListScroll().getOffset() == 44 && book.getBlockScroll().getOffset() == 0, "Left page: " + offsets(book)));
+        point(300, 100);
+        context.getInput().scroll(-1);
+        context.waitTick();
+        book(book -> check(book.getListScroll().getOffset() == 44 && book.getBlockScroll().getOffset() == 22, "Right page: " + offsets(book)));
+
+        point(186, 80);
+        context.getInput().holdMouse(LEFT);
+        context.waitTick();
+        point(186, 215);
+        context.getInput().releaseMouse(LEFT);
+        context.waitTick();
+        book(book -> check(book.getListScroll().getOffset() == book.getListScroll().getMax(), "Dragged: " + offsets(book)));
+        point(186, 60);
+        book(book -> check(book.getListScroll().getOffset() == book.getListScroll().getMax(), "Still dragging: " + offsets(book)));
+    }
+
+    private static String offsets(ExampleBook book) {
+        return book.getListScroll().getOffset() + "/" + book.getBlockScroll().getOffset();
+    }
+
+    private void buttonsAndClosing() {
+        open();
+        click(250, 193);
+        book(book -> check(book.getClicks() == 1, "Clicks: " + book.getClicks()));
+        point(250, 193);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTick();
+        book(book -> check(book.getClicks() == 1, "The right mouse button clicks, too"));
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(2);
+        context.runOnClient(client -> check(client.gui.screen() == null, "Escape does not close the book"));
+    }
+
+    private void survivesResizing() {
+        open();
+        type("Row");
+        window(640, 480, 2);
+        type(" 2");
+        click(60, 48 + 11 + 5);
+        book(book -> {
+            check(book.getQuery().equals("Row 2"), "Search after resizing: " + book.getQuery());
+            check(book.getSelected() == 20, "A click hits row " + book.getSelected());
+            wholePixels(book);
+        });
+        tab(1);
+        click(300, 47);
+        type("a");
+        window(1680, 944, 4);
+        type("b");
+        book(book -> {
+            check(book.getTab().id().getPath().equals("notes"), "Tab after resizing: " + book.getTab().id());
+            check(book.getNote().equals("ab"), "Note after resizing: " + book.getNote());
+            wholePixels(book);
+        });
+        tab(0);
+        book(book -> check(book.getFocused() instanceof EditBox box && box.getValue().equals("Row 2"), "Focus: " + book.getFocused()));
+    }
+
+    private static void wholePixels(ExampleBook book) {
+        int scale = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale();
+        for (double value : new double[] {book.screenX(0) * scale, book.screenY(0) * scale}) {
+            check(Math.abs(value - Math.rint(value)) < 0.001, "The book starts at " + value);
+        }
+    }
+
+    private void limitsTheTabs() {
+        var tab = new BookTab(Identifier.fromNamespaceAndPath("bookbinder-example", "tab"), Component.empty(), () -> new ItemStack(Items.BOOK), BookPage.EMPTY, BookPage.EMPTY);
+        for (int count : new int[] {0, 7}) context.runOnClient(client -> {
+            var book = new BookbinderScreen(Component.empty()) {
+                @Override
+                protected List<BookTab> tabs() {
+                    return Collections.nCopies(count, tab);
+                }
+            };
+            try {
+                book.init(480, 270);
+            } catch (IllegalArgumentException e) {
+                return;
+            }
+            throw new AssertionError(count + " tabs are allowed");
+        });
+    }
+
+    private void screenshots() {
+        for (Design design : Design.values()) {
+            context.runOnClient(client -> Skins.setDesign(design));
+            String name = design.name().toLowerCase(Locale.ROOT);
+            open();
+            click(60, 48 + 11 + 5);
+            point(219, 75);
+            context.takeScreenshot("example-" + name);
+            tab(1);
+            context.getInput().setCursorPos(1, 1);
+            context.waitTick();
+            context.takeScreenshot("example-" + name + "-notes");
+        }
+        context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
+    }
+
+    private void open() {
+        context.setScreen(ExampleBook::new);
+        context.waitTick();
+    }
+
+    private void book(Consumer<ExampleBook> action) {
+        context.runOnClient(client -> action.accept((ExampleBook) client.gui.screen()));
+    }
+
+    private void type(String text) {
+        context.getInput().typeChars(text);
+        context.waitTick();
+    }
+
+    private void tab(int index) {
+        Area area = BookbinderScreen.tabArea(index);
+        click(area.getCenterX(), area.getCenterY());
+    }
+
+    private void point(double x, double y) {
+        double[] position = context.computeOnClient(client -> {
+            var book = (ExampleBook) client.gui.screen();
+            int scale = client.getWindow().getGuiScale();
+            return new double[] {book.screenX(x) * scale, book.screenY(y) * scale};
+        });
+        context.getInput().setCursorPos(position[0], position[1]);
+        context.waitTick();
+    }
+
+    private void click(double x, double y) {
+        point(x, y);
+        context.getInput().pressMouse(LEFT);
+        context.waitTick();
+    }
+
+    private void window(int width, int height, int guiScale) {
+        context.getInput().resizeWindow(width, height);
+        context.runOnClient(client -> {
+            client.options.guiScale().set(guiScale);
+            client.resizeGui();
+        });
+        context.waitTick();
+    }
+}

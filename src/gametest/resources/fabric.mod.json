@@ -6,7 +6,8 @@
   "environment": "client",
   "entrypoints": {
     "fabric-client-gametest": [
-      "io.github.tinyoverflow.bookbinder.gametest.SkinGameTest"
+      "io.github.tinyoverflow.bookbinder.gametest.SkinGameTest",
+      "io.github.tinyoverflow.bookbinder.gametest.BookGameTest"
     ]
   },
   "depends": { "bookbinder-example": "*" }

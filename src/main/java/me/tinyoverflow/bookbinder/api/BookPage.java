@@ -2,6 +2,7 @@ package me.tinyoverflow.bookbinder.api;
 
 import java.util.List;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
+import net.minecraft.network.chat.Component;
 
 /** One page of the open book. All positions are in book coordinates. */
 public interface BookPage {
@@ -22,5 +23,15 @@ public interface BookPage {
     /** The parts of the page that scroll at the moment. Widgets take care of their own. */
     default List<ScrollArea> scrolls() {
         return List.of();
+    }
+
+    /** A page on the left with a heading and everything else in one widget, usually a {@link me.tinyoverflow.bookbinder.api.widget.Column}. */
+    static BookPage left(Component title, BookWidget content) {
+        return new ContentPage(title, content, new Area(14, 32, 176, 172), 101);
+    }
+
+    /** The same on the right. */
+    static BookPage right(Component title, BookWidget content) {
+        return new ContentPage(title, content, new Area(206, 32, 176, 172), 294);
     }
 }

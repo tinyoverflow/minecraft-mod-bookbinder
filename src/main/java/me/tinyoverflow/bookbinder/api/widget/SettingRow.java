@@ -1,6 +1,7 @@
 package me.tinyoverflow.bookbinder.api.widget;
 
 import java.util.List;
+import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.Pen;
 import me.tinyoverflow.bookbinder.api.SearchQuery;
@@ -13,12 +14,12 @@ public abstract class SettingRow extends BookWidget {
     public static final int WIDTH = 176;
     public static final int HEIGHT = 20;
 
-    private final Component title;
+    private Supplier<Component> title;
     private SearchQuery query = SearchQuery.EMPTY;
 
     protected SettingRow(int x, int y, int height, Component title) {
         super(new Area(x, y, WIDTH, height));
-        this.title = title;
+        this.title = () -> title;
         setWidth(Length.FILL);
     }
 
@@ -28,7 +29,12 @@ public abstract class SettingRow extends BookWidget {
     }
 
     public final Component getTitle() {
-        return title;
+        return title.get();
+    }
+
+    /** With a text that can change. */
+    public final void setTitle(Supplier<Component> title) {
+        this.title = title;
     }
 
     /** Highlights in the title what was searched for. */
@@ -46,10 +52,10 @@ public abstract class SettingRow extends BookWidget {
         Area area = getArea();
         if (isActive(pen)) pen.getSkin().selection(pen.getGraphics(), area.x(), area.y(), area.w(), area.h(), false);
         SkinColors colors = pen.getSkin().getPage();
-        String full = title.getString();
+        String full = getTitle().getString();
         String fitted = TextLayout.fit(full, area.w() - valueWidth - 12, pen::measure);
         pen.marked(fitted, area.x() + 6, area.y() + y, colors.text(), colors.shadow(), query);
-        if (!fitted.equals(full) && pen.hovers(area)) pen.setTooltip(List.of(title));
+        if (!fitted.equals(full) && pen.hovers(area)) pen.setTooltip(List.of(getTitle()));
     }
 
     protected final int valueColor(Pen pen) {

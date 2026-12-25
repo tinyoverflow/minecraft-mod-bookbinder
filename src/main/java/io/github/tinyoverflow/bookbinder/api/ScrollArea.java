@@ -79,7 +79,7 @@ public final class ScrollArea {
     }
 
     private int thumbHeight() {
-        return Math.clamp((long) view.h() * view.h() / Math.max(1, content), MIN_THUMB, view.h());
+        return Math.clamp((long) view.h() * view.h() / Math.max(1, content), Math.min(MIN_THUMB, view.h()), view.h());
     }
 
     private int thumbTop() {

@@ -49,4 +49,10 @@ class ScrollAreaTest {
         assertFalse(area.drag(10));
         assertEquals(offset, area.getOffset());
     }
+
+    @Test void worksInATinyArea() {
+        var tiny = new ScrollArea(new Area(0, 0, 80, 5), 90);
+        tiny.setContent(50);
+        assertTrue(tiny.grab(91, 3));
+    }
 }

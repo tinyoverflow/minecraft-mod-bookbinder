@@ -10,6 +10,7 @@ import me.tinyoverflow.bookbinder.api.BookbinderScreen;
 import me.tinyoverflow.bookbinder.api.Design;
 import me.tinyoverflow.bookbinder.api.Skins;
 import me.tinyoverflow.bookbinder.example.ExampleBook;
+import me.tinyoverflow.bookbinder.internal.ToastOverlay;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -41,6 +42,7 @@ public class BookGameTest implements FabricClientGameTest {
             survivesResizing();
             limitsTheTabs();
             opensOnAnyTab();
+            showsToasts();
             screenshots();
         }
     }
@@ -227,6 +229,29 @@ public class BookGameTest implements FabricClientGameTest {
             }
             throw new AssertionError("Opened an unknown tab");
         });
+    }
+
+    private void showsToasts() {
+        open();
+        tab(2);
+        clickToast(0);
+        context.waitFor(client -> toastTexts().equals(List.of("It is in the book now.")));
+        for (int i = 0; i < 3; i++) clickToast(3);
+        context.waitFor(client -> toastTexts().equals(List.of("It is in the book now.", "3 times")));
+        clickToast(5);
+        clickToast(4);
+        context.waitFor(client -> toastTexts().contains("Please wait"));
+        context.takeScreenshot("example-toasts");
+        context.waitFor(client -> toastTexts().equals(List.of("Done")));
+        context.waitFor(client -> toastTexts().isEmpty());
+    }
+
+    private void clickToast(int button) {
+        click(296, 34 + button * 24 + 8);
+    }
+
+    private static List<String> toastTexts() {
+        return ToastOverlay.get().visible().stream().map(it -> it.content().toast().getText().getString()).toList();
     }
 
     private static BookTab tab(String id) {

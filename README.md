@@ -56,6 +56,30 @@ Pages use book coordinates: the book is 396 wide and 220 high, the fold is at 19
 
 [ExampleBook](src/example/java/me/tinyoverflow/bookbinder/example/ExampleBook.java) uses every building block and is meant to be copied from. Only the package `me.tinyoverflow.bookbinder.api` is meant for mods, everything else can change at any time.
 
+## Toasts
+
+A toast is a small note for a short message, in the game and above open screens:
+
+```java
+Toasts.show(BookToast.of("my-mod", Component.literal("Chest remembered"))
+    .text(Component.literal("It is in the book now."))
+    .icon(new ItemStack(Items.WRITABLE_BOOK)));
+```
+
+With an id you can update it. The time starts again, and if the toast is already gone, a new one appears. This way one toast can accompany something that takes a while:
+
+```java
+var toast = BookToast.of("my-mod", Component.literal("Loading recipes")).id("recipes");
+Toasts.show(toast.progress(0.3).stay());
+// later
+Toasts.show(toast.progress(1));
+```
+
+- `stay()` keeps a toast until you update it without `stay()` or call `Toasts.close("my-mod", "recipes")`. Always do one of the two, also after an error: at most three toasts are visible, and the others wait. Leaving the world removes toasts that stay.
+- Titles and texts are never cut off. They are broken into lines and the toast grows.
+- You can call `Toasts` from any thread and at any time, even while the game is starting.
+- Position, time and turning off the toasts of single mods are up to the player and shared by all mods. For now they are only in `config/bookbinder.json`.
+
 ## Building
 
 You need JDK 25.

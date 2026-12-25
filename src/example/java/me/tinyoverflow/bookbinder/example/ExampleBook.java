@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * A book with two tabs that uses every building block. Copy what you need.
+ * A book with three tabs that uses every building block. Copy what you need.
  * Everything is measured in book coordinates: the book is 396 wide and 220 high, the fold is at 198.
  */
 public class ExampleBook extends BookbinderScreen {
@@ -27,6 +27,7 @@ public class ExampleBook extends BookbinderScreen {
     private final DemoList list = new DemoList();
     private final DemoBlocks blocks = new DemoBlocks();
     private final NotesPage notes = new NotesPage();
+    private final ToastsPage toasts = new ToastsPage();
 
     // Your own state survives when the window is resized, the text fields themselves are created again.
     private String query = "";
@@ -44,7 +45,8 @@ public class ExampleBook extends BookbinderScreen {
     protected List<BookTab> tabs() {
         return List.of(
             new BookTab(id("demo"), Component.literal("Demo"), () -> new ItemStack(Items.SPYGLASS), list, blocks),
-            new BookTab(id("notes"), Component.literal("Notes"), () -> new ItemStack(Items.WRITABLE_BOOK), BookPage.EMPTY, notes));
+            new BookTab(id("notes"), Component.literal("Notes"), () -> new ItemStack(Items.WRITABLE_BOOK), BookPage.EMPTY, notes),
+            new BookTab(id("toasts"), Component.literal("Toasts"), () -> new ItemStack(Items.BELL), BookPage.EMPTY, toasts));
     }
 
     private static Identifier id(String path) {

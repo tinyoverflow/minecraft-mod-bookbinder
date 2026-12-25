@@ -253,6 +253,8 @@ public class WidgetGameTest implements FabricClientGameTest {
         open(0);
         click(300, 38);
         book(book -> check(book.confirm.getOverlay().getProgress() == 1, "The note still moves"));
+        // Otherwise it is a double click, which the note ignores.
+        context.waitTicks(ANIMATION);
         clickIn(book -> book.confirm.getOverlay(), .3, .85);
         book(book -> check(!book.confirm.getOverlay().isShowing(), "The note still closes"));
         context.runOnClient(client -> Config.get().setAnimations(true));

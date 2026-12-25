@@ -40,4 +40,31 @@ public final class TextLayout {
         if (!rest.isEmpty()) lines.add(fit(rest, maxWidth, width));
         return lines;
     }
+
+    /** Breaks the text at spaces and line breaks without losing anything. Only a word that is too wide alone is split. */
+    public static List<String> wrap(String text, int maxWidth, ToIntFunction<String> width) {
+        List<String> lines = new ArrayList<>();
+        for (String paragraph : text.split("\\R")) {
+            String line = "";
+            for (String word : paragraph.strip().split(" +")) {
+                String longer = line.isEmpty() ? word : line + " " + word;
+                if (width.applyAsInt(longer) <= maxWidth) {
+                    line = longer;
+                    continue;
+                }
+                if (!line.isEmpty()) lines.add(line);
+                line = "";
+                for (int i = 0; i < word.length(); i = word.offsetByCodePoints(i, 1)) {
+                    String character = word.substring(i, word.offsetByCodePoints(i, 1));
+                    if (!line.isEmpty() && width.applyAsInt(line + character) > maxWidth) {
+                        lines.add(line);
+                        line = "";
+                    }
+                    line += character;
+                }
+            }
+            if (!line.isEmpty()) lines.add(line);
+        }
+        return lines;
+    }
 }

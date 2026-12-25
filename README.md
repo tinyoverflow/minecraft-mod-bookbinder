@@ -54,7 +54,43 @@ Open it with `minecraft.gui.setScreen(new MyBook())`.
 
 Pages use book coordinates: the book is 396 wide and 220 high, the fold is at 198, and the origin is the top left corner. On small windows the whole book shrinks, mouse included.
 
-[ExampleBook](src/example/java/me/tinyoverflow/bookbinder/example/ExampleBook.java) uses every building block and is meant to be copied from. Only the package `me.tinyoverflow.bookbinder.api` is meant for mods, everything else can change at any time.
+[The example book](src/example/java/me/tinyoverflow/bookbinder/example) shows every widget and is meant to be copied from. Only the package `me.tinyoverflow.bookbinder.api` is meant for mods, everything else can change at any time.
+
+## Widgets
+
+A page can consist of ready-made widgets. The book draws them and passes mouse and keyboard on to them:
+
+```java
+var rows = new WidgetColumn(new Area(14, 32, 176, 172), 4)
+    .add(new SwitchRow(0, 0, Component.literal("Through walls"), () -> config.throughWalls, value -> config.throughWalls = value))
+    .add(new SliderRow(0, 0, Component.literal("Distance"), new NumberRange(16, 128, 8),
+        value -> Component.literal(value + " blocks"), () -> config.distance, value -> config.distance = value));
+
+BookPage left = new BookPage() {
+    @Override public void draw(Pen pen, float delta) { pen.heading("Settings", 101); }
+    @Override public List<BookWidget> widgets() { return List.of(rows); }
+};
+```
+
+| Widget | For |
+|---|---|
+| `SwitchRow`, `ChoiceRow`, `SliderRow`, `NumberRow`, `ColorRow`, `ItemRow` | one value each, with a title |
+| `WidgetColumn` | arranges widgets below each other and scrolls if there are too many |
+| `SearchField` | typing right away, a cross to clear it, and an optional symbol for sorting |
+| `EntryList` | entries with icon, second line and number, highlights what was searched for |
+| `ItemGrid` | items in slots, nine in a row even next to a scroll bar |
+| `TextButton`, `IconButton`, `PageTurner` | actions |
+| `ConfirmButton` | actions that cannot be undone, asks first |
+| `Picture`, `EmptyHint` | pictures and empty pages |
+
+- Create widgets once, not in `widgets()` or with every frame. They remember where the player scrolled and what is open.
+- Widgets read and write your values with the functions you give them and never keep a copy. A slider reports every step while it is dragged, so save your file later, for example when the screen closes.
+- `SearchQuery` finds words in several texts and forgives typos. Use it to filter your entries.
+- For your own widgets extend `BookWidget`, for notes on top of the page `BookOverlay`.
+
+`ProgressBar` moves smoothly to its new value, unless you call `setAnimated(false)`. With `setShowsLoss(true)` the lost part stays white for a moment, for example for health. Any color works, the light and dark edges are calculated. `BookColor` has a few that match the design.
+
+A `ScrollArea` moves smoothly and shades its edges as long as there is more. Draw your content with `scroll.draw(pen, () -> …)`.
 
 ## Toasts
 

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "bookbinder",
+  "version": "${version}",
+  "name": "Bookbinder",
+  "description": "Book-style screens and building blocks shared by several mods.",
+  "authors": ["tinyoverflow"],
+  "contact": {
+    "sources": "https://github.com/tinyoverflow/minecraft-mod-bookbinder",
+    "issues": "https://github.com/tinyoverflow/minecraft-mod-bookbinder/issues"
+  },
+  "license": "LGPL-3.0-only",
+  "environment": "client",
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-resource-loader-v1": "*"
+  },
+  "custom": {
+    "modmenu": { "badges": ["library"] }
+  }
+}

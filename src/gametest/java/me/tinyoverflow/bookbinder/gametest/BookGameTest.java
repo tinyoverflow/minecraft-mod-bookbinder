@@ -24,7 +24,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Uses the example book with mouse and keyboard. */
+/** Uses a book with mouse and keyboard. */
 public class BookGameTest implements FabricClientGameTest {
     private static final int LEFT = InputConstants.MOUSE_BUTTON_LEFT;
     private ClientGameTestContext context;
@@ -94,11 +94,11 @@ public class BookGameTest implements FabricClientGameTest {
         open();
         point(100, 100);
         context.getInput().scroll(-2);
-        context.waitTick();
+        context.waitTicks(10);
         book(book -> check(book.getListScroll().getOffset() == 44 && book.getBlockScroll().getOffset() == 0, "Left page: " + offsets(book)));
         point(300, 100);
         context.getInput().scroll(-1);
-        context.waitTick();
+        context.waitTicks(10);
         book(book -> check(book.getListScroll().getOffset() == 44 && book.getBlockScroll().getOffset() == 22, "Right page: " + offsets(book)));
 
         point(186, 80);
@@ -112,7 +112,7 @@ public class BookGameTest implements FabricClientGameTest {
         book(book -> check(book.getListScroll().getOffset() == book.getListScroll().getMax(), "Still dragging: " + offsets(book)));
     }
 
-    private static String offsets(ExampleBook book) {
+    private static String offsets(PlainBook book) {
         return book.getListScroll().getOffset() + "/" + book.getBlockScroll().getOffset();
     }
 
@@ -154,7 +154,7 @@ public class BookGameTest implements FabricClientGameTest {
         book(book -> check(book.getFocused() instanceof EditBox box && box.getValue().equals("Row 2"), "Focus: " + book.getFocused()));
     }
 
-    private static void wholePixels(ExampleBook book) {
+    private static void wholePixels(PlainBook book) {
         int scale = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale();
         for (double value : new double[] {book.screenX(0) * scale, book.screenY(0) * scale}) {
             check(Math.abs(value - Math.rint(value)) < 0.001, "The book starts at " + value);
@@ -232,8 +232,9 @@ public class BookGameTest implements FabricClientGameTest {
     }
 
     private void showsToasts() {
-        open();
-        tab(2);
+        context.setScreen(ExampleBook::new);
+        context.waitTick();
+        tab(3);
         clickToast(0);
         context.waitFor(client -> toastTexts().equals(List.of("It is in the book now.")));
         for (int i = 0; i < 3; i++) clickToast(3);
@@ -265,22 +266,22 @@ public class BookGameTest implements FabricClientGameTest {
             open();
             click(60, 48 + 11 + 5);
             point(219, 75);
-            context.takeScreenshot("example-" + name);
+            context.takeScreenshot("plain-" + name);
             tab(1);
             context.getInput().setCursorPos(1, 1);
             context.waitTick();
-            context.takeScreenshot("example-" + name + "-notes");
+            context.takeScreenshot("plain-" + name + "-notes");
         }
         context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
     }
 
     private void open() {
-        context.setScreen(ExampleBook::new);
+        context.setScreen(PlainBook::new);
         context.waitTick();
     }
 
-    private void book(Consumer<ExampleBook> action) {
-        context.runOnClient(client -> action.accept((ExampleBook) client.gui.screen()));
+    private void book(Consumer<PlainBook> action) {
+        context.runOnClient(client -> action.accept((PlainBook) client.gui.screen()));
     }
 
     private void type(String text) {
@@ -295,7 +296,7 @@ public class BookGameTest implements FabricClientGameTest {
 
     private void point(double x, double y) {
         double[] position = context.computeOnClient(client -> {
-            var book = (ExampleBook) client.gui.screen();
+            var book = (BookbinderScreen) client.gui.screen();
             int scale = client.getWindow().getGuiScale();
             return new double[] {book.screenX(x) * scale, book.screenY(y) * scale};
         });

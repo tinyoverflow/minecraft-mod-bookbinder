@@ -1,0 +1,446 @@
+package me.tinyoverflow.bookbinder.gametest;
+
+import static me.tinyoverflow.bookbinder.gametest.SkinGameTest.check;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.stream.IntStream;
+import me.tinyoverflow.bookbinder.api.Area;
+import me.tinyoverflow.bookbinder.api.BookTab;
+import me.tinyoverflow.bookbinder.api.BookbinderScreen;
+import me.tinyoverflow.bookbinder.api.Design;
+import me.tinyoverflow.bookbinder.api.Skins;
+import me.tinyoverflow.bookbinder.api.widget.BookWidget;
+import me.tinyoverflow.bookbinder.api.widget.ItemGrid;
+import me.tinyoverflow.bookbinder.api.widget.SortOrder;
+import me.tinyoverflow.bookbinder.example.ExampleBook;
+import me.tinyoverflow.bookbinder.internal.ItemSheet;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/** Uses every widget with mouse and keyboard. */
+public class WidgetGameTest implements FabricClientGameTest {
+    private static final int LEFT = InputConstants.MOUSE_BUTTON_LEFT;
+    /** Long enough for something to open or close. */
+    private static final int ANIMATION = 6;
+    private ClientGameTestContext context;
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        this.context = context;
+        try (var game = context.worldBuilder().create()) {
+            window(1680, 944, 4);
+            switchesAndChoices();
+            openThingsGetAllInput();
+            choicesInAColumn();
+            slider();
+            numbers();
+            colors();
+            items();
+            buttons();
+            searching();
+            sorting();
+            lists();
+            grids();
+            screenshots();
+        }
+    }
+
+    private void switchesAndChoices() {
+        open(0);
+        click(100, 40);
+        book(book -> check(book.on, "The switch did not turn on"));
+        click(100, 64);
+        context.waitTicks(ANIMATION);
+        // Unfolds over the row, 20 for each value.
+        point(170, 104);
+        book(book -> check("c".equals(book.choices.getPeeked()), "Peeked: " + book.choices.getPeeked()));
+        click(170, 104);
+        book(book -> check(book.choice.equals("c") && !book.choices.getOverlay().isOpen(), "Chosen: " + book.choice));
+        context.waitTicks(ANIMATION);
+        book(book -> book.choice = "gone");
+        click(100, 64);
+        context.waitTicks(ANIMATION);
+        click(300, 200);
+        book(book -> check(book.choice.equals("gone") && !book.choices.getOverlay().isOpen(), "Changed by a click next to it: " + book.choice));
+    }
+
+    private void openThingsGetAllInput() {
+        open(0);
+        click(100, 64);
+        context.waitTicks(ANIMATION);
+        Area tab = BookbinderScreen.tabArea(1);
+        click(tab.getCenterX(), tab.getCenterY());
+        book(book -> check(book.getTab().id().getPath().equals("rows"), "The tab below got the click"));
+        context.waitTicks(ANIMATION);
+
+        click(100, 64);
+        window(1000, 700, 2);
+        book(book -> check(book.choices.getOverlay().isOpen(), "Closed by resizing"));
+        window(1680, 944, 4);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTick();
+        book(book -> check(!book.choices.getOverlay().isOpen(), "Escape does not close the note"));
+        context.waitTicks(ANIMATION);
+
+        click(100, 64);
+        book(book -> {
+            book.openTab(tab(book, 1));
+            check(!book.choices.getOverlay().isShowing(), "Still there on another tab");
+        });
+        tab(0);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(2);
+        context.runOnClient(client -> check(client.gui.screen() == null, "Escape does not close the book"));
+    }
+
+    private static BookTab tab(WidgetBook book, int index) {
+        return book.tabs().get(index);
+    }
+
+    private void choicesInAColumn() {
+        open(0);
+        point(300, 150);
+        context.getInput().scroll(-20);
+        context.waitTicks(20);
+        book(book -> {
+            check(book.column.getScroll().getOffset() == book.column.getScroll().getMax(), "Not at the end: " + book.column.getScroll().getOffset());
+            check(book.column.getChildren().getLast().getArea().w() == 167, "No room for the scroll bar");
+        });
+        click(300, 194);
+        context.waitTicks(ANIMATION);
+        book(book -> {
+            var sheet = book.column.getChildren().getLast().getOverlay();
+            check(sheet.isOpen() && sheet.getArea().y() + sheet.getArea().h() <= 212, "Outside of the book: " + sheet.getArea());
+        });
+        context.takeScreenshot("choice-at-the-end");
+        clickIn(book -> book.column.getChildren().getLast().getOverlay(), .5, .5);
+        book(book -> check(book.columnChoices.equals(List.of("x", "x", "x", "x", "x", "x", "x", "y")), "Chosen: " + book.columnChoices));
+        context.waitTicks(ANIMATION);
+        // A row is there, but scrolled out of the view.
+        book(book -> check(book.column.getChildren().getFirst().getArea().y() < 104, "Not scrolled"));
+    }
+
+    private void slider() {
+        open(0);
+        point(100, 98);
+        context.getInput().holdMouse(LEFT);
+        context.waitTick();
+        point(600, 10);
+        book(book -> check(book.distance == 128 && book.distanceChanges <= 2, "Dragged to " + book.distance + " with " + book.distanceChanges + " changes"));
+        point(-50, 98);
+        context.getInput().releaseMouse(LEFT);
+        context.waitTick();
+        point(100, 98);
+        book(book -> check(book.distance == 16, "Released at " + book.distance));
+    }
+
+    private void numbers() {
+        open(0);
+        click(178, 120);
+        book(book -> check(book.number == 6, "Plus: " + book.number));
+        click(128, 120);
+        click(128, 120);
+        book(book -> check(book.number == 4, "Minus: " + book.number));
+        number("999", 60);
+        number("abc", 60);
+        number("-5", 1);
+        click(128, 120);
+        book(book -> check(book.number == 1, "Below the minimum: " + book.number));
+        number("12", 12);
+        click(155, 120);
+        context.getInput().typeChars("7");
+        context.getInput().pressKey(InputConstants.KEY_RETURN);
+        context.waitTick();
+        book(book -> check(book.number == 7 && book.getFocused() != null, "Enter: " + book.number));
+        var book = context.computeOnClient(client -> (WidgetBook) client.gui.screen());
+        context.getInput().typeChars("33");
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(2);
+        check(book.number == 33, "Lost by closing the book: " + book.number);
+    }
+
+    private void number(String typed, int expected) {
+        click(155, 120);
+        context.getInput().typeChars(typed);
+        click(300, 210);
+        book(book -> check(book.number == expected, "Typed " + typed + ": " + book.number));
+    }
+
+    private void colors() {
+        open(0);
+        click(100, 144);
+        context.waitTicks(ANIMATION);
+        book(book -> {
+            Area area = book.colors.getOverlay().getArea();
+            check(area.y() + area.h() <= 212, "Outside of the book: " + area);
+            check(book.getFocused() == null, "The code has the focus");
+        });
+        context.takeScreenshot("color");
+        clickIn(book -> book.colors.getOverlay(), .2, .8);
+        context.getInput().typeChars("#ff80");
+        context.waitTick();
+        book(book -> check(book.color == 0x3366cc, "Changed by half a code: " + Integer.toHexString(book.color)));
+        context.getInput().typeChars("00");
+        context.waitTick();
+        book(book -> check(book.color == 0xff8000, "Code: " + Integer.toHexString(book.color)));
+
+        // To black and back, the hue stays.
+        drag(book -> book.colors.getOverlay(), .5, .4, .5, 5);
+        book(book -> check(book.color == 0, "Not black: " + Integer.toHexString(book.color)));
+        drag(book -> book.colors.getOverlay(), .5, .4, 5, -5);
+        book(book -> check(book.color == 0xff8000, "Lost the hue: " + Integer.toHexString(book.color)));
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(ANIMATION);
+    }
+
+    private void items() {
+        open(0);
+        click(100, 168);
+        context.waitTicks(ANIMATION);
+        book(book -> check(sheet(book).getFound().size() > 1000, "Items: " + sheet(book).getFound().size()));
+        context.getInput().typeChars("sword");
+        context.waitTick();
+        book(book -> check(!sheet(book).getFound().isEmpty() && sheet(book).getFound().stream().allMatch(it -> it.id().getPath().contains("sword") || it.name().toLowerCase(Locale.ROOT).contains("sword")),
+            "Found: " + sheet(book).getFound()));
+        context.takeScreenshot("items");
+        window(1000, 700, 2);
+        context.getInput().typeChars("zzz");
+        context.waitTick();
+        book(book -> check(sheet(book).getFound().isEmpty() && sheet(book).isOpen(), "Lost the text or the focus after resizing"));
+        window(1680, 944, 4);
+        for (int i = 0; i < 8; i++) context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+        context.getInput().typeChars("daimond");
+        context.waitTick();
+        book(book -> check(sheet(book).getFound().getFirst().item() == Items.DIAMOND, "First: " + sheet(book).getFound().getFirst()));
+        clickIn(book -> book.item.getOverlay(), .1, .25);
+        book(book -> check(book.chosen == Items.DIAMOND, "Chosen: " + book.chosen));
+        context.waitTicks(ANIMATION);
+    }
+
+    private static ItemSheet sheet(WidgetBook book) {
+        return (ItemSheet) book.item.getOverlay();
+    }
+
+    private void buttons() {
+        open(0);
+        click(300, 38);
+        context.waitTicks(ANIMATION);
+        context.takeScreenshot("confirm");
+        context.getInput().pressKey(InputConstants.KEY_RETURN);
+        clickIn(book -> book.confirm.getOverlay(), .3, .85);
+        context.waitTicks(ANIMATION);
+        click(300, 38);
+        click(20, 200);
+        context.waitTicks(ANIMATION);
+        click(300, 38);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(ANIMATION);
+        book(book -> check(book.confirmed == 0, "Confirmed without a click on the button"));
+        click(300, 38);
+        clickIn(book -> book.confirm.getOverlay(), .75, .85);
+        clickIn(book -> book.confirm.getOverlay(), .75, .85);
+        book(book -> check(book.confirmed == 1, "Confirmed: " + book.confirmed));
+        context.waitTicks(ANIMATION);
+        click(300, 62);
+        book(book -> check(book.disabledClicks == 0, "A disabled button was clicked"));
+
+        click(214, 86);
+        for (int i = 0; i < 5; i++) click(374, 86);
+        book(book -> {
+            check(book.turner.getPage() == 2, "Page: " + book.turner.getPage());
+            book.pages = 1;
+            check(book.turner.getPage() == 0, "A page that is gone: " + book.turner.getPage());
+        });
+    }
+
+    private void searching() {
+        open(1);
+        type("abc");
+        book(book -> check(book.search.getText().equals("abc"), "Typed: " + book.search.getText()));
+        click(166, 37);
+        type("d");
+        book(book -> check(book.search.getText().equals("d"), "Not cleared or without focus: " + book.search.getText()));
+        // Next to the text the cursor goes to its beginning.
+        context.waitTicks(10); // Otherwise it is a double click.
+        click(17, 31);
+        type("c");
+        book(book -> check(book.search.getText().equals("cd"), "Cursor: " + book.search.getText()));
+        window(1000, 700, 2);
+        type("x");
+        book(book -> check(book.search.getText().equals("cxd") || book.search.getText().equals("cdx"), "After resizing: " + book.search.getText()));
+        window(1680, 944, 4);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTick();
+        book(book -> check(book.search.getText().isEmpty(), "Escape does not clear the field"));
+    }
+
+    private void sorting() {
+        open(1);
+        click(182, 37);
+        context.waitTicks(ANIMATION);
+        clickIn(book -> book.search.getOverlay(), .5, .75);
+        order(new SortOrder(1, true));
+        clickIn(book -> book.search.getOverlay(), .5, .75);
+        order(new SortOrder(1, false));
+        context.takeScreenshot("sorting");
+        clickIn(book -> book.search.getOverlay(), .5, .25);
+        order(new SortOrder(0, false));
+        click(300, 200);
+        book(book -> check(!book.search.getOverlay().isOpen(), "Still open after a click next to it"));
+        type("a");
+        book(book -> check(book.search.getText().equals("a"), "The field lost its focus"));
+        context.waitTicks(ANIMATION);
+    }
+
+    private void order(SortOrder expected) {
+        book(book -> check(book.order.equals(expected) && book.search.getOverlay().isOpen(), "Order: " + book.order));
+    }
+
+    private void lists() {
+        open(1);
+        book(book -> book.list.setEntries(IntStream.range(0, 20).mapToObj(i -> "Entry " + i).toList()));
+        click(60, 50 + 48 + 10);
+        book(book -> check(book.entry.equals("Entry 2"), "Clicked: " + book.entry));
+        point(60, 60);
+        context.getInput().scroll(-1);
+        context.waitTicks(10);
+        click(60, 60);
+        book(book -> {
+            check(book.list.getScroll().getOffset() == 22, "Scrolled: " + book.list.getScroll().getOffset());
+            check(book.entry.equals("Entry 1"), "Clicked after scrolling: " + book.entry);
+            book.list.setEntries(List.of("Other"));
+            check(book.list.getScroll().getOffset() == 0 && book.list.getSelected() == null, "Selected: " + book.list.getSelected());
+            book.list.setEntries(List.of());
+        });
+        context.takeScreenshot("nothing-found");
+    }
+
+    private void grids() {
+        open(1);
+        book(book -> {
+            book.grid.setItems(Collections.nCopies(46, ItemGrid.Slot.of(new ItemStack(Items.COBBLESTONE, 64))));
+            check(book.grid.getColumns() == 9 && book.grid.getScroll().canScroll(), "Columns: " + book.grid.getColumns());
+        });
+        click(206 + 8 * 19 + 8, 40);
+        book(book -> {
+            check(book.slot == 8, "Slot: " + book.slot);
+            book.grid.setColumns(5);
+            check(book.grid.getColumns() == 5, "Columns: " + book.grid.getColumns());
+            book.grid.setItems(List.of());
+        });
+    }
+
+    private void screenshots() {
+        for (Design design : Design.values()) {
+            context.runOnClient(client -> Skins.setDesign(design));
+            String name = design.name().toLowerCase(Locale.ROOT);
+            context.setScreen(ExampleBook::new);
+            point(100, 148);
+            context.waitTicks(ANIMATION);
+            context.takeScreenshot("input-" + name);
+            click(100, 90);
+            context.waitTicks(ANIMATION);
+            context.takeScreenshot("choice-" + name);
+            click(300, 200);
+            context.waitTicks(ANIMATION);
+            tab(1);
+            type("ch");
+            point(100, 130);
+            context.getInput().scroll(-1);
+            point(300, 100);
+            context.getInput().scroll(-2);
+            context.waitTicks(ANIMATION);
+            context.takeScreenshot("lists-" + name);
+            click(182, 37);
+            context.waitTicks(ANIMATION);
+            context.takeScreenshot("sort-" + name);
+            click(300, 210);
+            context.waitTicks(ANIMATION);
+            tab(2);
+            click(44, 70);
+            for (int i = 0; i < 3; i++) click(58, 124);
+            context.waitTicks(16);
+            context.takeScreenshot("display-" + name);
+        }
+        context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
+    }
+
+    private void open(int tab) {
+        context.setScreen(WidgetBook::new);
+        context.waitTick();
+        if (tab > 0) tab(tab);
+    }
+
+    private void tab(int index) {
+        Area area = BookbinderScreen.tabArea(index);
+        click(area.getCenterX(), area.getCenterY());
+    }
+
+    private void book(Consumer<WidgetBook> action) {
+        context.runOnClient(client -> action.accept((WidgetBook) client.gui.screen()));
+    }
+
+    private void type(String text) {
+        context.getInput().typeChars(text);
+        context.waitTick();
+    }
+
+    private interface Find {
+        BookWidget in(WidgetBook book);
+    }
+
+    /** Clicks a part of a widget, both from 0 to 1. */
+    private void clickIn(Find find, double x, double y) {
+        double[] position = inside(find, x, y);
+        click(position[0], position[1]);
+    }
+
+    private void drag(Find find, double fromX, double fromY, double toX, double toY) {
+        double[] from = inside(find, fromX, fromY);
+        double[] to = inside(find, toX, toY);
+        point(from[0], from[1]);
+        context.getInput().holdMouse(LEFT);
+        context.waitTick();
+        point(to[0], to[1]);
+        context.getInput().releaseMouse(LEFT);
+        context.waitTick();
+    }
+
+    private double[] inside(Find find, double x, double y) {
+        return context.computeOnClient(client -> {
+            Area area = find.in((WidgetBook) client.gui.screen()).getArea();
+            return new double[] {area.x() + area.w() * x, area.y() + area.h() * y};
+        });
+    }
+
+    private void point(double x, double y) {
+        double[] position = context.computeOnClient(client -> {
+            var book = (BookbinderScreen) client.gui.screen();
+            int scale = client.getWindow().getGuiScale();
+            return new double[] {Math.clamp(book.screenX(x) * scale, 0, client.getWindow().getScreenWidth() - 1), Math.clamp(book.screenY(y) * scale, 0, client.getWindow().getScreenHeight() - 1)};
+        });
+        context.getInput().setCursorPos(position[0], position[1]);
+        context.waitTick();
+    }
+
+    private void click(double x, double y) {
+        point(x, y);
+        context.getInput().pressMouse(LEFT);
+        context.waitTick();
+    }
+
+    private void window(int width, int height, int guiScale) {
+        context.getInput().resizeWindow(width, height);
+        context.runOnClient(client -> {
+            client.options.guiScale().set(guiScale);
+            client.resizeGui();
+        });
+        context.waitTick();
+    }
+}

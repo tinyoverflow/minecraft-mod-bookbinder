@@ -15,6 +15,7 @@ public class StockModel {
     public record World(String name, List<Place> places) {}
     public record Found(ItemStack item, String name, int amount, List<World> worlds) {
         public String shortAmount() { return amount < 1000 ? "" + amount : amount / 1000 + "k"; }
+        public Place nearest() { return worlds.getFirst().places().getFirst(); }
     }
 
     private final List<Found> all;

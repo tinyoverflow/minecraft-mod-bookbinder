@@ -262,6 +262,27 @@ class XmlBuilderTest {
         fails("<TileGrid Items=\"{Binding chests}\" Columns=\"2\"><Tile><TextLine Text=\"{Binding nme}\"/></Tile></TileGrid>", "Chest has no public part \"nme\"");
     }
 
+    @Test void entriesOfListsCanBeMadeOfWidgets() {
+        model.chests.add(new Chest("Crate", 3));
+        var page = builder();
+        files.put("bookbinder/page.xml", "<Page xmlns=\"bookbinder\" xmlns:t=\"test\"><EntryList Items=\"{Binding chests}\" Selected=\"{Binding selected}\" EntryHeight=\"30\">"
+            + "<Entry Tooltip=\"{Binding name}\"><t:probe Text=\"{Binding name}\"/><t:probe Number=\"{Binding amount}\"/></Entry></EntryList></Page>");
+        BookWidget list = page.page(PAGE, Value.of(Model.class, () -> model)).content();
+        list.setArea(new Area(0, 0, 100, 90));
+        page.updates.forEach(Runnable::run);
+        assertEquals(6, PROBES.size());
+        assertTrue(list.click(50, 65, false));
+        assertEquals("Crate", model.selected.name());
+    }
+
+    @Test void findsMistakesInEntries() {
+        fails("<EntryList Items=\"{Binding chests}\"><Entry/></EntryList>", "It needs a Title, or widgets inside");
+        fails("<EntryList Items=\"{Binding chests}\"><Entry Title=\"{Binding name}\"><Spacer Size=\"1\"/></Entry></EntryList>", "Title cannot be used together with widgets");
+        fails("<EntryList Items=\"{Binding chests}\"><Entry><TextLine Text=\"{Binding nme}\"/></Entry></EntryList>", "Chest has no public part \"nme\"");
+        fails("<EntryList Items=\"{Binding chests}\" Query=\"{Binding text}\"><Entry><Spacer Size=\"1\"/></Entry></EntryList>", "Query belongs to the text");
+        fails("<EntryList Items=\"{Binding chests}\" EntryHeight=\"30\"><Entry Title=\"{Binding name}\"/></EntryList>", "EntryHeight only works with widgets");
+    }
+
     @Test void buildsControlsFromFiles() {
         control("box", "<Parameter Name=\"chest\"/><Parameter Name=\"note\" Default=\"none\"/><Parameter Name=\"off\"/>"
             + "<t:probe Text=\"{Param chest.name}\" Flag=\"{Param !off}\"/><t:probe Text=\"{Param note}\" Number=\"{Param chest.amount}\"/><Slot/>");

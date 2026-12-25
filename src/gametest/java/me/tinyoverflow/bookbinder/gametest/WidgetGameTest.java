@@ -657,7 +657,7 @@ public class WidgetGameTest implements FabricClientGameTest {
             context.takeScreenshot("tiles-" + name);
             type("st");
             context.waitTicks(2);
-            click(grid.x() + 42, grid.y() + 33);
+            click(grid.x() + 42, grid.y() + 48);
             check(model.getSelected() == model.getFound().get(1), "Selected in the list: " + model.getSelected());
             context.takeScreenshot("tiles-list-" + name);
             type("xyz");

@@ -93,7 +93,7 @@
         <xs:annotation><xs:documentation>Fills an empty page, so it does not look broken.</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="EntryList" type="EntryList">
-        <xs:annotation><xs:documentation>A list that scrolls. &lt;Entry&gt; says how an entry looks.</xs:documentation></xs:annotation>
+        <xs:annotation><xs:documentation>A list that scrolls. &lt;Entry&gt; says how an entry looks, with its attributes or with any widgets inside.</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="IconButton" type="IconButton">
         <xs:annotation><xs:documentation>A small button with a symbol.</xs:documentation></xs:annotation>
@@ -156,7 +156,7 @@
         <xs:annotation><xs:documentation>A setting that is a short text.</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="TileGrid" type="TileGrid">
-        <xs:annotation><xs:documentation>Entries next to each other, each made of the widgets in &lt;Tile&gt;. It scrolls. With Columns=&quot;1&quot; it is a list.</xs:documentation></xs:annotation>
+        <xs:annotation><xs:documentation>Entries next to each other, each made of the widgets in &lt;Tile&gt;. It scrolls. For entries below each other use &lt;EntryList&gt;.</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="Slot">
         <xs:annotation><xs:documentation>Only in a Control: here comes what stands inside of the element that uses it.</xs:documentation></xs:annotation>
@@ -381,9 +381,12 @@
   <xs:complexType name="EntryList">
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="Entry">
-        <xs:annotation><xs:documentation>How an entry looks.</xs:documentation></xs:annotation>
+        <xs:annotation><xs:documentation>How an entry looks. Either give it a Title and the other attributes, or put any widgets inside, below each other. {Binding …} means the entry, {Binding $root.…} still the page.</xs:documentation></xs:annotation>
         <xs:complexType>
-          <xs:attribute name="Title" use="required" type="xs:string">
+          <xs:choice minOccurs="0" maxOccurs="unbounded">
+            <xs:group ref="Widgets"/>
+          </xs:choice>
+          <xs:attribute name="Title" type="xs:string">
             <xs:annotation><xs:documentation>What it is called.</xs:documentation></xs:annotation>
           </xs:attribute>
           <xs:attribute name="Icon" type="Item">
@@ -423,7 +426,10 @@
       <xs:annotation><xs:documentation>Called when the player clicks an entry.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="Query" type="Binding">
-      <xs:annotation><xs:documentation>Highlights what was searched for.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation>Highlights what was searched for. If &lt;Entry&gt; has widgets, it belongs to their texts instead.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="EntryHeight" type="Number">
+      <xs:annotation><xs:documentation>Height of an entry made of widgets. Without it, all are as high as the first one needs.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="EmptyTitle" type="xs:string">
       <xs:annotation><xs:documentation>Shown instead of an empty list.</xs:documentation></xs:annotation>

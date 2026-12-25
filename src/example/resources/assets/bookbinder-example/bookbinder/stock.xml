@@ -12,15 +12,18 @@
                 </Column>
             </Tile>
         </TileGrid>
-        <TileGrid Name="list" Items="{Binding found}" Selected="{Binding selected}" Columns="1" TileHeight="22" Visible="{Binding searching}" Height="*">
-            <Tile>
+        <EntryList Name="list" Items="{Binding found}" Selected="{Binding selected}" EntryHeight="32" Visible="{Binding searching}" Height="*">
+            <Entry>
                 <Row Gap="4" Height="*">
                     <ItemIcon Item="{Binding item}"/>
-                    <Paragraph Text="{Binding name}" Query="{Binding $root.query}" MaxLines="2" Width="*"/>
+                    <Column Gap="0" Width="*">
+                        <Paragraph Text="{Binding name}" Query="{Binding $root.query}" MaxLines="2"/>
+                        <TextLine Text="{Binding nearest.name}" Style="Muted"/>
+                    </Column>
                     <TextLine Text="{Binding amount}" Style="Muted"/>
                 </Row>
-            </Tile>
-        </TileGrid>
+            </Entry>
+        </EntryList>
         <TextLine Text="{Binding found.size, Format='%s items'}" Style="Muted"/>
     </Column>
 </Page>

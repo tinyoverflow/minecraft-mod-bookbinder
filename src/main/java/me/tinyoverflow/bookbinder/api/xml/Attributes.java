@@ -266,6 +266,11 @@ public final class Attributes {
         return value == null ? Object.class : Member.itemOf(value.type());
     }
 
+    /** Whether anything stands inside of it. */
+    boolean hasChildren() {
+        return !node.children().isEmpty();
+    }
+
     /** The widgets inside of this one. */
     public List<BookWidget> getWidgets() {
         return builder.widgets(node.children().stream().filter(it -> !it.mod().isEmpty() || !element.parts.containsKey(it.name())).toList(), scope);

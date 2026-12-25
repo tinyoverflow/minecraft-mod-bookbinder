@@ -274,12 +274,15 @@ public final class Elements {
         OWN.put("SearchField", Element.widget("Field to search with. It has the focus when the page opens.", Elements::searchField)
             .with(text("Hint", "Shown while it is empty."), query("Text", "What was typed, a String or a SearchQuery.").required().writable(), value("Order", "A SortOrder. Together with <SortField> it adds a symbol for sorting.").writable().passes(SortOrder.class))
             .with("SortField", Element.part("Something to sort by.").with(text("Name", "What it is called, read once.").required(), flag("Descending", "Whether it starts with the largest."))));
-        OWN.put("EntryList", Element.widget("A list that scrolls. <Entry> says how an entry looks.", Elements::entryList)
+        OWN.put("EntryList", Element.widget("A list that scrolls. <Entry> says how an entry looks, with its attributes or with any widgets inside.", Elements::entryList)
             .with(list("Items", "The entries.").required(),
                 value("Selected", "The selected entry, or null.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks an entry.").passesEntryOf("Items"),
-                query("Query", "Highlights what was searched for."), text("EmptyTitle", "Shown instead of an empty list."), text("EmptyText", "What the player can do."))
-            .with("Entry", "Items", Element.part("How an entry looks.").with(text("Title", "What it is called.").required(), item("Icon", "An item at the left."), text("Line", "A second line."), text("Number", "At the right edge, for example an amount."), text("Tooltip", "Shown next to the mouse."))));
-        OWN.put("TileGrid", Element.widget("Entries next to each other, each made of the widgets in <Tile>. It scrolls. With Columns=\"1\" it is a list.", Elements::tileGrid)
+                query("Query", "Highlights what was searched for. If <Entry> has widgets, it belongs to their texts instead."),
+                number("EntryHeight", "Height of an entry made of widgets. Without it, all are as high as the first one needs.").atLeast(1),
+                text("EmptyTitle", "Shown instead of an empty list."), text("EmptyText", "What the player can do."))
+            .with("Entry", "Items", Element.part("How an entry looks. Either give it a Title and the other attributes, or put any widgets inside, below each other. {Binding …} means the entry, {Binding $root.…} still the page.").with(text("Title", "What it is called."), item("Icon", "An item at the left."), text("Line", "A second line."), text("Number", "At the right edge, for example an amount."), text("Tooltip", "Shown next to the mouse.")).withWidgets())
+            .checking(Elements::checkEntry));
+        OWN.put("TileGrid", Element.widget("Entries next to each other, each made of the widgets in <Tile>. It scrolls. For entries below each other use <EntryList>.", Elements::tileGrid)
             .with(list("Items", "The entries.").required(), number("Columns", "How many are next to each other.").atLeast(1).required(),
                 value("Selected", "The selected entry, or null.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks an entry.").passesEntryOf("Items"),
                 number("Gap", "Distance between two entries.").atLeast(0).fallback("1"), number("Padding", "Distance between the edge of an entry and its widgets.").atLeast(0).fallback("2"),
@@ -340,7 +343,26 @@ public final class Elements {
         }
     }
 
-    private static EntryList<Object> entryList(Attributes a) {
+    private static void checkEntry(Attributes a) {
+        var parts = a.parts("Entry");
+        if (!hasOwnWidgets(a)) {
+            if (!parts.isEmpty() && !parts.getFirst().has("Title")) throw new IllegalArgumentException("It needs a Title, or widgets inside of <Entry>");
+            if (a.has("EntryHeight")) throw new IllegalArgumentException("EntryHeight only works with widgets inside of <Entry>");
+            return;
+        }
+        for (String name : List.of("Title", "Icon", "Line", "Number")) {
+            if (parts.getFirst().has(name)) throw new IllegalArgumentException(name + " cannot be used together with widgets inside of <Entry>");
+        }
+        if (a.has("Query")) throw new IllegalArgumentException("Query belongs to the text inside of <Entry>, for example <TextLine Query=\"…\"/>");
+    }
+
+    private static boolean hasOwnWidgets(Attributes a) {
+        var parts = a.parts("Entry");
+        return !parts.isEmpty() && parts.getFirst().hasChildren();
+    }
+
+    private static BookWidget entryList(Attributes a) {
+        if (hasOwnWidgets(a)) return tiles(a, "Entry", 1, 0, 2, "EntryHeight");
         var look = a.perEntry("Entry", e -> {
             var title = e.text("Title");
             var icon = e.stack("Icon");
@@ -400,14 +422,20 @@ public final class Elements {
     }
 
     private static TileGrid<Object> tileGrid(Attributes a) {
+        return tiles(a, "Tile", a.number("Columns").getAsInt(), a.number("Gap").getAsInt(), a.number("Padding").getAsInt(), "TileHeight");
+    }
+
+    /** @param part the name of the part with the widgets
+     *  @param height the name of the attribute with the height */
+    private static TileGrid<Object> tiles(Attributes a, String part, int columns, int gap, int padding, String height) {
         // Tiles are built while drawing, where nobody expects a mistake. The next update reports it.
         RuntimeException[] mistake = new RuntimeException[1];
-        var tooltips = a.perEntry("Tile", e -> lines(e, "Tooltip"));
+        var tooltips = a.perEntry(part, e -> lines(e, "Tooltip"));
         var select = a.action("Select");
         var changeSelected = a.changeValue("Selected");
-        var grid = new TileGrid<Object>(a.number("Columns").getAsInt(), entry -> {
+        var grid = new TileGrid<Object>(columns, entry -> {
             try {
-                return new Tile(a.partFor(entry, "Tile"));
+                return new Tile(a.partFor(entry, part));
             } catch (RuntimeException e) {
                 mistake[0] = e;
                 return new Spacer(1);
@@ -415,8 +443,8 @@ public final class Elements {
         }, it -> {
             changeSelected.accept(it);
             select.accept(it);
-        }).setGap(a.number("Gap").getAsInt()).setPadding(a.number("Padding").getAsInt()).setTooltip(tooltips);
-        if (a.has("TileHeight")) grid.setTileHeight(a.number("TileHeight").getAsInt());
+        }).setGap(gap).setPadding(padding).setTooltip(tooltips);
+        if (a.has(height)) grid.setTileHeight(a.number(height).getAsInt());
         if (a.has("EmptyTitle")) grid.setHint(a.text("EmptyTitle"), a.text("EmptyText"));
         var items = a.list("Items");
         var selected = a.value("Selected");

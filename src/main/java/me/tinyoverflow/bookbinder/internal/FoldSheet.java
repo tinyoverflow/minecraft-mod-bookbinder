@@ -51,7 +51,7 @@ public final class FoldSheet extends BookOverlay {
         setArea(BookLayout.keepInside(new Area(from.x() + from.w() - width, from.y(), width, height)));
         scroll = new ScrollArea(getArea(), getArea().x() + width - 6);
         scroll.setContent(fields * FIELD);
-        for (int i = 0; i < fields; i++) if (icon.apply(i) != null) scroll.setOffset(i * FIELD - height / 2);
+        for (int i = 0; i < fields; i++) if (icon.apply(i) != null) scroll.setOffset((i - MAX_VISIBLE / 2) * FIELD);
         peeked = -1;
     }
 

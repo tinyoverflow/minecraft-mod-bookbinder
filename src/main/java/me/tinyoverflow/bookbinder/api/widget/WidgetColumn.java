@@ -88,6 +88,12 @@ public final class WidgetColumn extends BookWidget {
     }
 
     @Override
+    public void setArea(Area area) {
+        super.setArea(area);
+        scroll.setView(area);
+    }
+
+    @Override
     public ScrollArea getScroll() {
         return scroll;
     }

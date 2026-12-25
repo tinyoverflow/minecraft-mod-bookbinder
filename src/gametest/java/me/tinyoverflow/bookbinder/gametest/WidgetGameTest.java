@@ -152,6 +152,15 @@ public class WidgetGameTest implements FabricClientGameTest {
         number("-5", 1);
         click(128, 120);
         book(book -> check(book.number == 1, "Below the minimum: " + book.number));
+        // Nothing typed, so a value the row would not choose itself stays.
+        book(book -> book.number = 999);
+        click(155, 120);
+        click(300, 210);
+        book(book -> check(book.number == 999, "Changed without typing: " + book.number));
+        click(155, 120);
+        book(book -> book.number = 8);
+        click(300, 210);
+        book(book -> check(book.number == 8, "Overwrote a newer value: " + book.number));
         number("12", 12);
         click(155, 120);
         context.getInput().typeChars("7");
@@ -162,7 +171,7 @@ public class WidgetGameTest implements FabricClientGameTest {
         context.getInput().typeChars("33");
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitTicks(2);
-        check(book.number == 33, "Lost by closing the book: " + book.number);
+        check(book.saved == 33, "Lost by closing the book: " + book.saved);
     }
 
     private void number(String typed, int expected) {
@@ -195,8 +204,18 @@ public class WidgetGameTest implements FabricClientGameTest {
         book(book -> check(book.color == 0, "Not black: " + Integer.toHexString(book.color)));
         drag(book -> book.colors.getOverlay(), .5, .4, 5, -5);
         book(book -> check(book.color == 0xff8000, "Lost the hue: " + Integer.toHexString(book.color)));
+        // Closed while the mouse is still down
+        double[] middle = inside(book -> book.colors.getOverlay(), .5, .4);
+        point(middle[0], middle[1]);
+        context.getInput().holdMouse(LEFT);
+        context.waitTick();
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTick();
+        int color = context.computeOnClient(client -> ((WidgetBook) client.gui.screen()).color);
+        point(middle[0] + 20, middle[1] + 20);
+        context.getInput().releaseMouse(LEFT);
         context.waitTicks(ANIMATION);
+        book(book -> check(book.color == color, "Still held after closing: " + Integer.toHexString(book.color)));
     }
 
     private void items() {
@@ -243,6 +262,9 @@ public class WidgetGameTest implements FabricClientGameTest {
         context.waitTicks(ANIMATION);
         book(book -> check(book.confirmed == 0, "Confirmed without a click on the button"));
         click(300, 38);
+        clickIn(book -> book.confirm.getOverlay(), .75, .85);
+        book(book -> check(book.confirmed == 0 && book.confirm.getOverlay().isOpen(), "A double click confirmed"));
+        context.waitTicks(ANIMATION);
         clickIn(book -> book.confirm.getOverlay(), .75, .85);
         clickIn(book -> book.confirm.getOverlay(), .75, .85);
         book(book -> check(book.confirmed == 1, "Confirmed: " + book.confirmed));

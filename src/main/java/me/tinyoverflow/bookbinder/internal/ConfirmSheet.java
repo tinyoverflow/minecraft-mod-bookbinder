@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 /** A question in the middle of the book. Only a click on its button confirms it. */
 public final class ConfirmSheet extends BookOverlay {
     private static final int WIDTH = 180;
-    private static final int MAX_LINES = 10;
+    private static final int MAX_LINES = 14;
 
     private final Component question;
     private final Component explanation;
@@ -30,7 +30,7 @@ public final class ConfirmSheet extends BookOverlay {
 
     @Override
     protected void opened() {
-        lines = TextLayout.wrap(explanation.getString(), WIDTH - 20, Minecraft.getInstance().font::width, MAX_LINES);
+        lines = TextLayout.wrap(explanation.getString(), WIDTH - 20, Minecraft.getInstance().font::width).stream().limit(MAX_LINES).toList();
         int height = 62 + lines.size() * 10;
         setArea(new Area((BookLayout.WIDTH - WIDTH) / 2, (BookLayout.HEIGHT - height) / 2, WIDTH, height));
     }

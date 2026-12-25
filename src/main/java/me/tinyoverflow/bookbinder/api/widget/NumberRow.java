@@ -20,6 +20,7 @@ public final class NumberRow extends Row {
     private final IntSupplier value;
     private final IntConsumer change;
     private final FieldBox box;
+    private String loaded = "";
 
     public NumberRow(int x, int y, Component title, NumberRange range, IntFunction<Component> format, IntSupplier value, IntConsumer change) {
         super(x, y, HEIGHT, title);
@@ -33,10 +34,13 @@ public final class NumberRow extends Row {
     }
 
     private void load() {
-        box.setValue(String.valueOf(value.getAsInt()));
+        loaded = String.valueOf(value.getAsInt());
+        box.setValue(loaded);
     }
 
     private void store() {
+        // Only what the player typed, the value can be anything or change in the meantime.
+        if (box.getValue().equals(loaded)) return;
         try {
             set(Long.parseLong(box.getValue().trim()));
         } catch (NumberFormatException e) {

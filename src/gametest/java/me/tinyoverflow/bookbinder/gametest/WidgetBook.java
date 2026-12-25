@@ -43,6 +43,7 @@ class WidgetBook extends BookbinderScreen {
     int confirmed;
     int disabledClicks;
     int pages = 3;
+    int saved;
     int slot = -1;
     String entry = "";
     SortOrder order = new SortOrder(0, false);
@@ -73,6 +74,11 @@ class WidgetBook extends BookbinderScreen {
             int index = i;
             column.add(new ChoiceRow<>(0, 0, text("Row " + i), List.of("x", "y", "z"), WidgetBook::text, () -> columnChoices.get(index), value -> columnChoices.set(index, value)));
         }
+    }
+
+    @Override
+    protected void closed() {
+        saved = number;
     }
 
     static Component text(String text) {

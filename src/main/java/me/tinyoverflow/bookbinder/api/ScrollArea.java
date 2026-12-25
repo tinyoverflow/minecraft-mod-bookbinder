@@ -13,8 +13,9 @@ public final class ScrollArea {
     private static final int FADE_HEIGHT = 16;
     private static final long LONGEST_FRAME = 250;
 
-    private final Area view;
-    private final Area bar;
+    private Area view;
+    private Area bar;
+    private int overhang;
     private int content;
     private double offset;
     private double target;
@@ -36,6 +37,20 @@ public final class ScrollArea {
 
     public Area getView() {
         return view;
+    }
+
+    /** Moves everything, the bar keeps its place in it. */
+    public void setView(Area view) {
+        if (view.equals(this.view)) return;
+        bar = new Area(bar.x() + view.x() + view.w() - this.view.x() - this.view.w(), view.y(), BAR_WIDTH, view.h());
+        this.view = view;
+        setContent(content);
+    }
+
+    /** How far the content may stick out at the left and the right without being cut off. */
+    public ScrollArea setOverhang(int overhang) {
+        this.overhang = overhang;
+        return this;
     }
 
     /** Only needed on {@link BookSkin#listPanel}, otherwise it is the page or the note. */
@@ -138,7 +153,7 @@ public final class ScrollArea {
         step();
         double scale = Minecraft.getInstance().getWindow().getGuiScale();
         var pose = pen.getGraphics().pose();
-        pen.clip(view, () -> {
+        pen.clip(new Area(view.x() - overhang, view.y(), view.w() + 2 * overhang, view.h()), () -> {
             pose.pushMatrix();
             // The offset is a whole number, the rest makes slow movements smooth. Whole pixels of the window stay sharp.
             pose.translate(0, (float) (-Math.round((offset - getOffset()) * scale) / scale));
@@ -167,7 +182,9 @@ public final class ScrollArea {
         for (int row = 0; row < height; row++) {
             int y = top ? view.y() + row : view.y() + view.h() - 1 - row;
             double cover = BookClock.ease(1 - (double) row / height) * BookClock.ease(strength);
-            pen.getSkin().cover(pen.getGraphics(), view.x(), y, view.w(), 1, ground == null ? pen.getGround() : ground, cover);
+            // A small book ends between two pixels of the window. One more row and column cover what is left there.
+            boolean edge = row == 0;
+            pen.getSkin().cover(pen.getGraphics(), view.x() - overhang - 1, edge && top ? y - 1 : y, view.w() + 2 * overhang + 2, edge ? 2 : 1, ground == null ? pen.getGround() : ground, cover);
         }
     }
 

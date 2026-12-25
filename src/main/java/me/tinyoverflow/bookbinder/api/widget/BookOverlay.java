@@ -9,6 +9,8 @@ import me.tinyoverflow.bookbinder.internal.BookClock;
  */
 public abstract class BookOverlay extends BookWidget {
     private static final double DURATION = 165;
+    /** Minecraft's limit. */
+    private static final long DOUBLE_CLICK = 250;
 
     private boolean open;
     private double from;
@@ -61,6 +63,11 @@ public abstract class BookOverlay extends BookWidget {
     /** How far it is open, from 0 to 1. Starts and ends softly. */
     public final double getProgress() {
         return BookClock.ease(share());
+    }
+
+    /** False shortly after opening. Otherwise a double click on a button would also hit what it has just opened. */
+    public final boolean acceptsClick(boolean doubleClick) {
+        return open && share() >= 1 && !(doubleClick && BookClock.millis.getAsLong() - since <= DOUBLE_CLICK);
     }
 
     /** Whether everything behind it becomes darker. */

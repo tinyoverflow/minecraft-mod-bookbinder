@@ -85,6 +85,7 @@ public abstract class BookbinderScreen extends Screen {
         this.tab = tabs.stream().filter(it -> it.id().equals(tab.id())).findFirst()
             .orElseThrow(() -> new IllegalArgumentException("The book has no tab " + tab.id()));
         if (!shown) return;
+        letGo();
         for (var part : parts(before)) if (part.widget.getOverlay() != null) part.widget.getOverlay().hide();
         tabOpened(this.tab);
         updateFields();
@@ -149,8 +150,7 @@ public abstract class BookbinderScreen extends Screen {
         originY = BookLayout.wholePixel((height - BookLayout.HEIGHT * scale) / 2, guiScale);
         fields.clear();
         widgetBoxes.clear();
-        marking = null;
-        held = null;
+        letGo();
         initBook();
         if (!shown) {
             shown = true;
@@ -180,9 +180,14 @@ public abstract class BookbinderScreen extends Screen {
 
     @Override
     public void removed() {
+        letGo();
         clearFocus();
         super.removed();
+        closed();
     }
+
+    /** The book is gone from the screen, however that happened. The place to save, a number typed last already counts. */
+    protected void closed() {}
 
     @Override
     public boolean isPauseScreen() {
@@ -354,6 +359,7 @@ public abstract class BookbinderScreen extends Screen {
             overlay.close();
             return;
         }
+        if (!overlay.acceptsClick(doubleClick)) return;
         if (clickFields(x, y, event, doubleClick)) return;
         for (ScrollArea scroll : scrolls()) if (scroll.grab(x, y)) return;
         focusHome();
@@ -403,19 +409,25 @@ public abstract class BookbinderScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        letGo();
+        return super.mouseReleased(event);
+    }
+
+    private void letGo() {
         marking = null;
         if (held != null) held.release();
         held = null;
         scrolls().forEach(ScrollArea::release);
-        return super.mouseReleased(event);
     }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
         updateFields();
         if (overlay != null) {
-            if (event.isEscape()) overlay.close();
-            else if (getFocused() != null) getFocused().keyPressed(event);
+            if (event.isEscape()) {
+                letGo();
+                overlay.close();
+            } else if (getFocused() != null) getFocused().keyPressed(event);
             updateFields();
             return true;
         }
@@ -429,13 +441,13 @@ public abstract class BookbinderScreen extends Screen {
         double x = bookX(mouseX);
         double y = bookY(mouseY);
         ScrollArea found = null;
+        ScrollArea below = null;
         for (ScrollArea scroll : scrolls()) {
-            if (scroll.getView().contains(x, y)) {
-                found = scroll;
-                break;
-            }
+            // The last one is the innermost.
+            if (scroll.getView().contains(x, y)) below = scroll;
             if (found == null && (overlay != null || scroll.getView().x() < FOLD == x < FOLD)) found = scroll;
         }
+        if (below != null) found = below;
         if (found == null) return false;
         found.scrollBy(-vertical * SCROLL_STEP);
         return true;

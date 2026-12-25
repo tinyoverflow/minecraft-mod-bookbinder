@@ -37,7 +37,7 @@ public final class ItemGrid extends BookWidget {
     public ItemGrid(Area view, IntConsumer click) {
         super(view);
         this.click = click;
-        scroll = new ScrollArea(view, view.x() + view.w() - 5);
+        scroll = new ScrollArea(view, view.x() + view.w() - 5).setOverhang(1);
         arrange();
     }
 
@@ -91,6 +91,14 @@ public final class ItemGrid extends BookWidget {
         if (index < 0 || index >= slots.size() || slots.get(index).stack.isEmpty()) return false;
         click.accept(index);
         return true;
+    }
+
+    @Override
+    public void setArea(Area area) {
+        if (area.equals(getArea())) return;
+        super.setArea(area);
+        scroll.setView(area);
+        arrange();
     }
 
     @Override

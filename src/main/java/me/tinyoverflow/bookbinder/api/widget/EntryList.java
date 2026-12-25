@@ -140,6 +140,13 @@ public final class EntryList<T> extends BookWidget {
     }
 
     @Override
+    public void setArea(Area area) {
+        super.setArea(area);
+        scroll.setView(area);
+        hint.setArea(area);
+    }
+
+    @Override
     public ScrollArea getScroll() {
         return scroll;
     }

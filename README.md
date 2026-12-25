@@ -84,8 +84,8 @@ BookPage left = new BookPage() {
 | `Picture`, `EmptyHint` | pictures and empty pages |
 
 - Create widgets once, not in `widgets()` or with every frame. They remember where the player scrolled and what is open.
-- Widgets read and write your values with the functions you give them and never keep a copy. A slider reports every step while it is dragged, so save your file later, for example when the screen closes.
-- `SearchQuery` finds words in several texts and forgives typos. Use it to filter your entries.
+- Widgets read and write your values with the functions you give them and never keep a copy, only `PageTurner` knows its page itself. A slider reports every step while it is dragged, so save your file later. The best place is `closed()` in your screen, there a number typed last already counts.
+- `SearchQuery` finds words in several texts. Filter with `matches`, or use `rate` to forgive typos as well and to show the best entries first.
 - For your own widgets extend `BookWidget`, for notes on top of the page `BookOverlay`.
 
 `ProgressBar` moves smoothly to its new value, unless you call `setAnimated(false)`. With `setShowsLoss(true)` the lost part stays white for a moment, for example for health. Any color works, the light and dark edges are calculated. `BookColor` has a few that match the design.

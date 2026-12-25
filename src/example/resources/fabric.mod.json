@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "bookbinder-example",
+  "version": "1.0.0",
+  "name": "Bookbinder Example",
+  "environment": "client",
+  "entrypoints": { "client": ["io.github.tinyoverflow.bookbinder.example.ExampleMod"] },
+  "depends": { "bookbinder": "*" }
+}

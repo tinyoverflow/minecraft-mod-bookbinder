@@ -1,0 +1,156 @@
+package io.github.tinyoverflow.bookbinder.internal;
+
+import static io.github.tinyoverflow.bookbinder.internal.BookbinderClient.rgb;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import io.github.tinyoverflow.bookbinder.api.BookSkin;
+import io.github.tinyoverflow.bookbinder.api.ButtonState;
+import io.github.tinyoverflow.bookbinder.api.ButtonStyle;
+import io.github.tinyoverflow.bookbinder.api.Ink;
+import io.github.tinyoverflow.bookbinder.api.SkinColors;
+import java.io.IOException;
+import java.util.List;
+import java.util.stream.Stream;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.metadata.gui.GuiMetadataSection;
+import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+
+/**
+ * Book made of the stretchable GUI sprites of the active resource pack.
+ * The text colors follow the measured brightness, packs do not have to prepare anything.
+ */
+public final class PackSkin implements BookSkin {
+    private static final double DARK_PANEL = 125;
+    private static final double DARK_LIST = 150;
+
+    private static final Identifier PANEL = Identifier.withDefaultNamespace("popup/background");
+    private static final Identifier LIST = Identifier.withDefaultNamespace("recipe_book/overlay_recipe");
+    private static final Identifier SLOT = Identifier.withDefaultNamespace("container/slot");
+    private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
+    private static final Identifier BUTTON_HOVERED = Identifier.withDefaultNamespace("widget/button_highlighted");
+    private static final Identifier BUTTON_DISABLED = Identifier.withDefaultNamespace("widget/button_disabled");
+    private static final Identifier FIELD = Identifier.withDefaultNamespace("widget/text_field");
+    private static final Identifier SCROLL_THUMB = Identifier.withDefaultNamespace("widget/scroller");
+    private static final Identifier SCROLL_TRACK = Identifier.withDefaultNamespace("widget/scroller_background");
+
+    /** Texture files of all sprites in use. */
+    static final List<Identifier> TEXTURES = Stream.of(PANEL, LIST, SLOT, BUTTON, BUTTON_HOVERED, BUTTON_DISABLED, FIELD, SCROLL_THUMB, SCROLL_TRACK)
+        .map(PackSkin::texture).toList();
+
+    private final SkinColors page;
+    private final SkinColors list;
+    private final int slotFill;
+    private final int slotMuted;
+
+    PackSkin(ResourceManager manager) throws IOException {
+        page = colors(Luminance.averageLuminance(center(manager, PANEL)) < DARK_PANEL);
+        list = colors(Luminance.averageLuminance(center(manager, LIST)) < DARK_LIST);
+        int[] slot = center(manager, SLOT);
+        slotFill = Luminance.averageColor(slot);
+        slotMuted = rgb(Luminance.averageLuminance(slot) < DARK_LIST ? 0xd8d8d8 : 0x404040);
+    }
+
+    @Override public SkinColors getPage() { return page; }
+    @Override public SkinColors getList() { return list; }
+    @Override public Ink getField() { return new Ink(rgb(0xe0e0e0), true); }
+    @Override public int getFieldHint() { return rgb(0x9a9a9a); }
+    @Override public int getSlotFill() { return slotFill; }
+    @Override public int getSlotMuted() { return slotMuted; }
+
+    @Override
+    public void background(GuiGraphicsExtractor g, int x, int y) {
+        draw(g, PANEL, x, y, BookLayout.WIDTH, BookLayout.HEIGHT);
+    }
+
+    @Override
+    public void listPanel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        draw(g, LIST, x, y, w, h);
+    }
+
+    @Override
+    public void tab(GuiGraphicsExtractor g, int x, int y, boolean active) {
+        // Wider than the visible part: the right border disappears under the book.
+        draw(g, PANEL, x - 3, y - 1, 36, 28);
+        if (!active) g.fill(x - 1, y + 1, x + 25, y + 25, 0x40000000);
+    }
+
+    @Override
+    public void slot(GuiGraphicsExtractor g, int x, int y, boolean highlighted) {
+        draw(g, SLOT, x, y, 18, 18);
+        if (highlighted) g.fill(x + 1, y + 1, x + 17, y + 17, 0x80ffffff);
+    }
+
+    @Override
+    public void selection(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean onList) {
+        boolean light = (onList ? list : page).shadow();
+        g.fill(x, y, x + w, y + h, light ? 0x28ffffff : 0x60ffffff);
+        g.outline(x, y, w, h, light ? -1 : rgb(0x303030));
+    }
+
+    @Override
+    public void button(GuiGraphicsExtractor g, int x, int y, int w, int h, ButtonStyle style, ButtonState state) {
+        draw(g, switch (state) {
+            case NORMAL -> BUTTON;
+            case HOVERED -> BUTTON_HOVERED;
+            case DISABLED -> BUTTON_DISABLED;
+        }, x, y, w, h);
+    }
+
+    @Override
+    public Ink label(ButtonStyle style, ButtonState state) {
+        return new Ink(rgb(state == ButtonState.DISABLED ? 0xa0a0a0 : 0xffffff), true);
+    }
+
+    @Override
+    public void searchField(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        draw(g, FIELD, x - 2, y, w + 2, h);
+    }
+
+    @Override
+    public void scrollbar(GuiGraphicsExtractor g, int x, int y, int h, int thumbY, int thumbH) {
+        draw(g, SCROLL_TRACK, x, y, 6, h);
+        draw(g, SCROLL_THUMB, x, thumbY, 6, thumbH);
+    }
+
+    private static void draw(GuiGraphicsExtractor g, Identifier sprite, int x, int y, int w, int h) {
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h);
+    }
+
+    private static Identifier texture(Identifier sprite) {
+        return sprite.withPath(path -> "textures/gui/sprites/" + path + ".png");
+    }
+
+    private static SkinColors colors(boolean dark) {
+        return dark
+            ? new SkinColors(-1, rgb(0xf4f4f4), rgb(0xc0c0c0), -1, 0x50ffffff, true)
+            : new SkinColors(rgb(0x303030), rgb(0x303030), rgb(0x5a5a5a), rgb(0x303030), 0x40000000, false);
+    }
+
+    /** Pixels in the middle of the image, without the border named in the metadata of the pack. */
+    private static int[] center(ResourceManager manager, Identifier sprite) throws IOException {
+        Resource resource = manager.getResourceOrThrow(texture(sprite));
+        GuiSpriteScaling scaling = resource.metadata().getSection(GuiMetadataSection.TYPE).map(GuiMetadataSection::scaling).orElse(null);
+        try (var stream = resource.open(); var image = NativeImage.read(stream)) {
+            int left = image.getWidth() / 8;
+            int top = image.getHeight() / 8;
+            int right = left;
+            int bottom = top;
+            if (scaling instanceof GuiSpriteScaling.NineSlice slice) {
+                double factor = (double) image.getWidth() / slice.width();
+                left = (int) (slice.border().left() * factor);
+                top = (int) (slice.border().top() * factor);
+                right = (int) (slice.border().right() * factor);
+                bottom = (int) (slice.border().bottom() * factor);
+            }
+            int width = Math.max(0, image.getWidth() - right - left);
+            int height = Math.max(0, image.getHeight() - bottom - top);
+            int[] pixels = new int[width * height];
+            for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) pixels[y * width + x] = image.getPixel(left + x, top + y);
+            return pixels;
+        }
+    }
+}

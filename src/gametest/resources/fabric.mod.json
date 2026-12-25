@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "bookbinder-gametest",
+  "version": "1.0.0",
+  "name": "Bookbinder GameTest",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "io.github.tinyoverflow.bookbinder.gametest.SkinGameTest"
+    ]
+  },
+  "depends": { "bookbinder-example": "*" }
+}

@@ -3,6 +3,33 @@ plugins {
     `maven-publish`
 }
 
+// The example mod is a template for developers and also drives the game tests. It is not part of the jar.
+val example: SourceSet by sourceSets.creating {
+    compileClasspath += sourceSets["main"].output + sourceSets["main"].compileClasspath
+    runtimeClasspath += sourceSets["main"].output + sourceSets["main"].runtimeClasspath
+}
+
+loom {
+    mods {
+        create("bookbinder") { sourceSet(sourceSets["main"]) }
+        create("bookbinder-example") { sourceSet(example) }
+    }
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "bookbinder-gametest"
+        enableGameTests = false
+        enableClientGameTests = true
+    }
+}
+
+sourceSets["gametest"].apply {
+    compileClasspath += example.output
+    runtimeClasspath += example.output
+}
+
 fun prop(name: String) = providers.gradleProperty(name).get()
 
 /** Output of a Git command, empty if it fails, for example without a repository. */
@@ -37,6 +64,7 @@ dependencies {
         include(dependency)
     }
 
+    "gametestImplementation"("net.fabricmc.fabric-api:fabric-api:${prop("fabric_api_version")}")
     testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

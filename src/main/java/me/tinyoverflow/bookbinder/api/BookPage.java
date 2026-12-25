@@ -1,6 +1,7 @@
 package me.tinyoverflow.bookbinder.api;
 
 import java.util.List;
+import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import net.minecraft.network.chat.Component;
 
@@ -27,11 +28,21 @@ public interface BookPage {
 
     /** A page on the left with a heading and everything else in one widget, usually a {@link me.tinyoverflow.bookbinder.api.widget.Column}. */
     static BookPage left(Component title, BookWidget content) {
-        return new ContentPage(title, content, new Area(14, 32, 176, 172), 101);
+        return left(() -> title, content);
     }
 
     /** The same on the right. */
     static BookPage right(Component title, BookWidget content) {
+        return right(() -> title, content);
+    }
+
+    /** With a heading that can change. */
+    static BookPage left(Supplier<Component> title, BookWidget content) {
+        return new ContentPage(title, content, new Area(14, 32, 176, 172), 101);
+    }
+
+    /** The same on the right. */
+    static BookPage right(Supplier<Component> title, BookWidget content) {
         return new ContentPage(title, content, new Area(206, 32, 176, 172), 294);
     }
 }

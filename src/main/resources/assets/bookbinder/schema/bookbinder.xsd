@@ -1,0 +1,929 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generated from Elements.java by SchemaTest, do not change it by hand. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="bookbinder" targetNamespace="bookbinder" elementFormDefault="qualified">
+  <xs:simpleType name="Binding">
+    <xs:annotation><xs:documentation>{Binding name} for a public field, getter or method of the model, or {Param name} in a Control.</xs:documentation></xs:annotation>
+    <xs:restriction base="xs:string"><xs:pattern value="\s*\{(Binding|Param)(\s.*)?\}\s*"/></xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Param">
+    <xs:restriction base="xs:string"><xs:pattern value="\s*\{Param\s.*\}\s*"/></xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Number">
+    <xs:union memberTypes="Binding">
+      <xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="-?\d{1,9}"/></xs:restriction></xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="Decimal">
+    <xs:union memberTypes="Binding">
+      <xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="-?\d+(\.\d+)?"/></xs:restriction></xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="Flag">
+    <xs:union memberTypes="Binding">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="True"/>
+          <xs:enumeration value="False"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="true|false"/></xs:restriction></xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="Length">
+    <xs:union memberTypes="Param">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="Auto"/>
+          <xs:enumeration value="*"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="\d+|\d+/\d+|\d+\*"/></xs:restriction></xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="Color">
+    <xs:union memberTypes="Binding">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="Blue"/>
+          <xs:enumeration value="Gold"/>
+          <xs:enumeration value="Gray"/>
+          <xs:enumeration value="Green"/>
+          <xs:enumeration value="Orange"/>
+          <xs:enumeration value="Purple"/>
+          <xs:enumeration value="Red"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="#[0-9a-fA-F]{6}"/></xs:restriction></xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="Rgb">
+    <xs:union memberTypes="Binding">
+      <xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="#[0-9a-fA-F]{6}"/></xs:restriction></xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="Item">
+    <xs:union memberTypes="Binding">
+      <xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="([a-z0-9_.\-]+:)?[a-z0-9_.\-/]+"/></xs:restriction></xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:group name="Widgets">
+    <xs:choice>
+      <xs:element name="Badge" type="Badge">
+        <xs:annotation><xs:documentation>A small red label with a number or a word.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="Bar" type="Bar">
+        <xs:annotation><xs:documentation>A bar that moves softly to its value.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="ChoiceRow" type="ChoiceRow">
+        <xs:annotation><xs:documentation>One of several values, from a list or written down with &lt;Choice&gt;.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="ColorRow" type="ColorRow">
+        <xs:annotation><xs:documentation>A color.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="Column" type="Column">
+        <xs:annotation><xs:documentation>Widgets below each other.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="ConfirmButton" type="ConfirmButton">
+        <xs:annotation><xs:documentation>A button for something that cannot be undone. It asks first.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="EmptyHint" type="EmptyHint">
+        <xs:annotation><xs:documentation>Fills an empty page, so it does not look broken.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="EntryList" type="EntryList">
+        <xs:annotation><xs:documentation>A list that scrolls. &lt;Entry&gt; says how an entry looks.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="IconButton" type="IconButton">
+        <xs:annotation><xs:documentation>A small button with a symbol.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="ItemGrid" type="ItemGrid">
+        <xs:annotation><xs:documentation>Items in slots. &lt;ItemSlot&gt; says how an entry looks, without it the entries have to be items.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="ItemIcon" type="ItemIcon">
+        <xs:annotation><xs:documentation>An item without a frame.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="ItemRow" type="ItemRow">
+        <xs:annotation><xs:documentation>An item, chosen from all of them.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="NumberRow" type="NumberRow">
+        <xs:annotation><xs:documentation>A number to type, with buttons for one step less or more.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="PageTurner" type="PageTurner">
+        <xs:annotation><xs:documentation>Arrows to turn pages.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="Paragraph" type="Paragraph">
+        <xs:annotation><xs:documentation>A text with as many lines as it needs.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="Picture" type="Picture">
+        <xs:annotation><xs:documentation>A picture with a thin frame. What is too much is cut off.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="Repeat" type="Repeat">
+        <xs:annotation><xs:documentation>The widgets inside, once for every entry of a list. {Binding …} then means the entry, {Binding $root.…} still the page.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="Row" type="Row">
+        <xs:annotation><xs:documentation>Widgets next to each other.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="SearchField" type="SearchField">
+        <xs:annotation><xs:documentation>Field to search with. It has the focus when the page opens.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="SliderRow" type="SliderRow">
+        <xs:annotation><xs:documentation>A number that is dragged.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="Spacer" type="Spacer">
+        <xs:annotation><xs:documentation>Empty space. Without a size it takes what is left.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="SwitchRow" type="SwitchRow">
+        <xs:annotation><xs:documentation>On or off.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="TextButton" type="TextButton">
+        <xs:annotation><xs:documentation>A button with a text.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="TextLine" type="TextLine">
+        <xs:annotation><xs:documentation>A text in one line. If it is too long, it is shortened.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="Slot">
+        <xs:annotation><xs:documentation>Only in a Control: here comes what stands inside of the element that uses it.</xs:documentation></xs:annotation>
+        <xs:complexType/>
+      </xs:element>
+      <xs:any namespace="##other" processContents="lax"/>
+    </xs:choice>
+  </xs:group>
+  <xs:complexType name="Badge">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Text" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>What it says.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="Bar">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Value" use="required" type="Decimal">
+      <xs:annotation><xs:documentation>From 0 to 1.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Color" type="Color">
+      <xs:annotation><xs:documentation>One of the palette or #RRGGBB. Default: Gold.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="ShowsLoss" type="Flag">
+      <xs:annotation><xs:documentation>Whether a lost part turns white before it goes, for example for health.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="ChoiceRow">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="Entry">
+        <xs:annotation><xs:documentation>What a value from the list is called.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:attribute name="Text" use="required" type="xs:string">
+            <xs:annotation><xs:documentation>What it says.</xs:documentation></xs:annotation>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="Choice">
+        <xs:annotation><xs:documentation>A possible value.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:attribute name="Value" use="required" type="xs:string">
+            <xs:annotation><xs:documentation>Name of the enum value, a number, True, False or a text, whatever the setting is.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="Text" use="required" type="xs:string">
+            <xs:annotation><xs:documentation>What it says.</xs:documentation></xs:annotation>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:choice>
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Title" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>What the setting is called.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Value" use="required" type="Binding">
+      <xs:annotation><xs:documentation>The setting.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Items" type="Binding">
+      <xs:annotation><xs:documentation>The possible values, read once.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="ColorRow">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Title" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>What the setting is called.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Value" use="required" type="Binding">
+      <xs:annotation><xs:documentation>The setting, a number like 0xRRGGBB.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="Column">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:group ref="Widgets"/>
+    </xs:choice>
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Gap" type="Number">
+      <xs:annotation><xs:documentation>Distance between two widgets. Default: 4.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Scroll" type="Flag">
+      <xs:annotation><xs:documentation>Whether it scrolls if there is too little space. It then takes the space that is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Align">
+      <xs:annotation><xs:documentation>Where narrower widgets are.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:union memberTypes="Param">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Start"/>
+              <xs:enumeration value="Center"/>
+              <xs:enumeration value="End"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:union>
+      </xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="ConfirmButton">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Text" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>What it says.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Question" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>The heading of the note.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Explanation" type="xs:string">
+      <xs:annotation><xs:documentation>What will happen.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Confirm" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>What the button on the note says.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Click" use="required" type="Binding">
+      <xs:annotation><xs:documentation>The public method that is called.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Enabled" type="Flag">
+      <xs:annotation><xs:documentation>Whether it can be clicked. Default: True.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="EmptyHint">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Title" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>What is missing.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Text" type="xs:string">
+      <xs:annotation><xs:documentation>What the player can do.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="EntryList">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="Entry">
+        <xs:annotation><xs:documentation>How an entry looks.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:attribute name="Title" use="required" type="xs:string">
+            <xs:annotation><xs:documentation>What it is called.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="Icon" type="Item">
+            <xs:annotation><xs:documentation>An item at the left.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="Line" type="xs:string">
+            <xs:annotation><xs:documentation>A second line.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="Number" type="xs:string">
+            <xs:annotation><xs:documentation>At the right edge, for example an amount.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="Tooltip" type="xs:string">
+            <xs:annotation><xs:documentation>Shown next to the mouse.</xs:documentation></xs:annotation>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:choice>
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Items" use="required" type="Binding">
+      <xs:annotation><xs:documentation>The entries.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Selected" type="Binding">
+      <xs:annotation><xs:documentation>The selected entry, or null.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Select" type="Binding">
+      <xs:annotation><xs:documentation>Called when the player clicks an entry.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Query" type="Binding">
+      <xs:annotation><xs:documentation>Highlights what was searched for.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="EmptyTitle" type="xs:string">
+      <xs:annotation><xs:documentation>Shown instead of an empty list.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="EmptyText" type="xs:string">
+      <xs:annotation><xs:documentation>What the player can do.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="IconButton">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Icon" use="required">
+      <xs:annotation><xs:documentation>The symbol.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:union memberTypes="Param">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Check"/>
+              <xs:enumeration value="Cross"/>
+              <xs:enumeration value="Arrow"/>
+              <xs:enumeration value="Minus"/>
+              <xs:enumeration value="Plus"/>
+              <xs:enumeration value="Previous"/>
+              <xs:enumeration value="Next"/>
+              <xs:enumeration value="Search"/>
+              <xs:enumeration value="Sort"/>
+              <xs:enumeration value="Ascending"/>
+              <xs:enumeration value="Descending"/>
+              <xs:enumeration value="Reload"/>
+              <xs:enumeration value="Delete"/>
+              <xs:enumeration value="Nothing"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:union>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="Tooltip" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>Has to say what the button does.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Click" use="required" type="Binding">
+      <xs:annotation><xs:documentation>The public method that is called.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Enabled" type="Flag">
+      <xs:annotation><xs:documentation>Whether it can be clicked. Default: True.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="ItemGrid">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="ItemSlot">
+        <xs:annotation><xs:documentation>How an entry looks.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:attribute name="Item" use="required" type="Item">
+            <xs:annotation><xs:documentation>An Item, an ItemStack or an id.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="Count" type="xs:string">
+            <xs:annotation><xs:documentation>Shown instead of the size of the stack.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="Highlighted" type="Flag">
+            <xs:annotation><xs:documentation>Whether it has a golden frame.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="Tooltip" type="xs:string">
+            <xs:annotation><xs:documentation>Shown instead of the usual one.</xs:documentation></xs:annotation>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:choice>
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Items" use="required" type="Binding">
+      <xs:annotation><xs:documentation>The entries.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Select" type="Binding">
+      <xs:annotation><xs:documentation>Called when the player clicks an item.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Columns" type="Number">
+      <xs:annotation><xs:documentation>How many are next to each other. Default: 9.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="ItemIcon">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Item" use="required" type="Item">
+      <xs:annotation><xs:documentation>For example minecraft:chest, or a bound Item or ItemStack.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="ItemRow">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Title" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>What the setting is called.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Value" use="required" type="Binding">
+      <xs:annotation><xs:documentation>The setting: an Item, or its id as String or Identifier.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="NumberRow">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Title" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>What the setting is called.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Value" use="required" type="Binding">
+      <xs:annotation><xs:documentation>The setting.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Min" use="required" type="Number">
+      <xs:annotation><xs:documentation>The lowest number.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Max" use="required" type="Number">
+      <xs:annotation><xs:documentation>The highest number.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Step" type="Number">
+      <xs:annotation><xs:documentation>Distance between two numbers. Default: 1.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Format" type="xs:string">
+      <xs:annotation><xs:documentation>How the number is shown: a text with %s in it like &quot;%s blocks&quot;, or the key of a translation.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="PageTurner">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Pages" use="required" type="Number">
+      <xs:annotation><xs:documentation>How many there are.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Page" use="required" type="Binding">
+      <xs:annotation><xs:documentation>The open one, the first is 0.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="Paragraph">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Text" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>What it says.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Style">
+      <xs:annotation><xs:documentation>What the text is for.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:union memberTypes="Param">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Heading"/>
+              <xs:enumeration value="Normal"/>
+              <xs:enumeration value="Muted"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:union>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="Align">
+      <xs:annotation><xs:documentation>Where the lines are.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:union memberTypes="Param">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Start"/>
+              <xs:enumeration value="Center"/>
+              <xs:enumeration value="End"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:union>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="MaxLines" type="Number">
+      <xs:annotation><xs:documentation>The last line is shortened if there would be more.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="Picture">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Texture" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>The file, for example my-mod:textures/gui/picture.png.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="TextureWidth" use="required" type="Number">
+      <xs:annotation><xs:documentation>Size of the file.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="TextureHeight" use="required" type="Number">
+      <xs:annotation><xs:documentation>Size of the file.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="Repeat">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:group ref="Widgets"/>
+    </xs:choice>
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Items" use="required" type="Binding">
+      <xs:annotation><xs:documentation>The entries.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Gap" type="Number">
+      <xs:annotation><xs:documentation>Distance between two widgets. Default: 4.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="Row">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:group ref="Widgets"/>
+    </xs:choice>
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Gap" type="Number">
+      <xs:annotation><xs:documentation>Distance between two widgets. Default: 4.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Align">
+      <xs:annotation><xs:documentation>Where lower widgets are, usually in the middle.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:union memberTypes="Param">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Start"/>
+              <xs:enumeration value="Center"/>
+              <xs:enumeration value="End"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:union>
+      </xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="SearchField">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="SortField">
+        <xs:annotation><xs:documentation>Something to sort by.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:attribute name="Name" use="required" type="xs:string">
+            <xs:annotation><xs:documentation>What it is called.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="Descending" type="Flag">
+            <xs:annotation><xs:documentation>Whether it starts with the largest.</xs:documentation></xs:annotation>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:choice>
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Hint" type="xs:string">
+      <xs:annotation><xs:documentation>Shown while it is empty.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Text" use="required" type="Binding">
+      <xs:annotation><xs:documentation>What was typed, a String or a SearchQuery.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Order" type="Binding">
+      <xs:annotation><xs:documentation>A SortOrder. Together with &lt;SortField&gt; it adds a symbol for sorting.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="SliderRow">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Title" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>What the setting is called.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Value" use="required" type="Binding">
+      <xs:annotation><xs:documentation>The setting.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Min" use="required" type="Number">
+      <xs:annotation><xs:documentation>The lowest number.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Max" use="required" type="Number">
+      <xs:annotation><xs:documentation>The highest number.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Step" type="Number">
+      <xs:annotation><xs:documentation>Distance between two numbers. Default: 1.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Format" type="xs:string">
+      <xs:annotation><xs:documentation>How the number is shown: a text with %s in it like &quot;%s blocks&quot;, or the key of a translation.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="Spacer">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Size" type="Number">
+      <xs:annotation><xs:documentation>In pixels.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="SwitchRow">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Title" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>What the setting is called.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Value" use="required" type="Binding">
+      <xs:annotation><xs:documentation>The setting.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="TextButton">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Text" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>What it says.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Click" use="required" type="Binding">
+      <xs:annotation><xs:documentation>The public method that is called.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Style">
+      <xs:annotation><xs:documentation>Primary for the most important one.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:union memberTypes="Param">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Normal"/>
+              <xs:enumeration value="Primary"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:union>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="Enabled" type="Flag">
+      <xs:annotation><xs:documentation>Whether it can be clicked. Default: True.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="TextLine">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Text" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>What it says.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Style">
+      <xs:annotation><xs:documentation>What the text is for.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:union memberTypes="Param">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Heading"/>
+              <xs:enumeration value="Normal"/>
+              <xs:enumeration value="Muted"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:union>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="Align">
+      <xs:annotation><xs:documentation>Where the text is if there is more space.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:union memberTypes="Param">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Start"/>
+              <xs:enumeration value="Center"/>
+              <xs:enumeration value="End"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:union>
+      </xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:element name="Page">
+    <xs:annotation><xs:documentation>One page of a book.</xs:documentation></xs:annotation>
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:group ref="Widgets"/>
+      </xs:choice>
+      <xs:attribute name="Title" type="xs:string">
+        <xs:annotation><xs:documentation>The heading.</xs:documentation></xs:annotation>
+      </xs:attribute>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="Control">
+    <xs:annotation><xs:documentation>A widget made of others. The name of the file is the name of its element, with the id of the mod as namespace.</xs:documentation></xs:annotation>
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="Parameter">
+          <xs:annotation><xs:documentation>Something that is passed on to the control. Use it with {Param name}.</xs:documentation></xs:annotation>
+          <xs:complexType>
+            <xs:attribute name="Name" use="required" type="xs:string">
+              <xs:annotation><xs:documentation>The name of the attribute.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="Default" type="xs:string">
+              <xs:annotation><xs:documentation>Used if it is missing.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="Required" type="Flag">
+              <xs:annotation><xs:documentation>Whether it has to be there.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="Description" type="xs:string">
+              <xs:annotation><xs:documentation>Shown by the IDE.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="Demo" type="xs:string">
+              <xs:annotation><xs:documentation>Only for previews.</xs:documentation></xs:annotation>
+            </xs:attribute>
+          </xs:complexType>
+        </xs:element>
+        <xs:group ref="Widgets"/>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

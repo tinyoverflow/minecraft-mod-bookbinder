@@ -1,0 +1,266 @@
+package me.tinyoverflow.bookbinder.api.xml;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import me.tinyoverflow.bookbinder.api.BookColor;
+import me.tinyoverflow.bookbinder.api.widget.Align;
+import me.tinyoverflow.bookbinder.api.widget.BookWidget;
+import me.tinyoverflow.bookbinder.api.widget.Column;
+import me.tinyoverflow.bookbinder.api.widget.Spacer;
+import net.minecraft.resources.Identifier;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class XmlBuilderTest {
+    public record Chest(String name, int amount) {}
+
+    public static class Model {
+        public boolean open;
+        public final int fixed = 3;
+        public String text = "a";
+        public double share = 0.5;
+        public Align align = Align.START;
+        public List<Chest> chests = new ArrayList<>(List.of(new Chest("Barrel", 2), new Chest("Chest", 5)));
+        public List<?> unknown = List.of(new Chest("Barrel", 2));
+        public Chest selected;
+        public Chest missing;
+        public String done = "";
+        private int hidden = 1;
+        private int amount = 7;
+        private boolean closed;
+
+        public int getAmount() { return amount; }
+        public void setAmount(int amount) { this.amount = amount; }
+        // As Kotlin does it.
+        public boolean isClosed() { return closed; }
+        public void setClosed(boolean closed) { this.closed = closed; }
+        public int getBroken() { throw new IllegalStateException("Broken on purpose"); }
+        public void save() { done += "saved"; }
+        public void delete(Chest chest) { done += chest == null ? "nothing" : chest.name(); }
+        public void fail() { throw new IllegalStateException("Broken on purpose"); }
+    }
+
+    private static final Identifier PAGE = Identifier.fromNamespaceAndPath("test", "page");
+    private static final List<Attributes> PROBES = new ArrayList<>();
+
+    static {
+        Elements.register(Identifier.fromNamespaceAndPath("test", "probe"), Element.widget("", a -> {
+            PROBES.add(a);
+            return new Spacer(1);
+        }).with(Attribute.text("Text", ""), Attribute.number("Number", ""), Attribute.number("Change", "").writable(), Attribute.decimal("Decimal", ""), Attribute.flag("Flag", ""),
+            Attribute.flag("Switch", "").writable(), Attribute.color("Color", ""), Attribute.command("Click", ""), Attribute.list("Items", ""), Attribute.command("Select", "").passesEntryOf("Items"),
+            Attribute.choice("Align", Align.class, ""), Attribute.value("Selected", "").writable().passesEntryOf("Items"))
+            .with("Entry", "Items", Element.part("").with(Attribute.text("Title", "").required())));
+    }
+
+    private final Map<String, String> files = new HashMap<>();
+    private final Model model = new Model();
+
+    @BeforeEach void clear() { PROBES.clear(); }
+
+    private XmlBuilder.Page build(String content) {
+        files.put("bookbinder/page.xml", "<Page xmlns=\"bookbinder\" xmlns:t=\"test\" Title=\"Title\">\n" + content + "\n</Page>");
+        return builder().page(PAGE, Value.of(Model.class, () -> model));
+    }
+
+    private XmlBuilder builder() { return new XmlBuilder(id -> files.get(id.getPath())); }
+
+    private void control(String name, String content) {
+        files.put("bookbinder/" + name + ".xml", "<Control xmlns=\"bookbinder\" xmlns:t=\"test\">\n" + content + "\n</Control>");
+    }
+
+    private Attributes probe(String attributes) {
+        build("<t:probe " + attributes + "/>");
+        return PROBES.getLast();
+    }
+
+    private void fails(String content, String message) {
+        var e = assertThrows(XmlException.class, () -> build(content));
+        assertTrue(e.getMessage().contains(message), e.getMessage());
+        assertTrue(e.getMessage().startsWith("assets/test/bookbinder/"), e.getMessage());
+        assertTrue(PROBES.isEmpty(), "Nothing may be built if there is a mistake");
+    }
+
+    @Test void readsWrittenValues() {
+        var a = probe("Text=\"{}{Hi}\" Number=\"5\" Decimal=\"0.25\" Flag=\"True\" Color=\"#102030\" Align=\"center\"");
+        assertEquals("{Hi}", a.text("Text").get().getString());
+        assertEquals(5, a.number("Number").getAsInt());
+        assertEquals(0.25, a.decimal("Decimal").getAsDouble());
+        assertTrue(a.flag("Flag").getAsBoolean());
+        assertEquals(BookColor.of(0x102030), a.color("Color").get());
+        assertEquals(Align.CENTER, a.choice("Align", Align.class));
+        assertEquals("", a.text("Text").get().getString().substring(4));
+    }
+
+    @Test void readsTheNewestValueOfABinding() {
+        var a = probe("Number=\"{Binding amount}\" Flag=\"{Binding !closed}\" Decimal=\"{Binding share}\" Text=\"{Binding text}\"");
+        var number = a.number("Number");
+        var flag = a.flag("Flag");
+        assertEquals(7, number.getAsInt());
+        assertTrue(flag.getAsBoolean());
+        model.amount = 9;
+        model.closed = true;
+        model.text = "b";
+        assertEquals(9, number.getAsInt());
+        assertFalse(flag.getAsBoolean());
+        assertEquals("b", a.text("Text").get().getString());
+    }
+
+    @Test void writesIntoFieldsAndSetters() {
+        var a = probe("Change=\"{Binding amount}\" Switch=\"{Binding !open}\"");
+        a.changeNumber("Change").accept(4);
+        a.changeFlag("Switch").accept(false);
+        assertEquals(4, model.amount);
+        assertTrue(model.open);
+        probe("Change=\"{Binding share}\"").changeNumber("Change").accept(2);
+        assertEquals(2.0, model.share);
+        probe("Switch=\"{Binding closed}\"").changeFlag("Switch").accept(true);
+        assertTrue(model.closed);
+    }
+
+    @Test void followsPathsAndSurvivesNull() {
+        var a = probe("Text=\"{Binding selected.name}\" Number=\"{Binding selected.amount}\"");
+        assertEquals("", a.text("Text").get().getString());
+        assertEquals(0, a.number("Number").getAsInt());
+        model.selected = new Chest("Barrel", 2);
+        assertEquals("Barrel", a.text("Text").get().getString());
+        assertEquals(2, a.number("Number").getAsInt());
+    }
+
+    @Test void survivesAnExceptionInTheModel() {
+        var a = probe("Number=\"{Binding broken}\" Click=\"{Binding fail}\"");
+        assertEquals(0, a.number("Number").getAsInt());
+        a.command("Click").run();
+    }
+
+    @Test void formatsAndTranslates() {
+        assertEquals("7 chests, all", probe("Text=\"{Binding amount, Format='%s chests, all'}\"").text("Text").get().getString());
+        assertEquals("some.key", probe("Text=\"{Text some.key}\"").text("Text").get().getString());
+        assertEquals("some.key", probe("Text=\"{Binding Path=amount, Format=some.key}\"").text("Text").get().getString());
+    }
+
+    @Test void callsMethods() {
+        probe("Click=\"{Binding save}\"").command("Click").run();
+        assertEquals("saved", model.done);
+        model.done = "";
+        probe("Items=\"{Binding chests}\" Select=\"{Binding delete}\"").action("Select").accept(model.chests.get(1));
+        assertEquals("Chest", model.done);
+        model.done = "";
+        model.selected = model.chests.get(0);
+        probe("Click=\"{Binding delete, Parameter=selected}\"").command("Click").run();
+        assertEquals("Barrel", model.done);
+    }
+
+    @Test void describesEntriesOfAList() {
+        build("<t:probe Items=\"{Binding chests}\" Selected=\"{Binding selected}\"><Entry Title=\"{Binding name}\"/></t:probe>");
+        var a = PROBES.getLast();
+        var look = a.perEntry("Entry", e -> e.text("Title"));
+        assertEquals(List.of("Barrel", "Chest"), a.list("Items").get().stream().map(it -> look.apply(it).getString()).toList());
+        a.changeValue("Selected").accept(model.chests.get(1));
+        assertSame(model.chests.get(1), model.selected);
+        build("<t:probe Items=\"{Binding unknown}\"><Entry Title=\"{Binding name}\"/></t:probe>");
+        assertEquals("Barrel", PROBES.getLast().perEntry("Entry", e -> e.text("Title")).apply(model.unknown.get(0)).getString());
+    }
+
+    @Test void repeatsWidgetsAndKeepsThem() {
+        var page = builder();
+        files.put("bookbinder/page.xml", "<Page xmlns=\"bookbinder\" xmlns:t=\"test\"><Repeat Items=\"{Binding chests}\"><t:probe Text=\"{Binding name}\" Number=\"{Binding $root.amount}\" Click=\"{Binding $root.delete, Parameter=.}\"/></Repeat></Page>");
+        BookWidget repeat = page.page(PAGE, Value.of(Model.class, () -> model)).content();
+        page.updates.forEach(Runnable::run);
+        assertEquals(2, PROBES.size());
+        assertEquals("Chest", PROBES.get(1).text("Text").get().getString());
+        assertEquals(7, PROBES.get(1).number("Number").getAsInt());
+        PROBES.get(1).command("Click").run();
+        assertEquals("Chest", model.done);
+        Column column = (Column) repeat.getChildren().getFirst();
+        var second = column.getChildren().get(1);
+        model.chests.removeFirst();
+        model.chests.add(model.chests.getFirst());
+        page.updates.forEach(Runnable::run);
+        assertEquals(2, column.getChildren().size());
+        assertSame(second, column.getChildren().getFirst());
+        assertEquals(3, PROBES.size());
+    }
+
+    @Test void buildsControlsFromFiles() {
+        control("box", "<Parameter Name=\"chest\"/><Parameter Name=\"note\" Default=\"none\"/><Parameter Name=\"off\"/>"
+            + "<t:probe Text=\"{Param chest.name}\" Flag=\"{Param !off}\"/><t:probe Text=\"{Param note}\" Number=\"{Param chest.amount}\"/><Slot/>");
+        model.selected = new Chest("Barrel", 2);
+        build("<t:box chest=\"{Binding selected}\" off=\"{Binding open}\"><t:box chest=\"{Binding selected}\" note=\"inside\"/></t:box>");
+        assertEquals(4, PROBES.size());
+        assertEquals("Barrel", PROBES.get(0).text("Text").get().getString());
+        assertTrue(PROBES.get(0).flag("Flag").getAsBoolean());
+        assertEquals("none", PROBES.get(1).text("Text").get().getString());
+        assertEquals(2, PROBES.get(1).number("Number").getAsInt());
+        assertEquals("inside", PROBES.get(3).text("Text").get().getString());
+    }
+
+    @Test void controlsPassParametersOn() {
+        control("inner", "<Parameter Name=\"value\"/><t:probe Text=\"{Param value}\"/>");
+        control("outer", "<Parameter Name=\"chest\"/><t:inner value=\"{Param chest.name}\"/>");
+        model.selected = new Chest("Barrel", 2);
+        build("<t:outer chest=\"{Binding selected}\"/>");
+        assertEquals("Barrel", PROBES.getFirst().text("Text").get().getString());
+    }
+
+    @Test void findsWidgetsByName() {
+        files.put("bookbinder/page.xml", "<Page xmlns=\"bookbinder\"><Spacer Name=\"gap\" Size=\"4\"/></Page>");
+        var builder = builder();
+        builder.page(PAGE, Value.of(Model.class, () -> model));
+        assertTrue(builder.named.get("gap") instanceof Spacer);
+        assertNull(builder.named.get("other"));
+    }
+
+    @Test void explainsMistakes() {
+        fails("\n<TextLin Text=\"a\"/>", "page.xml, line 3: Unknown element <TextLin>. Did you mean \"TextLine\"?");
+        fails("<TextLine Txt=\"a\"/>", "<TextLine> has no attribute Txt. Did you mean \"Text\"?");
+        fails("<TextLine/>", "<TextLine> needs the attribute Text");
+        fails("<TextLine Text=\"{Binding amonut}\"/>", "Model has no public part \"amonut\". Did you mean \"amount\"?");
+        fails("<TextLine Text=\"{Binding hidden}\"/>", "Model.hidden is not public");
+        fails("<TextLine Text=\"{Binding selected.nam}\"/>", "Chest has no public part \"nam\"");
+        fails("<TextLine Text=\"{Bindng a}\"/>", "Did you mean \"Binding\"?");
+        fails("<TextLine Text=\"{Binding text\"/>", "closing brace");
+        fails("<TextLine Text=\"{Binding text, Formt=a}\"/>", "Did you mean \"Format\"?");
+        fails("<TextLine Text=\"a\" Width=\"wide\"/>", "is not a length");
+        fails("<TextLine Text=\"a\" Style=\"Mutd\"/>", "Did you mean \"Muted\"?");
+        fails("<SwitchRow Title=\"a\" Value=\"True\"/>", "needs a binding");
+        fails("<SwitchRow Title=\"a\" Value=\"{Binding amount}\"/>", "Value needs true or false, but \"amount\" is Integer");
+        fails("<NumberRow Title=\"a\" Min=\"0\" Max=\"5\" Value=\"{Binding fixed}\"/>", "can only be read");
+        fails("<TextButton Text=\"a\" Click=\"{Binding sav}\"/>", "Did you mean \"save\"?");
+        fails("<TextButton Text=\"a\" Click=\"{Binding delete}\"/>", "Parameter=");
+        fails("<TextButton Text=\"a\" Click=\"{Binding getClass}\"/>", "no method");
+        fails("<TextLine Text=\"a\"><TextLine Text=\"b\"/></TextLine>", "cannot stand inside");
+        fails("<Repeat Items=\"{Binding chests}\"><TextLine Text=\"{Binding nme}\"/></Repeat>", "Chest has no public part \"nme\"");
+        fails("<ChoiceRow Title=\"a\" Value=\"{Binding align}\"><Choice Value=\"Midle\" Text=\"b\"/></ChoiceRow>", "Align has no Midle");
+        fails("<EntryList Items=\"{Binding amount}\"/>", "needs a list");
+        fails("<Slot/>", "only exists");
+        fails("<TextLine Text=\"{Param a}\"/>", "only exists");
+        fails("just text", "use an attribute");
+        fails("<Column>", "Not valid XML");
+        fails("<t:unknown/>", "There is no file assets/test/bookbinder/unknown.xml");
+    }
+
+    @Test void explainsMistakesInControls() {
+        control("loop", "<t:loop/>");
+        fails("<t:loop/>", "contains itself");
+        control("one", "<Parameter Name=\"title\" Required=\"True\"/><TextLine Text=\"{Param titel}\"/>");
+        fails("<t:one/>", "needs the attribute title");
+        fails("<t:one title=\"a\"/>", "one.xml, line 2: The control has no <Parameter Name=\"titel\"/>. Did you mean \"title\"?");
+        control("closed", "<Spacer/>");
+        fails("<t:closed><Spacer/></t:closed>", "no <Slot/>");
+    }
+
+    @Test void readsNothingOutsideOfTheFile() {
+        files.put("bookbinder/page.xml", "<!DOCTYPE Page [<!ENTITY x SYSTEM \"file:///etc/hostname\">]><Page xmlns=\"bookbinder\" Title=\"&x;\"/>");
+        assertThrows(XmlException.class, () -> builder().page(PAGE, Value.of(Model.class, () -> model)));
+    }
+}

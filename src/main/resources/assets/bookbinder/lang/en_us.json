@@ -4,5 +4,7 @@
   "bookbinder.search.items": "Search items",
   "bookbinder.search.none": "Nothing found",
   "bookbinder.search.other": "Try another word.",
-  "bookbinder.sort": "Sort by"
+  "bookbinder.sort": "Sort by",
+  "bookbinder.xml.broken": "This page has a mistake",
+  "bookbinder.xml.kept": "The page was not reloaded"
 }

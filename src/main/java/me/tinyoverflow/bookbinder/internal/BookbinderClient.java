@@ -24,5 +24,7 @@ public final class BookbinderClient implements ClientModInitializer {
         BookClock.animated = () -> Config.get().animations();
         ResourceLoader.get(PackType.CLIENT_RESOURCES)
             .registerReloadListener(id("skins"), (ResourceManagerReloadListener) SkinManager::reload);
+        ResourceLoader.get(PackType.CLIENT_RESOURCES)
+            .registerReloadListener(id("pages"), (ResourceManagerReloadListener) manager -> Reloads.count++);
     }
 }

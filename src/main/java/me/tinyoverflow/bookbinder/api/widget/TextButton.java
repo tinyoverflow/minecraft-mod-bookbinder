@@ -19,6 +19,10 @@ public final class TextButton extends BookWidget {
         this(new Area(0, 0, 0, 17), label, style, click);
     }
 
+    public TextButton(Supplier<Component> label, ButtonStyle style, Runnable click) {
+        this(new Area(0, 0, 0, 17), label, style, click);
+    }
+
     public TextButton(Area area, Component label, ButtonStyle style, Runnable click) {
         this(area, () -> label, style, click);
     }

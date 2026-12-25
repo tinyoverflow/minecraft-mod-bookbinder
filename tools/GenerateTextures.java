@@ -22,17 +22,17 @@ public class GenerateTextures {
 
     record Theme(int outline, int leather, int leatherLight, int leatherDark, int brass, int brassLight, int brassDark,
                  int pageEdge, int pageMiddle, int page, int shade, int grain, double grainAlpha,
-                 int selection, int selectionBorder, int button, int buttonBorder, int primary, int primaryBorder,
+                 int selection, int selectionBorder, int button, int buttonBorder, int buttonHoveredBorder, int primary, int primaryBorder,
                  int slot, int slotDark, int slotLight, int tab, int tabActive) {}
 
     static final Map<String, Theme> THEMES = Map.of(
         "light", new Theme(0x2a160c, 0x6d3f22, 0x8a5430, 0x4e2b16, 0xd9a441, 0xf5d483, 0x94691f,
             0xb99f6e, 0xd8c294, 0xf3e6c4, 0x6e4b23, 0x96733c, .13,
-            0xe2cb95, 0xa87f42, 0xe2cb95, 0xa87f42, 0xa5452a, 0x6b2c17,
+            0xe2cb95, 0xa87f42, 0xe2cb95, 0xa87f42, 0x94691f, 0xa5452a, 0x6b2c17,
             0xdcc798, 0xa88c58, 0xfff6dc, 0x8a6a3a, 0xb5472f),
         "dark", new Theme(0x0c0806, 0x3b2519, 0x543626, 0x23150d, 0xa07a35, 0xc9a25a, 0x5e4519,
             0x15110f, 0x1d1815, 0x2c2521, 0x000000, 0xffe1b4, .035,
-            0x44382f, 0xa98250, 0x40352d, 0x6d5a49, 0x96402a, 0x4d1d10,
+            0x44382f, 0xa98250, 0x40352d, 0x17110e, 0x17110e, 0x96402a, 0x4d1d10,
             0x211b18, 0x120e0c, 0x4a3e36, 0x4c3a28, 0x96402a));
 
     public static void main(String[] args) throws IOException {
@@ -48,7 +48,7 @@ public class GenerateTextures {
             save(dir.resolve("slot_highlighted.png"), slot(t, t.brass));
             stretch(dir, "selection", box(t.selectionBorder, t.selection, 0, 8, 8), 1);
             stretch(dir, "button", box(t.buttonBorder, t.button, SHINE, 8, 17), 2);
-            stretch(dir, "button_hovered", box(t.brassDark, mix(t.button, 0xffffff, .22), SHINE, 8, 17), 2);
+            stretch(dir, "button_hovered", box(t.buttonHoveredBorder, mix(t.button, 0xffffff, .22), SHINE, 8, 17), 2);
             stretch(dir, "button_primary", box(t.primaryBorder, t.primary, SHINE, 8, 17), 2);
             stretch(dir, "button_primary_hovered", box(t.primaryBorder, mix(t.primary, 0xffffff, .15), SHINE, 8, 17), 2);
             stretch(dir, "field", field(t), 1);

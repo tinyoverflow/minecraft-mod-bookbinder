@@ -46,11 +46,11 @@ public interface BookSkin {
 
     /**
      * Progress bar without animation, see {@link ProgressBar}. {@code share} and {@code lost} go from 0 to 1,
-     * the part between them is white. The color is {@code 0xRRGGBB}.
+     * the part between them is white.
      */
-    void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, double share, double lost, int color);
+    void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, double share, double lost, BookColor color);
 
-    /** The shade of a color that fits this design. */
+    /** The shade of a color for this design, not transparent. */
     int getColor(BookColor color);
 
     /** Line around bars, pictures and other small things. */

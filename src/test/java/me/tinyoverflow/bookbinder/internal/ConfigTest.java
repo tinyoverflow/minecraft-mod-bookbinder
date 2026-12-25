@@ -36,6 +36,12 @@ class ConfigTest {
         assertTrue(config.hasDesign());
     }
 
+    @Test void remembersTheAnimations() {
+        assertTrue(new Config(file).animations());
+        new Config(file).setAnimations(false);
+        assertFalse(new Config(file).animations());
+    }
+
     @Test void ignoresAnUnknownDesign() throws IOException {
         write("{\"design\": \"GOLD\"}");
         var config = new Config(file);

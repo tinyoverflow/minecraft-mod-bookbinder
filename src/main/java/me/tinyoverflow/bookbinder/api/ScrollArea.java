@@ -126,10 +126,12 @@ public final class ScrollArea {
 
     /** Only needed if you do not use one of the draw methods, they take care of the time. */
     public void step(double seconds) {
+        boolean animated = Animations.areEnabled();
+        if (!animated) offset = target;
         offset += (target - offset) * (1 - Math.exp(-SPEED * seconds));
         if (Math.abs(target - offset) < .1) offset = target;
         // Depends on where it is going, so everything is visible when the end is reached.
-        double change = stepped ? seconds / FADE : 1;
+        double change = stepped && animated ? seconds / FADE : 1;
         above = approach(above, target > 0 ? 1 : 0, change);
         below = approach(below, target < getMax() ? 1 : 0, change);
         stepped = true;

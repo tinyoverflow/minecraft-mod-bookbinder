@@ -135,8 +135,8 @@ public final class PackSkin implements BookSkin {
     }
 
     @Override
-    public void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, double share, double lost, int color) {
-        BAR.draw(g, x, y, w, h, share, lost, color);
+    public void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, double share, double lost, BookColor color) {
+        BAR.draw(g, x, y, w, h, share, lost, getColor(color));
     }
 
     @Override
@@ -145,7 +145,7 @@ public final class PackSkin implements BookSkin {
         g.fill(x, y, x + w, y + h, (int) Math.round((color >>> 24) * strength) << 24 | color & 0xffffff);
     }
 
-    @Override public int getColor(BookColor color) { return PaperSkin.lightColor(color); }
+    @Override public int getColor(BookColor color) { return rgb(color.getLight()); }
     @Override public int getOutline() { return BAR.frame(); }
     @Override public int getYes() { return rgb(page.shadow() ? 0x8fe05a : 0x2f7d1e); }
     @Override public int getNo() { return rgb(page.shadow() ? 0xff8066 : 0xa8301c); }

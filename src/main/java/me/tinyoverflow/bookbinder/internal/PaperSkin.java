@@ -153,8 +153,8 @@ public final class PaperSkin implements BookSkin {
     }
 
     @Override
-    public void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, double share, double lost, int color) {
-        bar.draw(g, x, y, w, h, share, lost, color);
+    public void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, double share, double lost, BookColor color) {
+        bar.draw(g, x, y, w, h, share, lost, getColor(color));
     }
 
     @Override
@@ -165,40 +165,16 @@ public final class PaperSkin implements BookSkin {
         else g.blit(RenderPipelines.GUI_TEXTURED, book, x, y, x, y, w, h, 512, 256, alpha | 0xffffff);
     }
 
-    @Override public int getColor(BookColor color) { return dark ? darkColor(color) : lightColor(color); }
+    @Override public int getColor(BookColor color) { return rgb(dark ? color.getDark() : color.getLight()); }
     @Override public int getOutline() { return bar.frame(); }
     @Override public int getYes() { return rgb(dark ? 0xa5cf72 : 0x4c7a2a); }
     @Override public int getNo() { return rgb(dark ? 0xe0805c : 0xa5452a); }
     @Override public int getHover() { return dark ? 0x29d9a441 : 0x38c49646; }
     @Override public int getMark() { return dark ? 0x61d9a441 : 0x80f0b83c; }
 
-    static int lightColor(BookColor color) {
-        return rgb(switch (color) {
-            case GOLD -> 0xd9a441;
-            case GREEN -> 0x5f9434;
-            case RED -> 0xc8321e;
-            case BLUE -> 0x4a7fc4;
-            case PURPLE -> 0x8a52b0;
-            case ORANGE -> 0xd9702a;
-            case GRAY -> 0x8c8478;
-        });
-    }
-
-    private static int darkColor(BookColor color) {
-        return rgb(switch (color) {
-            case GOLD -> 0xb58a3c;
-            case GREEN -> 0x7da84e;
-            case RED -> 0xb8402c;
-            case BLUE -> 0x4a78b0;
-            case PURPLE -> 0x8658a8;
-            case ORANGE -> 0xc46a30;
-            case GRAY -> 0x8a8178;
-        });
-    }
-
     @Override
     public void slider(GuiGraphicsExtractor g, int x, int y, int w, double share, boolean highlighted) {
-        bar(g, x, y + 3, w, 4, share, 0, getColor(BookColor.GOLD));
+        bar(g, x, y + 3, w, 4, share, 0, BookColor.GOLD);
         int brass = getColor(BookColor.GOLD);
         int left = x + (int) Math.round((w - 7) * Math.clamp(share, 0, 1));
         g.fill(left, y, left + 7, y + 10, bar.frame());

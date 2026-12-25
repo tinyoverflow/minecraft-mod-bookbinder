@@ -61,11 +61,11 @@ public class SkinGameTest implements FabricClientGameTest {
             super.extractRenderState(g, mouseX, mouseY, delta);
             var skin = Skins.active();
             skin.note(g, 10, 10, 160, 32, 0);
-            skin.bar(g, 18, 22, 144, 6, 0, 0, skin.getColor(BookColor.GOLD));
+            skin.bar(g, 18, 22, 144, 6, 0, 0, BookColor.GOLD);
             skin.note(g, 10, 50, 160, 32, 1);
-            skin.bar(g, 18, 62, 144, 6, .5, 0, skin.getColor(BookColor.GOLD));
+            skin.bar(g, 18, 62, 144, 6, .5, 0, BookColor.GOLD);
             skin.note(g, 10, 90, 160, 32, 2);
-            skin.bar(g, 18, 102, 144, 6, 1, 0, skin.getColor(BookColor.GREEN));
+            skin.bar(g, 18, 102, 144, 6, 1, 0, BookColor.GREEN);
             skin.note(g, 10, 130, 160, 32, -1);
             // Higher than the pattern
             skin.note(g, 180, 10, 160, 300, 3);

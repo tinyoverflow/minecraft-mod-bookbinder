@@ -18,6 +18,7 @@ import me.tinyoverflow.bookbinder.api.widget.ItemGrid;
 import me.tinyoverflow.bookbinder.api.widget.SortOrder;
 import me.tinyoverflow.bookbinder.example.ExampleBook;
 import me.tinyoverflow.bookbinder.internal.ItemSheet;
+import me.tinyoverflow.bookbinder.internal.Config;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.world.item.ItemStack;
@@ -43,6 +44,7 @@ public class WidgetGameTest implements FabricClientGameTest {
             colors();
             items();
             buttons();
+            withoutAnimations();
             searching();
             sorting();
             lists();
@@ -244,6 +246,16 @@ public class WidgetGameTest implements FabricClientGameTest {
 
     private static ItemSheet sheet(WidgetBook book) {
         return (ItemSheet) book.item.getOverlay();
+    }
+
+    private void withoutAnimations() {
+        context.runOnClient(client -> Config.get().setAnimations(false));
+        open(0);
+        click(300, 38);
+        book(book -> check(book.confirm.getOverlay().getProgress() == 1, "The note still moves"));
+        clickIn(book -> book.confirm.getOverlay(), .3, .85);
+        book(book -> check(!book.confirm.getOverlay().isShowing(), "The note still closes"));
+        context.runOnClient(client -> Config.get().setAnimations(true));
     }
 
     private void buttons() {

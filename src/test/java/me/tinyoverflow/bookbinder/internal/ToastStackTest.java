@@ -47,6 +47,23 @@ class ToastStackTest {
         assertEquals(List.of(), contents());
     }
 
+    @Test void appearsAndLeavesAtOnceWithoutAnimations() {
+        BookClock.animated = () -> false;
+        try {
+            stack.show(message(key("1"), false, 32, .2, "1"));
+            stack.step(.01, 5, 5, room);
+            assertEquals(1, first().shown());
+            stack.show(message(key("1"), false, 50, .8, "2"));
+            stack.step(.01, 5, 5, room);
+            assertEquals(.8, first().progress());
+            assertEquals(50, first().height());
+            run(5.1);
+            assertEquals(List.of(), contents());
+        } finally {
+            BookClock.animated = () -> true;
+        }
+    }
+
     @Test void countsOnceArrived() {
         stack.show(text("1"));
         double arrived = 0;

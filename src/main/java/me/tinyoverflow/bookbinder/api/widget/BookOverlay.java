@@ -1,5 +1,6 @@
 package me.tinyoverflow.bookbinder.api.widget;
 
+import me.tinyoverflow.bookbinder.api.Animations;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.internal.BookClock;
 
@@ -55,6 +56,7 @@ public abstract class BookOverlay extends BookWidget {
     }
 
     private double share() {
+        if (!Animations.areEnabled()) return open ? 1 : 0;
         if (!open && from == 0) return 0;
         double moved = (BookClock.millis.getAsLong() - since) / DURATION;
         return Math.clamp(open ? from + moved : from - moved, 0, 1);

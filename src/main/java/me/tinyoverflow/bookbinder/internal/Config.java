@@ -30,6 +30,7 @@ public final class Config {
     private Design design;
     private ToastPosition toastPosition;
     private int toastSeconds;
+    private boolean animations;
     private final Set<String> toastsDisabled = new TreeSet<>();
 
     public Config(Path file) {
@@ -58,6 +59,7 @@ public final class Config {
 
     private void read(JsonObject stored) {
         design = stored.has("design") ? parse(Design.values(), stored.get("design").getAsString()) : null;
+        animations = !stored.has("animations") || stored.get("animations").getAsBoolean();
         toastPosition = ToastPosition.TOP_RIGHT;
         toastSeconds = DEFAULT_SECONDS;
         toastsDisabled.clear();
@@ -88,6 +90,17 @@ public final class Config {
     public void setDesign(Design design) {
         this.design = design;
         json.addProperty("design", design.name());
+        save();
+    }
+
+    /** Whether anything may move, for all mods. */
+    public boolean animations() {
+        return animations;
+    }
+
+    public void setAnimations(boolean animations) {
+        this.animations = animations;
+        json.addProperty("animations", animations);
         save();
     }
 

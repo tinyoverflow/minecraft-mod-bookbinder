@@ -1,6 +1,9 @@
 package me.tinyoverflow.bookbinder.api;
 
-/** A value that swings softly to its target. Independent of the frame rate, the target can change at any time. */
+/**
+ * A value that swings softly to its target. Independent of the frame rate, the target can change at any time.
+ * Jumps to the target if the player turned {@link Animations} off.
+ */
 public final class Spring {
     private static final double FREQUENCY = 22;
     private static final double DAMPING = .7;
@@ -34,6 +37,10 @@ public final class Spring {
     }
 
     public void step(double seconds) {
+        if (!Animations.areEnabled()) {
+            jumpTo(target);
+            return;
+        }
         for (double left = seconds; left > 0; left -= STEP) {
             double h = Math.min(STEP, left);
             velocity += (FREQUENCY * FREQUENCY * (target - value) - 2 * DAMPING * FREQUENCY * velocity) * h;

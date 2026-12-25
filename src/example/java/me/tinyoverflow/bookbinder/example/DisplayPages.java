@@ -54,9 +54,9 @@ final class DisplayPages {
             progress.draw(g, 16, 103, 172, 7, loaded >= 1 ? BookColor.GREEN : BookColor.GOLD);
 
             pen.text("Colors", 16, 146, colors.text(), colors.shadow());
-            var all = BookColor.values();
-            for (int i = 0; i < all.length; i++) {
-                pen.getSkin().bar(g, 16 + i % 2 * 88, 158 + i / 2 * 11, 84, 7, 1 - i * .08, 0, pen.getSkin().getColor(all[i]));
+            var all = BookColor.PALETTE;
+            for (int i = 0; i < all.size(); i++) {
+                pen.getSkin().bar(g, 16 + i % 2 * 88, 158 + i / 2 * 11, 84, 7, 1 - i * .08, 0, all.get(i));
             }
         }
 

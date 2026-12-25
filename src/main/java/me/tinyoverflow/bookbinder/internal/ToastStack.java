@@ -3,6 +3,7 @@ package me.tinyoverflow.bookbinder.internal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import me.tinyoverflow.bookbinder.api.Animations;
 import me.tinyoverflow.bookbinder.api.Spring;
 
 /** Order, timing and movement of the toasts, without Minecraft. Not thread-safe. */
@@ -69,7 +70,7 @@ public final class ToastStack<T> {
         public double progress() {
             double target = message.progress();
             double t = progressTime / PROGRESS_TIME;
-            return t >= 1 ? target : progressFrom + (target - progressFrom) * t * (2 - t);
+            return t >= 1 || !Animations.areEnabled() ? target : progressFrom + (target - progressFrom) * t * (2 - t);
         }
     }
 

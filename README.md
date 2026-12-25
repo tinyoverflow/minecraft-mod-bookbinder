@@ -88,7 +88,9 @@ BookPage left = new BookPage() {
 - `SearchQuery` finds words in several texts. Filter with `matches`, or use `rate` to forgive typos as well and to show the best entries first.
 - For your own widgets extend `BookWidget`, for notes on top of the page `BookOverlay`.
 
-`ProgressBar` moves smoothly to its new value, unless you call `setAnimated(false)`. With `setShowsLoss(true)` the lost part stays white for a moment, for example for health. Any color works, the light and dark edges are calculated. `BookColor` has a few that match the design.
+`ProgressBar` moves smoothly to its new value, unless you call `setAnimated(false)`. With `setShowsLoss(true)` the lost part stays white for a moment, for example for health. `BookColor` has colors that match the book, `BookColor.of(0x3366CC)` makes your own, `BookColor.of(0x3366CC, 0x7FA6FF)` with another shade for the dark design. The light and dark edges are calculated.
+
+Players can turn off all animations for every mod at once, with `"animations": false` in `config/bookbinder.json`. Everything in Bookbinder follows that by itself, and mods cannot override it. If you move something yourself, use `Spring` or ask `Animations.areEnabled()`.
 
 A `ScrollArea` moves smoothly and fades out into the paper where more follows. Draw your content with `scroll.draw(pen, () -> …)`.
 

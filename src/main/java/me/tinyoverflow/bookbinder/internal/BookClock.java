@@ -1,5 +1,6 @@
 package me.tinyoverflow.bookbinder.internal;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 import net.minecraft.util.Util;
 
@@ -7,6 +8,9 @@ import net.minecraft.util.Util;
 public final class BookClock {
     /** Milliseconds, replaced by tests. */
     public static LongSupplier millis = Util::getMillis;
+
+    /** What the player has chosen for all mods, replaced by tests. */
+    public static BooleanSupplier animated = () -> true;
 
     private BookClock() {}
 

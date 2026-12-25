@@ -34,7 +34,7 @@ public final class ProgressBar {
         if (started && value == goal) return;
         double goalBefore = goal;
         goal = value;
-        if (!started || !animated) {
+        if (!started || !isAnimated()) {
             started = true;
             from = shown = lostFrom = lost = value;
             return;
@@ -50,10 +50,18 @@ public final class ProgressBar {
         }
     }
 
-    /** Without animations every value appears at once. */
+    private boolean isAnimated() {
+        return animated && Animations.areEnabled();
+    }
+
+    /** Without animations every value appears at once. If the player turned all of them off, this cannot turn them on. */
     public void setAnimated(boolean animated) {
         this.animated = animated;
-        if (!animated) from = shown = lostFrom = lost = goal;
+        if (!animated) finish();
+    }
+
+    private void finish() {
+        from = shown = lostFrom = lost = goal;
     }
 
     /** Whether the lost part turns white first. Off by default, then the bar only shrinks. */
@@ -70,6 +78,10 @@ public final class ProgressBar {
 
     /** Only needed if you draw the bar yourself, {@link #draw} takes care of the time. */
     public void step(double seconds) {
+        if (!isAnimated()) {
+            finish();
+            return;
+        }
         sinceChange += seconds;
         sinceLoss += seconds;
         double share = sinceChange / (goal < from ? LOSS : GAIN);
@@ -82,13 +94,8 @@ public final class ProgressBar {
         lost = gone >= 1 ? shown : Math.max(shown, lostFrom + (shown - lostFrom) * BookClock.ease(gone));
     }
 
-    /** In a color that fits every design. At least 3 high. */
+    /** At least 3 high. The light and dark edges are added to the color. */
     public void draw(GuiGraphicsExtractor g, int x, int y, int w, int h, BookColor color) {
-        draw(g, x, y, w, h, Skins.active().getColor(color));
-    }
-
-    /** In any color as {@code 0xRRGGBB}. The light and dark edges are added. */
-    public void draw(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
         tick();
         Skins.active().bar(g, x, y, w, h, shown, lost, color);
     }

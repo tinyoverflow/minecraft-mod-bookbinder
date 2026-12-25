@@ -1,6 +1,7 @@
 package me.tinyoverflow.bookbinder.internal;
 
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import me.tinyoverflow.bookbinder.api.Design;
@@ -8,6 +9,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Set;
+import java.util.TreeSet;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +18,7 @@ import org.slf4j.LoggerFactory;
 /** Settings shared by all mods, stored in {@code config/bookbinder.json}. */
 public final class Config {
     private static final Logger LOGGER = LoggerFactory.getLogger("Bookbinder");
+    private static final int DEFAULT_SECONDS = 5;
 
     /** Loaded on first access, because mods may ask for it before Bookbinder itself has started. */
     private static final class Holder {
@@ -24,13 +28,17 @@ public final class Config {
     private final Path file;
     private JsonObject json = new JsonObject();
     private Design design;
+    private ToastPosition toastPosition = ToastPosition.TOP_RIGHT;
+    private int toastSeconds = DEFAULT_SECONDS;
+    private final Set<String> toastsDisabled = new TreeSet<>();
 
     public Config(Path file) {
         this.file = file;
         if (!Files.exists(file)) return;
         try {
             JsonObject stored = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-            design = stored.has("design") ? parse(stored.get("design").getAsString()) : null;
+            design = stored.has("design") ? parse(Design.values(), stored.get("design").getAsString()) : null;
+            if (stored.has("toasts")) readToasts(stored.getAsJsonObject("toasts"));
             json = stored;
         } catch (IOException | RuntimeException e) {
             LOGGER.error("The settings are not readable, using the defaults: {}", file, e);
@@ -42,9 +50,21 @@ public final class Config {
         return Holder.INSTANCE;
     }
 
-    private static Design parse(String name) {
-        for (Design design : Design.values()) if (design.name().equals(name)) return design;
+    private static <E extends Enum<E>> E parse(E[] values, String name) {
+        for (E value : values) if (value.name().equals(name)) return value;
         return null;
+    }
+
+    private void readToasts(JsonObject toasts) {
+        if (toasts.has("position")) {
+            var position = parse(ToastPosition.values(), toasts.get("position").getAsString());
+            if (position != null) toastPosition = position;
+        }
+        if (toasts.has("seconds")) {
+            int seconds = toasts.get("seconds").getAsInt();
+            if (seconds >= 1 && seconds <= 60) toastSeconds = seconds;
+        }
+        if (toasts.has("disabled")) for (var mod : toasts.getAsJsonArray("disabled")) toastsDisabled.add(mod.getAsString());
     }
 
     public Design design() {
@@ -60,6 +80,45 @@ public final class Config {
         this.design = design;
         json.addProperty("design", design.name());
         save();
+    }
+
+    public ToastPosition toastPosition() {
+        return toastPosition;
+    }
+
+    public void setToastPosition(ToastPosition position) {
+        toastPosition = position;
+        toasts().addProperty("position", position.name());
+        save();
+    }
+
+    /** How long a toast can be read. */
+    public int toastSeconds() {
+        return toastSeconds;
+    }
+
+    public void setToastSeconds(int seconds) {
+        toastSeconds = seconds;
+        toasts().addProperty("seconds", seconds);
+        save();
+    }
+
+    public boolean toastsEnabled(String modId) {
+        return !toastsDisabled.contains(modId);
+    }
+
+    public void setToastsEnabled(String modId, boolean enabled) {
+        if (enabled) toastsDisabled.remove(modId);
+        else toastsDisabled.add(modId);
+        var disabled = new JsonArray();
+        toastsDisabled.forEach(disabled::add);
+        toasts().add("disabled", disabled);
+        save();
+    }
+
+    private JsonObject toasts() {
+        if (!json.has("toasts")) json.add("toasts", new JsonObject());
+        return json.getAsJsonObject("toasts");
     }
 
     private void save() {

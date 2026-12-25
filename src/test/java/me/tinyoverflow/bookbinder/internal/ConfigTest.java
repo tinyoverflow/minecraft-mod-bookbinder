@@ -65,4 +65,45 @@ class ConfigTest {
         config.setDesign(Design.DARK);
         assertEquals(Design.DARK, config.design());
     }
+
+    @Test void startsWithTheDefaultsForToasts() {
+        var config = new Config(file);
+        assertEquals(ToastPosition.TOP_RIGHT, config.toastPosition());
+        assertEquals(5, config.toastSeconds());
+        assertTrue(config.toastsEnabled("a"));
+    }
+
+    @Test void remembersTheToasts() throws IOException {
+        write("{\"toasts\": {\"later\": 3}}");
+        var config = new Config(file);
+        config.setDesign(Design.DARK);
+        config.setToastPosition(ToastPosition.BOTTOM);
+        config.setToastSeconds(8);
+        config.setToastsEnabled("a", false);
+        config.setToastsEnabled("b", false);
+        config.setToastsEnabled("b", true);
+
+        config = new Config(file);
+        assertEquals(Design.DARK, config.design());
+        assertEquals(ToastPosition.BOTTOM, config.toastPosition());
+        assertEquals(8, config.toastSeconds());
+        assertFalse(config.toastsEnabled("a"));
+        assertTrue(config.toastsEnabled("b"));
+        assertTrue(Files.readString(file).contains("\"later\": 3"));
+    }
+
+    @Test void ignoresUnknownValuesForToasts() throws IOException {
+        write("{\"toasts\": {\"position\": \"SIDEWAYS\", \"seconds\": 0, \"disabled\": [\"a\"]}}");
+        var config = new Config(file);
+        assertEquals(ToastPosition.TOP_RIGHT, config.toastPosition());
+        assertEquals(5, config.toastSeconds());
+        assertFalse(config.toastsEnabled("a"));
+        assertTrue(Files.exists(file));
+    }
+
+    @Test void putsBrokenToastsAside() throws IOException {
+        write("{\"toasts\": []}");
+        assertEquals(5, new Config(file).toastSeconds());
+        assertFalse(Files.exists(file));
+    }
 }

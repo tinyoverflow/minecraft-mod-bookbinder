@@ -14,6 +14,13 @@ loom {
         create("bookbinder") { sourceSet(sourceSets["main"]) }
         create("bookbinder-example") { sourceSet(example) }
     }
+    // The game with the example books.
+    runs {
+        create("example") {
+            client()
+            source(example)
+        }
+    }
 }
 
 fabricApi {
@@ -64,6 +71,8 @@ dependencies {
         include(dependency)
     }
 
+    // For the keys that open the books.
+    "exampleImplementation"("net.fabricmc.fabric-api:fabric-api:${prop("fabric_api_version")}")
     "gametestImplementation"("net.fabricmc.fabric-api:fabric-api:${prop("fabric_api_version")}")
     testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
     // The example shows how a mod checks its pages.

@@ -1,4 +1,4 @@
-package me.tinyoverflow.bookbinder.gametest;
+package me.tinyoverflow.bookbinder.example;
 
 import java.util.List;
 import java.util.stream.IntStream;

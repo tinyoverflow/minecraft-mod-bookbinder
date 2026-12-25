@@ -54,7 +54,7 @@ Open it with `minecraft.gui.setScreen(new MyBook())`.
 
 Pages use book coordinates: the book is 396 wide and 220 high, the fold is at 198, and the origin is the top left corner. On small windows the whole book shrinks, mouse included.
 
-[The example book](src/example/java/me/tinyoverflow/bookbinder/example) shows every widget and is meant to be copied from. Only the package `me.tinyoverflow.bookbinder.api` is meant for mods, everything else can change at any time.
+[The example book](src/example/java/me/tinyoverflow/bookbinder/example) shows every widget and is meant to be copied from. Start the game with it with `./gradlew runExample`: in a world, B opens the book with every widget and N one with a search page written in XML. Only the package `me.tinyoverflow.bookbinder.api` is meant for mods, everything else can change at any time.
 
 ## Widgets
 
@@ -189,6 +189,7 @@ You need JDK 25.
 
 ```sh
 ./gradlew build                 # jar in build/libs
+./gradlew runExample            # the game with the example books
 ./gradlew runClientGameTest     # tests in a real client, needs a display
 ```
 

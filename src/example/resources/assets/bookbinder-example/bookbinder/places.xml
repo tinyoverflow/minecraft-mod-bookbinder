@@ -1,4 +1,7 @@
-<Page xmlns="bookbinder" Title="{Binding selected.name}">
+<?xml version="1.0" encoding="UTF-8"?>
+<Page xmlns="bookbinder" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="bookbinder ../../../../../main/resources/assets/bookbinder/schema/bookbinder.xsd"
+      Title="{Binding selected.name}">
     <Column Gap="4">
         <Column Gap="4" Scroll="True">
             <Repeat Items="{Binding selected.worlds}">

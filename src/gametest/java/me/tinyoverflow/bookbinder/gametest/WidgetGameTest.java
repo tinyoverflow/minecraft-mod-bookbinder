@@ -25,6 +25,7 @@ import me.tinyoverflow.bookbinder.api.widget.TextInput;
 import me.tinyoverflow.bookbinder.api.xml.XmlPage;
 import me.tinyoverflow.bookbinder.example.ExampleBook;
 import me.tinyoverflow.bookbinder.example.SettingsModel;
+import me.tinyoverflow.bookbinder.example.StockBook;
 import me.tinyoverflow.bookbinder.internal.Config;
 import me.tinyoverflow.bookbinder.internal.Reloads;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -637,13 +638,14 @@ public class WidgetGameTest implements FabricClientGameTest {
         for (Design design : Design.values()) {
             context.runOnClient(client -> Skins.setDesign(design));
             String name = design.name().toLowerCase(Locale.ROOT);
-            var model = context.computeOnClient(client -> new StockModel());
-            var left = XmlPage.left(Identifier.fromNamespaceAndPath("bookbinder-gametest", "stock"), model);
-            var right = XmlPage.right(Identifier.fromNamespaceAndPath("bookbinder-gametest", "places"), model);
-            context.setScreen(() -> new PlainXmlBook(left, right));
+            context.setScreen(() -> null);
+            context.waitTick();
+            context.getInput().pressKey(InputConstants.KEY_N);
             context.waitTicks(2);
+            var book = context.computeOnClient(client -> (StockBook) client.gui.screen());
+            var model = book.model;
             // The second tile in the second row.
-            Area grid = context.computeOnClient(client -> left.find("grid", BookWidget.class).orElseThrow().getArea());
+            Area grid = context.computeOnClient(client -> book.left.find("grid", BookWidget.class).orElseThrow().getArea());
             click(grid.x() + 42, grid.y() + 44);
             check(model.getSelected() == model.getFound().get(7), "Selected: " + model.getSelected());
             // A place in the second world.
@@ -714,25 +716,19 @@ public class WidgetGameTest implements FabricClientGameTest {
 
     private static final class PlainXmlBook extends BookbinderScreen {
         private final BookPage page;
-        private final BookPage right;
 
         private PlainXmlBook(String page) {
             this(XmlPage.left(Identifier.fromNamespaceAndPath("bookbinder-gametest", page), new SettingsModel()));
         }
 
         private PlainXmlBook(BookPage page) {
-            this(page, BookPage.EMPTY);
-        }
-
-        private PlainXmlBook(BookPage page, BookPage right) {
             super(Component.empty());
             this.page = page;
-            this.right = right;
         }
 
         @Override
         protected List<BookTab> tabs() {
-            return List.of(new BookTab(Identifier.fromNamespaceAndPath("bookbinder-gametest", "xml"), Component.empty(), () -> ItemStack.EMPTY, page, right));
+            return List.of(new BookTab(Identifier.fromNamespaceAndPath("bookbinder-gametest", "xml"), Component.empty(), () -> ItemStack.EMPTY, page, BookPage.EMPTY));
         }
     }
 

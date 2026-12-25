@@ -1,4 +1,7 @@
-<Page xmlns="bookbinder" Title="Stock">
+<?xml version="1.0" encoding="UTF-8"?>
+<Page xmlns="bookbinder" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="bookbinder ../../../../../main/resources/assets/bookbinder/schema/bookbinder.xsd"
+      Title="Stock">
     <Column Gap="4">
         <SearchField Hint="Item …" Text="{Binding query}"/>
         <TileGrid Name="grid" Items="{Binding found}" Selected="{Binding selected}" Columns="6" Visible="{Binding !searching}" Height="*">

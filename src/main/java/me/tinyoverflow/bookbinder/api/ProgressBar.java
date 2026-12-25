@@ -25,19 +25,25 @@ public final class ProgressBar {
     private double lost;
     private double sinceLoss;
     private long lastFrame = -1;
+    private boolean moving;
+    private boolean changed;
 
     /** From 0 to 1. The first value appears at once. */
     public void setValue(double share) {
         double value = Double.isNaN(share) ? 0 : Math.clamp(share, 0, 1);
         if (started && value == goal) return;
+        double goalBefore = goal;
         goal = value;
         if (!started || !animated) {
             started = true;
             from = shown = lostFrom = lost = value;
             return;
         }
+        // A value that changes all the time would never get past a soft start.
+        moving = shown != goalBefore;
         from = shown;
         sinceChange = 0;
+        changed = true;
         if (value < shown) {
             lostFrom = lost;
             sinceLoss = 0;
@@ -67,7 +73,7 @@ public final class ProgressBar {
         sinceChange += seconds;
         sinceLoss += seconds;
         double share = sinceChange / (goal < from ? LOSS : GAIN);
-        shown = share >= 1 ? goal : from + (goal - from) * BookClock.ease(share);
+        shown = share >= 1 ? goal : from + (goal - from) * (moving ? 1 - (1 - share) * (1 - share) : BookClock.ease(share));
         if (!showsLoss) {
             lost = shown;
             return;
@@ -83,9 +89,16 @@ public final class ProgressBar {
 
     /** In any color as {@code 0xRRGGBB}. The light and dark edges are added. */
     public void draw(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
+        tick();
+        Skins.active().bar(g, x, y, w, h, shown, lost, color);
+    }
+
+    void tick() {
         long now = BookClock.millis.getAsLong();
+        // Without this, a change that happened while the bar was hidden would be over before anyone sees it.
+        if (changed && now - lastFrame > LONGEST_FRAME) lastFrame = now;
+        changed = false;
         if (lastFrame >= 0) step(Math.clamp(now - lastFrame, 0, LONGEST_FRAME) / 1000.0);
         lastFrame = now;
-        Skins.active().bar(g, x, y, w, h, shown, lost, color);
     }
 }

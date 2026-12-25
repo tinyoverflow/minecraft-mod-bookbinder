@@ -1,7 +1,9 @@
 package me.tinyoverflow.bookbinder.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import me.tinyoverflow.bookbinder.internal.BookClock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -86,5 +88,34 @@ class ProgressBarTest {
         var other = new ProgressBar();
         other.setValue(Double.NaN);
         assertEquals(0, other.getShown());
+    }
+
+    @Test void keepsUpWithAValueThatRisesAllTheTime() {
+        values(0);
+        for (int i = 1; i <= 60; i++) {
+            values(i / 100.0);
+            bar.step(.05);
+        }
+        assertTrue(bar.getShown() > .45, "Stuck at " + bar.getShown());
+    }
+
+    @Test void showsALossThatHappenedWhileItWasHidden() {
+        var clock = BookClock.millis;
+        try {
+            long[] now = {0};
+            BookClock.millis = () -> now[0];
+            bar.setShowsLoss(true);
+            values(1);
+            bar.tick();
+            now[0] = 60_000;
+            values(.5);
+            bar.tick();
+            check(1, 1);
+            now[0] += 125;
+            bar.tick();
+            check(.75, 1);
+        } finally {
+            BookClock.millis = clock;
+        }
     }
 }

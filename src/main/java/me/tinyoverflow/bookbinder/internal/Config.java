@@ -28,20 +28,21 @@ public final class Config {
     private final Path file;
     private JsonObject json = new JsonObject();
     private Design design;
-    private ToastPosition toastPosition = ToastPosition.TOP_RIGHT;
-    private int toastSeconds = DEFAULT_SECONDS;
+    private ToastPosition toastPosition;
+    private int toastSeconds;
     private final Set<String> toastsDisabled = new TreeSet<>();
 
     public Config(Path file) {
         this.file = file;
+        read(json);
         if (!Files.exists(file)) return;
         try {
             JsonObject stored = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-            design = stored.has("design") ? parse(Design.values(), stored.get("design").getAsString()) : null;
-            if (stored.has("toasts")) readToasts(stored.getAsJsonObject("toasts"));
+            read(stored);
             json = stored;
         } catch (IOException | RuntimeException e) {
             LOGGER.error("The settings are not readable, using the defaults: {}", file, e);
+            read(json);
             keepBroken();
         }
     }
@@ -53,6 +54,14 @@ public final class Config {
     private static <E extends Enum<E>> E parse(E[] values, String name) {
         for (E value : values) if (value.name().equals(name)) return value;
         return null;
+    }
+
+    private void read(JsonObject stored) {
+        design = stored.has("design") ? parse(Design.values(), stored.get("design").getAsString()) : null;
+        toastPosition = ToastPosition.TOP_RIGHT;
+        toastSeconds = DEFAULT_SECONDS;
+        toastsDisabled.clear();
+        if (stored.has("toasts")) readToasts(stored.getAsJsonObject("toasts"));
     }
 
     private void readToasts(JsonObject toasts) {

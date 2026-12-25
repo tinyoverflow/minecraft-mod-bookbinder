@@ -26,7 +26,7 @@ class ToastStackTest {
     }
 
     private static Message<String> message(Key key, boolean stays, int height, double progress, String content) {
-        return new Message<>(key, stays, height, progress, content);
+        return new Message<>(key == null ? "a" : key.mod(), key, stays, height, progress, content);
     }
 
     private static Message<String> text(String content) { return message(null, false, 32, -1, content); }
@@ -214,6 +214,36 @@ class ToastStackTest {
         stack.show(message(null, false, 300, -1, "high"));
         run(1);
         assertEquals(List.of("high"), contents());
+    }
+
+    /** One mod must not use up the places of the others. */
+    @Test void limitsEveryModOnItsOwn() {
+        for (int i = 0; i < 30; i++) stack.show(text("" + i));
+        assertTrue(stack.show(message(new Key("b", "x"), false, 32, -1, "other")));
+        assertEquals(21, stack.waiting());
+    }
+
+    @Test void closesEverythingOfAMod() {
+        stack.show(staying("x"));
+        stack.show(message(new Key("b", "x"), true, 32, -1, "other"));
+        for (int i = 0; i < 3; i++) stack.show(text("" + i));
+        run(1);
+        stack.closeAll("a");
+        run(1);
+        assertEquals(List.of("other"), contents());
+        assertEquals(0, stack.waiting());
+    }
+
+    @Test void aHighToastDoesNotBlockOthersNextToOneThatStays() {
+        room = 100;
+        stack.show(staying("stays"));
+        stack.show(message(null, false, 80, -1, "high"));
+        stack.show(text("small"));
+        run(1);
+        assertEquals(List.of("stays", "small"), contents());
+        stack.close(key("stays"));
+        run(7);
+        assertTrue(contents().contains("high"));
     }
 
     @Test void progressMovesSoftly() {

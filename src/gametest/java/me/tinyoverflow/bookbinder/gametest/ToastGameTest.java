@@ -21,8 +21,8 @@ import net.minecraft.client.MusicToastDisplayState;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
 
 /** Shows toasts in the game. The time only runs in {@link #advance}. */
 public class ToastGameTest implements FabricClientGameTest {
@@ -54,6 +54,7 @@ public class ToastGameTest implements FabricClientGameTest {
             hiddenHudPauses();
             disabledMod();
             rejectsMistakes();
+            survivesBrokenToasts();
             longText();
             Toasts.show(toast("Staying").id("x").stay());
             advance(1000);
@@ -65,7 +66,7 @@ public class ToastGameTest implements FabricClientGameTest {
     }
 
     private void showsInTheWorld() {
-        Toasts.show(toast("Chest remembered").text(Component.literal("It is in the book now.")).icon(new ItemStack(Items.WRITABLE_BOOK)));
+        Toasts.show(toast("Chest remembered").text(Component.literal("It is in the book now.")).icon(Items.WRITABLE_BOOK));
         advance(100);
         context.takeScreenshot("toast-sliding");
         advance(900);
@@ -85,11 +86,11 @@ public class ToastGameTest implements FabricClientGameTest {
     }
 
     private void updatesById() {
-        Toasts.show(toast("Loading").text(Component.literal("385 of 1284")).icon(new ItemStack(Items.KNOWLEDGE_BOOK)).id("load").progress(.3).stay());
+        Toasts.show(toast("Loading").text(Component.literal("385 of 1284")).icon(Items.KNOWLEDGE_BOOK).id("load").progress(.3).stay());
         advance(10_000);
         check(count() == 1 && first().shown() == 1, "Does not stay");
         context.takeScreenshot("toast-loading");
-        Toasts.show(toast("Loaded").text(Component.literal("All 1284")).icon(new ItemStack(Items.KNOWLEDGE_BOOK)).id("load").progress(1));
+        Toasts.show(toast("Loaded").text(Component.literal("All 1284")).icon(Items.KNOWLEDGE_BOOK).id("load").progress(1));
         advance(1000);
         check(count() == 1 && first().content().toast().getTitle().getString().equals("Loaded"), "Not updated");
         context.takeScreenshot("toast-loaded");
@@ -150,9 +151,9 @@ public class ToastGameTest implements FabricClientGameTest {
     private void everyPosition() {
         for (ToastPosition position : ToastPosition.values()) {
             position(position);
-            Toasts.show(toast("Gold").text(Component.literal("First of three")).icon(new ItemStack(Items.GOLD_INGOT)));
-            Toasts.show(toast("Iron").text(Component.literal("This one needs a little more room than the others")).icon(new ItemStack(Items.IRON_INGOT)));
-            Toasts.show(toast("Bread").icon(new ItemStack(Items.BREAD)));
+            Toasts.show(toast("Gold").text(Component.literal("First of three")).icon(Items.GOLD_INGOT));
+            Toasts.show(toast("Iron").text(Component.literal("This one needs a little more room than the others")).icon(Items.IRON_INGOT));
+            Toasts.show(toast("Bread").icon(Items.BREAD));
             String name = position.name().toLowerCase(Locale.ROOT);
             advance(200);
             context.takeScreenshot("toast-" + name + "-sliding");
@@ -206,7 +207,6 @@ public class ToastGameTest implements FabricClientGameTest {
         Toasts.show(toast("Staying").id("x").stay());
         advance(1000);
         context.runOnClient(client -> Config.get().setToastsEnabled(MOD, false));
-        Toasts.show(toast("Update").id("x").stay());
         Toasts.show(toast("Another one"));
         Toasts.show(BookToast.of("other-mod", Component.literal("Other mod")));
         advance(1000);
@@ -226,13 +226,32 @@ public class ToastGameTest implements FabricClientGameTest {
         }
     }
 
+    private void survivesBrokenToasts() {
+        ItemLike broken = () -> {
+            throw new IllegalStateException("Broken on purpose");
+        };
+        Toasts.show(toast("Broken").icon(broken));
+        Toasts.show(toast("Fine"));
+        advance(1000);
+        check(count() == 1 && first().content().toast().getTitle().getString().equals("Fine"), "The broken toast is in the way");
+        for (Runnable wrong : List.<Runnable>of(() -> BookToast.of(MOD, null), () -> toast("No text").text(null))) {
+            try {
+                wrong.run();
+            } catch (NullPointerException e) {
+                continue;
+            }
+            throw new AssertionError("Accepted null");
+        }
+        clear();
+    }
+
     private void longText() {
         String title = "Einige Behälter konnten nicht gespeichert werden";
         String text = "Drei Truhen am Hafen sind inzwischen verschwunden. Öffne die übrigen Behälter noch einmal, damit das Buch ihren Inhalt kennt. Betroffen: Fischereihafenlagerhallenverwaltung";
         for (Design design : Design.values()) {
             context.runOnClient(client -> Skins.setDesign(design));
-            Toasts.show(toast(title).text(Component.literal(text)).icon(new ItemStack(Items.WRITABLE_BOOK)));
-            Toasts.show(toast("Loading").text(Component.literal("385 of 1284")).icon(new ItemStack(Items.KNOWLEDGE_BOOK)).progress(.3));
+            Toasts.show(toast(title).text(Component.literal(text)).icon(Items.WRITABLE_BOOK));
+            Toasts.show(toast("Loading").text(Component.literal("385 of 1284")).icon(Items.KNOWLEDGE_BOOK).progress(.3));
             advance(1000);
             var layout = first().content().layout();
             check(String.join("", layout.text()).replace(" ", "").equals(text.replace(" ", "")), "Text is missing: " + layout.text());

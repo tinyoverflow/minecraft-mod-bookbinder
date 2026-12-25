@@ -34,7 +34,7 @@ final class ToastsPage implements BookPage {
     }
 
     private static void simple() {
-        Toasts.show(toast("Chest remembered", "It is in the book now.").icon(new ItemStack(Items.WRITABLE_BOOK)));
+        Toasts.show(toast("Chest remembered", "It is in the book now.").icon(Items.WRITABLE_BOOK));
     }
 
     private static void longText() {
@@ -49,13 +49,13 @@ final class ToastsPage implements BookPage {
     /** With an id the toast is updated instead of adding another one. */
     private void sameId() {
         count++;
-        Toasts.show(toast("Redstone stored", count == 1 ? "Once" : count + " times").icon(new ItemStack(Items.REDSTONE)).id("counter"));
+        Toasts.show(toast("Redstone stored", count == 1 ? "Once" : count + " times").icon(Items.REDSTONE).id("counter"));
     }
 
     /** Stays while something is loading. Toasts can be shown from any thread. */
     private static void loading() {
         Thread.ofVirtual().start(() -> {
-            var toast = toast("Loading recipes", "Please wait").icon(new ItemStack(Items.KNOWLEDGE_BOOK)).id("loading");
+            var toast = toast("Loading recipes", "Please wait").icon(Items.KNOWLEDGE_BOOK).id("loading");
             try {
                 for (int i = 0; i < 10; i++) {
                     Toasts.show(toast.progress(i / 10.0).stay());

@@ -102,8 +102,11 @@ class ConfigTest {
     }
 
     @Test void putsBrokenToastsAside() throws IOException {
-        write("{\"toasts\": []}");
-        assertEquals(5, new Config(file).toastSeconds());
+        write("{\"design\": \"DARK\", \"toasts\": {\"seconds\": 8, \"disabled\": 3}}");
+        var config = new Config(file);
+        assertEquals(5, config.toastSeconds());
+        // All or nothing, otherwise the design would be lost with the next change
+        assertEquals(Design.LIGHT, config.design());
         assertFalse(Files.exists(file));
     }
 }

@@ -10,7 +10,7 @@ import me.tinyoverflow.bookbinder.internal.ToastOverlay;
 public final class Toasts {
     private Toasts() {}
 
-    /** At most three toasts are visible, others wait. */
+    /** At most three toasts are visible, others wait. If more than 20 of a mod are waiting, new ones are dropped. */
     public static void show(BookToast toast) {
         if (toast.getModId() == null || toast.getModId().isBlank()) throw new IllegalArgumentException("The toast needs a mod id");
         if (toast.isStaying() && toast.getId() == null) throw new IllegalArgumentException("A toast that stays needs an id, otherwise nobody can close it");

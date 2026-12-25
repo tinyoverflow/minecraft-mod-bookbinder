@@ -9,6 +9,7 @@ import me.tinyoverflow.bookbinder.api.Spring;
 public final class ToastStack<T> {
     static final int GAP = 3;
     private static final int MAX_VISIBLE = 3;
+    /** Of each mod, so one cannot use up the places of the others. */
     private static final int MAX_WAITING = 20;
     /** Seconds between two new toasts. */
     private static final double STAGGER = .15;
@@ -18,7 +19,7 @@ public final class ToastStack<T> {
     record Key(String mod, String id) {}
 
     /** {@code key} may be null. A negative {@code progress} means there is no bar. */
-    record Message<T>(Key key, boolean stays, int height, double progress, T content) {}
+    record Message<T>(String mod, Key key, boolean stays, int height, double progress, T content) {}
 
     public static final class Entry<T> {
         private final int number;
@@ -81,7 +82,7 @@ public final class ToastStack<T> {
     List<Entry<T>> visible() { return Collections.unmodifiableList(visible); }
     int waiting() { return waiting.size(); }
 
-    /** Updates the toast with the same key or adds a new one. Returns false if too many are waiting. */
+    /** Updates the toast with the same key or adds a new one. Returns false if too many of this mod are waiting. */
     boolean show(Message<T> message) {
         if (message.key() != null) {
             for (var entry : visible) {
@@ -97,7 +98,7 @@ public final class ToastStack<T> {
                 }
             }
         }
-        if (waiting.size() >= MAX_WAITING) return false;
+        if (waiting.stream().filter(it -> it.message.mod().equals(message.mod())).count() >= MAX_WAITING) return false;
         waiting.add(new Entry<>(message, count++));
         return true;
     }
@@ -105,6 +106,12 @@ public final class ToastStack<T> {
     void close(Key key) {
         waiting.removeIf(it -> key.equals(it.message.key()));
         for (var entry : visible) if (key.equals(entry.message.key())) entry.shown.setTarget(0);
+    }
+
+    /** When the player turned the mod off. */
+    void closeAll(String mod) {
+        waiting.removeIf(it -> mod.equals(it.message.mod()));
+        for (var entry : visible) if (mod.equals(entry.message.mod())) entry.shown.setTarget(0);
     }
 
     /** Nobody updates the toasts that stay any more. */
@@ -130,8 +137,9 @@ public final class ToastStack<T> {
     void step(double seconds, double duration, int base, int room) {
         sinceLast += seconds;
         visible.removeIf(it -> it.isLeaving() && it.shown() <= 0);
-        if (!waiting.isEmpty() && visible.size() < MAX_VISIBLE && sinceLast >= STAGGER && fits(waiting.getFirst(), base, room)) {
-            var entry = waiting.removeFirst();
+        var entry = visible.size() < MAX_VISIBLE && sinceLast >= STAGGER ? next(base, room) : null;
+        if (entry != null) {
+            waiting.remove(entry);
             if (visible.isEmpty()) {
                 entry.offset = new Spring(base);
             } else {
@@ -142,19 +150,29 @@ public final class ToastStack<T> {
             sinceLast = 0;
         }
         double offset = base;
-        for (var entry : visible) {
+        for (var it : visible) {
             // The time to read starts when the toast has arrived.
-            if (!entry.isLeaving() && !entry.message.stays() && entry.shown() > .98) {
-                entry.age += seconds;
-                if (entry.age >= duration) entry.shown.setTarget(0);
+            if (!it.isLeaving() && !it.message.stays() && it.shown() > .98) {
+                it.age += seconds;
+                if (it.age >= duration) it.shown.setTarget(0);
             }
-            entry.shown.step(seconds);
-            entry.offset.setTarget(offset);
-            entry.offset.step(seconds);
-            entry.height.step(seconds);
-            entry.progressTime = Math.min(PROGRESS_TIME, entry.progressTime + seconds);
-            offset += entry.message.height() + GAP;
+            it.shown.step(seconds);
+            it.offset.setTarget(offset);
+            it.offset.step(seconds);
+            it.height.step(seconds);
+            it.progressTime = Math.min(PROGRESS_TIME, it.progressTime + seconds);
+            offset += it.message.height() + GAP;
         }
+    }
+
+    /** The first one waits until it fits. Only next to toasts that stay others may pass, that could take forever. */
+    private Entry<T> next(int base, int room) {
+        boolean pass = visible.stream().allMatch(it -> it.message.stays());
+        for (var entry : waiting) {
+            if (fits(entry, base, room)) return entry;
+            if (!pass) return null;
+        }
+        return null;
     }
 
     private boolean fits(Entry<T> next, int base, int room) {

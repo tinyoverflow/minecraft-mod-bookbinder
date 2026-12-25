@@ -16,6 +16,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.util.Util;
+import net.minecraft.world.item.ItemStack;
 
 /** Connects the toasts with the game and draws them. Everything except show and close runs on the render thread. */
 public final class ToastOverlay {
@@ -30,7 +31,7 @@ public final class ToastOverlay {
     private static final long LONGEST_FRAME = 250;
 
     /** What is drawn on a toast. */
-    public record Content(BookToast toast, ToastLayout layout) {}
+    public record Content(BookToast toast, ItemStack item, ToastLayout layout) {}
 
     /** A toast in the window, for tests. */
     public record Placed(double x, double y, int width, double height) {}
@@ -55,7 +56,14 @@ public final class ToastOverlay {
 
     /** From any thread. The font and the settings are not ready before the game has started. */
     public void show(BookToast toast) {
-        calls.add(() -> add(toast));
+        calls.add(() -> {
+            try {
+                add(toast);
+            } catch (RuntimeException e) {
+                // A mistake in one message must not end the game.
+                BookbinderClient.LOGGER.error("The toast from {} cannot be shown", toast.getModId(), e);
+            }
+        });
     }
 
     public void close(String modId, String id) {
@@ -85,12 +93,13 @@ public final class ToastOverlay {
         var key = toast.getId() == null ? null : new ToastStack.Key(toast.getModId(), toast.getId());
         if (!Config.get().toastsEnabled(toast.getModId())) {
             // Otherwise a toast that stays would never be updated again.
-            if (key != null) stack.close(key);
+            stack.closeAll(toast.getModId());
             return;
         }
-        boolean icon = toast.getSprite() != null || !toast.getItem().isEmpty();
+        ItemStack item = toast.getItem();
+        boolean icon = toast.getSprite() != null || !item.isEmpty();
         var layout = ToastLayout.of(toast.getTitle().getString(), toast.getText().getString(), icon, toast.getProgress() >= 0, Minecraft.getInstance().font::width);
-        var message = new ToastStack.Message<>(key, toast.isStaying(), layout.height(), toast.getProgress(), new Content(toast, layout));
+        var message = new ToastStack.Message<>(toast.getModId(), key, toast.isStaying(), layout.height(), toast.getProgress(), new Content(toast, item, layout));
         if (!stack.show(message) && warned.add(toast.getModId())) {
             BookbinderClient.LOGGER.warn("Too many toasts are waiting, dropping some from {}", toast.getModId());
         }
@@ -144,6 +153,7 @@ public final class ToastOverlay {
         var colors = skin.getPage();
         Font font = minecraft.font;
         BookToast toast = entry.content().toast();
+        ItemStack item = entry.content().item();
         ToastLayout layout = entry.content().layout();
         var place = place(entry, g.guiWidth(), g.guiHeight());
         int height = (int) Math.round(place.height());
@@ -157,7 +167,7 @@ public final class ToastOverlay {
         boolean growing = height < layout.height();
         if (growing) g.enableScissor(1, 1, ToastPosition.WIDTH - 1, Math.max(1, height - 1));
         if (toast.getSprite() != null) g.blitSprite(RenderPipelines.GUI_TEXTURED, toast.getSprite(), 8, 8, 16, 16);
-        else if (!toast.getItem().isEmpty()) g.fakeItem(toast.getItem(), 8, 8);
+        else if (!item.isEmpty()) g.fakeItem(item, 8, 8);
         int y = ToastLayout.TITLE_Y;
         for (String line : layout.title()) {
             g.text(font, line, layout.textX(), y, colors.heading(), colors.shadow());

@@ -12,16 +12,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Notices when the name of the music is shown at the top left. */
+/** Notices when the name of the music is shown at the top left. Only cosmetic, so it may fail with other versions or mods. */
 @Mixin(NowPlayingToast.class)
 abstract class NowPlayingToastMixin {
-    @Inject(method = "xPos", at = @At("HEAD"))
+    @Inject(method = "xPos", at = @At("HEAD"), require = 0)
     private void bookbinder$shown(int screenWidth, float visiblePortion, CallbackInfoReturnable<Float> info) {
         if (visiblePortion > 0) ToastOverlay.get().showMusic();
     }
 
     /** The pause screen draws it on its own. */
-    @Inject(method = "extractToast", at = @At("HEAD"))
+    @Inject(method = "extractToast", at = @At("HEAD"), require = 0)
     private static void bookbinder$paused(GuiGraphicsExtractor g, Font font, CallbackInfo info) {
         if (Minecraft.getInstance().gui.screen() instanceof PauseScreen) ToastOverlay.get().showMusic();
     }

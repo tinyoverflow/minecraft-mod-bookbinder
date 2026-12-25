@@ -1,26 +1,29 @@
 package me.tinyoverflow.bookbinder.api;
 
+import java.util.Objects;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 
 /** A short message of a mod, shown with {@link Toasts#show}. Immutable, every method returns a changed copy. */
 public final class BookToast {
     private final String modId;
     private final Component title;
     private Component text = Component.empty();
-    private ItemStack item = ItemStack.EMPTY;
+    private ItemStack stack = ItemStack.EMPTY;
+    private ItemLike item;
     private Identifier sprite;
     private double progress = -1;
     private String id;
     private boolean stays;
 
     private BookToast(String modId, Component title) {
-        this.modId = modId;
-        this.title = title;
+        this.modId = Objects.requireNonNull(modId, "mod id");
+        this.title = Objects.requireNonNull(title, "title");
     }
 
-    /** The mod id lets players turn off the toasts of single mods. */
+    /** The mod id lets players turn off the toasts of single mods. Colors and styles of the texts are ignored, the design decides. */
     public static BookToast of(String modId, Component title) {
         return new BookToast(modId, title);
     }
@@ -28,6 +31,7 @@ public final class BookToast {
     private BookToast copy() {
         var copy = new BookToast(modId, title);
         copy.text = text;
+        copy.stack = stack;
         copy.item = item;
         copy.sprite = sprite;
         copy.progress = progress;
@@ -39,13 +43,24 @@ public final class BookToast {
     /** Title and text are never shortened, the toast grows with them. */
     public BookToast text(Component text) {
         var copy = copy();
-        copy.text = text;
+        copy.text = Objects.requireNonNull(text, "text");
         return copy;
     }
 
-    public BookToast icon(ItemStack item) {
+    /** Works at any time. Minecraft knows its items only after the first world was joined, before that the icon is left out. */
+    public BookToast icon(ItemLike item) {
         var copy = copy();
-        copy.item = item.copy();
+        copy.item = Objects.requireNonNull(item, "item");
+        copy.stack = ItemStack.EMPTY;
+        copy.sprite = null;
+        return copy;
+    }
+
+    /** For an item with special data. A stack can only be created after the first world was joined. */
+    public BookToast icon(ItemStack stack) {
+        var copy = copy();
+        copy.stack = stack.copy();
+        copy.item = null;
         copy.sprite = null;
         return copy;
     }
@@ -53,8 +68,9 @@ public final class BookToast {
     /** A GUI sprite, drawn 16 x 16. */
     public BookToast icon(Identifier sprite) {
         var copy = copy();
-        copy.sprite = sprite;
-        copy.item = ItemStack.EMPTY;
+        copy.sprite = Objects.requireNonNull(sprite, "sprite");
+        copy.stack = ItemStack.EMPTY;
+        copy.item = null;
         return copy;
     }
 
@@ -88,8 +104,11 @@ public final class BookToast {
     public String getModId() { return modId; }
     public Component getTitle() { return title; }
     public Component getText() { return text; }
-    /** Empty without an item. */
-    public ItemStack getItem() { return item; }
+    /** A new stack, empty without an item or while Minecraft does not know its items yet. */
+    public ItemStack getItem() {
+        if (item == null) return stack.copy();
+        return item.asItem().builtInRegistryHolder().areComponentsBound() ? new ItemStack(item) : ItemStack.EMPTY;
+    }
     /** Null without a sprite. */
     public Identifier getSprite() { return sprite; }
     /** Negative without a bar. */

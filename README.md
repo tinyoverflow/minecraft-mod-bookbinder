@@ -63,7 +63,7 @@ A toast is a small note for a short message, in the game and above open screens:
 ```java
 Toasts.show(BookToast.of("my-mod", Component.literal("Chest remembered"))
     .text(Component.literal("It is in the book now."))
-    .icon(new ItemStack(Items.WRITABLE_BOOK)));
+    .icon(Items.WRITABLE_BOOK));
 ```
 
 With an id you can update it. The time starts again, and if the toast is already gone, a new one appears. This way one toast can accompany something that takes a while:
@@ -77,8 +77,13 @@ Toasts.show(toast.progress(1));
 
 - `stay()` keeps a toast until you update it without `stay()` or call `Toasts.close("my-mod", "recipes")`. Always do one of the two, also after an error: at most three toasts are visible, and the others wait. Leaving the world removes toasts that stay.
 - Titles and texts are never cut off. They are broken into lines and the toast grows.
-- You can call `Toasts` from any thread and at any time, even while the game is starting.
-- Position, time and turning off the toasts of single mods are up to the player and shared by all mods. For now they are only in `config/bookbinder.json`.
+- You can call `Toasts` from any thread and at any time, even while the game is starting. Minecraft only knows its items once a world was joined, before that `icon(Items.…)` is left out and a `new ItemStack(…)` throws. A sprite always works.
+- At most 20 toasts of each mod wait, more are dropped.
+- Position, time and turning off the toasts of single mods are up to the player and shared by all mods. For now they are only in `config/bookbinder.json`, with 1 to 60 seconds and the positions `TOP_LEFT`, `TOP`, `TOP_RIGHT`, `BOTTOM_LEFT`, `BOTTOM` and `BOTTOM_RIGHT`:
+
+```json
+{ "toasts": { "position": "TOP_RIGHT", "seconds": 5, "disabled": ["some-mod"] } }
+```
 
 ## Building
 

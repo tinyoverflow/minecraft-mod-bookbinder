@@ -228,11 +228,11 @@ class XmlBuilderTest {
         assertEquals(3, PROBES.size());
     }
 
-    @Test void buildsTilesOnlyWhenTheyAreVisible() {
+    @Test void buildsEntriesOnlyWhenTheyAreVisible() {
         for (int i = 0; i < 1000; i++) model.chests.add(new Chest("Chest " + i, i));
         var page = builder();
-        files.put("bookbinder/page.xml", "<Page xmlns=\"bookbinder\" xmlns:t=\"test\"><TileGrid Items=\"{Binding chests}\" Columns=\"2\" TileHeight=\"20\" Gap=\"0\" Selected=\"{Binding selected}\">"
-            + "<Tile><t:probe Text=\"{Binding name}\" Number=\"{Binding $root.amount}\"/></Tile></TileGrid></Page>");
+        files.put("bookbinder/page.xml", "<Page xmlns=\"bookbinder\" xmlns:t=\"test\"><EntryView Items=\"{Binding chests}\" Columns=\"2\" EntryHeight=\"20\" Gap=\"0\" Selected=\"{Binding selected}\">"
+            + "<Entry><t:probe Text=\"{Binding name}\" Number=\"{Binding $root.amount}\"/></Entry></EntryView></Page>");
         BookWidget grid = page.page(PAGE, Value.of(Model.class, () -> model)).content();
         grid.setArea(new Area(0, 0, 109, 39));
         page.updates.forEach(Runnable::run);
@@ -256,17 +256,17 @@ class XmlBuilderTest {
         assertEquals(built, PROBES.size(), "Entries that stay keep their widgets");
     }
 
-    @Test void findsMistakesInTiles() {
-        fails("<TileGrid Items=\"{Binding chests}\" Columns=\"2\"/>", "It needs a <Tile>");
-        fails("<TileGrid Items=\"{Binding chests}\" Columns=\"0\"><Tile/></TileGrid>", "at least 1");
-        fails("<TileGrid Items=\"{Binding chests}\" Columns=\"2\"><Tile><TextLine Text=\"{Binding nme}\"/></Tile></TileGrid>", "Chest has no public part \"nme\"");
+    @Test void findsMistakesInGrids() {
+        fails("<EntryView Items=\"{Binding chests}\" Columns=\"2\"/>", "Several columns need widgets");
+        fails("<EntryView Items=\"{Binding chests}\" Columns=\"0\"><Entry/></EntryView>", "at least 1");
+        fails("<EntryView Items=\"{Binding chests}\" Columns=\"2\"><Entry><TextLine Text=\"{Binding nme}\"/></Entry></EntryView>", "Chest has no public part \"nme\"");
     }
 
     @Test void entriesOfListsCanBeMadeOfWidgets() {
         model.chests.add(new Chest("Crate", 3));
         var page = builder();
-        files.put("bookbinder/page.xml", "<Page xmlns=\"bookbinder\" xmlns:t=\"test\"><EntryList Items=\"{Binding chests}\" Selected=\"{Binding selected}\" EntryHeight=\"30\">"
-            + "<Entry Tooltip=\"{Binding name}\"><t:probe Text=\"{Binding name}\"/><t:probe Number=\"{Binding amount}\"/></Entry></EntryList></Page>");
+        files.put("bookbinder/page.xml", "<Page xmlns=\"bookbinder\" xmlns:t=\"test\"><EntryView Items=\"{Binding chests}\" Selected=\"{Binding selected}\" EntryHeight=\"30\">"
+            + "<Entry Tooltip=\"{Binding name}\"><t:probe Text=\"{Binding name}\"/><t:probe Number=\"{Binding amount}\"/></Entry></EntryView></Page>");
         BookWidget list = page.page(PAGE, Value.of(Model.class, () -> model)).content();
         list.setArea(new Area(0, 0, 100, 90));
         page.updates.forEach(Runnable::run);
@@ -276,11 +276,11 @@ class XmlBuilderTest {
     }
 
     @Test void findsMistakesInEntries() {
-        fails("<EntryList Items=\"{Binding chests}\"><Entry/></EntryList>", "It needs a Title, or widgets inside");
-        fails("<EntryList Items=\"{Binding chests}\"><Entry Title=\"{Binding name}\"><Spacer Size=\"1\"/></Entry></EntryList>", "Title cannot be used together with widgets");
-        fails("<EntryList Items=\"{Binding chests}\"><Entry><TextLine Text=\"{Binding nme}\"/></Entry></EntryList>", "Chest has no public part \"nme\"");
-        fails("<EntryList Items=\"{Binding chests}\" Query=\"{Binding text}\"><Entry><Spacer Size=\"1\"/></Entry></EntryList>", "Query belongs to the text");
-        fails("<EntryList Items=\"{Binding chests}\" EntryHeight=\"30\"><Entry Title=\"{Binding name}\"/></EntryList>", "EntryHeight only works with widgets");
+        fails("<EntryView Items=\"{Binding chests}\"><Entry/></EntryView>", "It needs a Title, or widgets inside");
+        fails("<EntryView Items=\"{Binding chests}\"><Entry Title=\"{Binding name}\"><Spacer Size=\"1\"/></Entry></EntryView>", "Title cannot be used together with widgets");
+        fails("<EntryView Items=\"{Binding chests}\"><Entry><TextLine Text=\"{Binding nme}\"/></Entry></EntryView>", "Chest has no public part \"nme\"");
+        fails("<EntryView Items=\"{Binding chests}\" Query=\"{Binding text}\"><Entry><Spacer Size=\"1\"/></Entry></EntryView>", "Query belongs to the text");
+        fails("<EntryView Items=\"{Binding chests}\" Columns=\"2\"><Entry Title=\"{Binding name}\"/></EntryView>", "Several columns need widgets");
     }
 
     @Test void buildsControlsFromFiles() {
@@ -333,7 +333,7 @@ class XmlBuilderTest {
         fails("<TextLine Text=\"a\"><TextLine Text=\"b\"/></TextLine>", "cannot stand inside");
         fails("<Repeat Items=\"{Binding chests}\"><TextLine Text=\"{Binding nme}\"/></Repeat>", "Chest has no public part \"nme\"");
         fails("<ChoiceRow Title=\"a\" Value=\"{Binding align}\"><Choice Value=\"Midle\" Text=\"b\"/></ChoiceRow>", "Align has no Midle");
-        fails("<EntryList Items=\"{Binding amount}\"/>", "needs a list");
+        fails("<EntryView Items=\"{Binding amount}\"/>", "needs a list");
         fails("<Slot/>", "only exists");
         fails("<TextLine Text=\"{Param a}\"/>", "only exists");
         fails("just text", "use an attribute");

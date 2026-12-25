@@ -92,8 +92,8 @@
       <xs:element name="EmptyHint" type="EmptyHint">
         <xs:annotation><xs:documentation>Fills an empty page, so it does not look broken.</xs:documentation></xs:annotation>
       </xs:element>
-      <xs:element name="EntryList" type="EntryList">
-        <xs:annotation><xs:documentation>A list that scrolls. &lt;Entry&gt; says how an entry looks, with its attributes or with any widgets inside.</xs:documentation></xs:annotation>
+      <xs:element name="EntryView" type="EntryView">
+        <xs:annotation><xs:documentation>Entries that scroll, as a list or with Columns as a grid. &lt;Entry&gt; says how an entry looks, with its attributes or with any widgets inside.</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="IconButton" type="IconButton">
         <xs:annotation><xs:documentation>A small button with a symbol.</xs:documentation></xs:annotation>
@@ -154,9 +154,6 @@
       </xs:element>
       <xs:element name="TextRow" type="TextRow">
         <xs:annotation><xs:documentation>A setting that is a short text.</xs:documentation></xs:annotation>
-      </xs:element>
-      <xs:element name="TileGrid" type="TileGrid">
-        <xs:annotation><xs:documentation>Entries next to each other, each made of the widgets in &lt;Tile&gt;. It scrolls. For entries below each other use &lt;EntryList&gt;.</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="Slot">
         <xs:annotation><xs:documentation>Only in a Control: here comes what stands inside of the element that uses it.</xs:documentation></xs:annotation>
@@ -378,7 +375,7 @@
       <xs:annotation><xs:documentation>What the player can do.</xs:documentation></xs:annotation>
     </xs:attribute>
   </xs:complexType>
-  <xs:complexType name="EntryList">
+  <xs:complexType name="EntryView">
     <xs:choice minOccurs="0" maxOccurs="unbounded">
       <xs:element name="Entry">
         <xs:annotation><xs:documentation>How an entry looks. Either give it a Title and the other attributes, or put any widgets inside, below each other. {Binding …} means the entry, {Binding $root.…} still the page.</xs:documentation></xs:annotation>
@@ -419,6 +416,9 @@
     <xs:attribute name="Items" use="required" type="Binding">
       <xs:annotation><xs:documentation>The entries.</xs:documentation></xs:annotation>
     </xs:attribute>
+    <xs:attribute name="Columns" type="Number">
+      <xs:annotation><xs:documentation>How many are next to each other. More than 1 needs widgets inside of &lt;Entry&gt;. Default: 1.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="Selected" type="Binding">
       <xs:annotation><xs:documentation>The selected entry, or null.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -428,11 +428,17 @@
     <xs:attribute name="Query" type="Binding">
       <xs:annotation><xs:documentation>Highlights what was searched for. If &lt;Entry&gt; has widgets, it belongs to their texts instead.</xs:documentation></xs:annotation>
     </xs:attribute>
+    <xs:attribute name="Gap" type="Number">
+      <xs:annotation><xs:documentation>Distance between two entries. Default: 0.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Padding" type="Number">
+      <xs:annotation><xs:documentation>Distance between the edge of an entry and what is in it. Without it, 2 for widgets and otherwise 0.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="EntryHeight" type="Number">
-      <xs:annotation><xs:documentation>Height of an entry made of widgets. Without it, all are as high as the first one needs.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation>Height of an entry. Without it, all are as high as the first one needs.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="EmptyTitle" type="xs:string">
-      <xs:annotation><xs:documentation>Shown instead of an empty list.</xs:documentation></xs:annotation>
+      <xs:annotation><xs:documentation>Shown if there are no entries.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="EmptyText" type="xs:string">
       <xs:annotation><xs:documentation>What the player can do.</xs:documentation></xs:annotation>
@@ -1127,60 +1133,6 @@
     </xs:attribute>
     <xs:attribute name="MaxLength" type="Number">
       <xs:annotation><xs:documentation>How many letters fit. Default: 256.</xs:documentation></xs:annotation>
-    </xs:attribute>
-  </xs:complexType>
-  <xs:complexType name="TileGrid">
-    <xs:choice minOccurs="0" maxOccurs="unbounded">
-      <xs:element name="Tile">
-        <xs:annotation><xs:documentation>The widgets of an entry, below each other. {Binding …} means the entry, {Binding $root.…} still the page.</xs:documentation></xs:annotation>
-        <xs:complexType>
-          <xs:choice minOccurs="0" maxOccurs="unbounded">
-            <xs:group ref="Widgets"/>
-          </xs:choice>
-          <xs:attribute name="Tooltip" type="xs:string">
-            <xs:annotation><xs:documentation>Shown next to the mouse.</xs:documentation></xs:annotation>
-          </xs:attribute>
-        </xs:complexType>
-      </xs:element>
-    </xs:choice>
-    <xs:attribute name="Name" type="xs:string">
-      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Width" type="Length">
-      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Height" type="Length">
-      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Visible" type="Flag">
-      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Items" use="required" type="Binding">
-      <xs:annotation><xs:documentation>The entries.</xs:documentation></xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Columns" use="required" type="Number">
-      <xs:annotation><xs:documentation>How many are next to each other.</xs:documentation></xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Selected" type="Binding">
-      <xs:annotation><xs:documentation>The selected entry, or null.</xs:documentation></xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Select" type="Binding">
-      <xs:annotation><xs:documentation>Called when the player clicks an entry.</xs:documentation></xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Gap" type="Number">
-      <xs:annotation><xs:documentation>Distance between two entries. Default: 1.</xs:documentation></xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="Padding" type="Number">
-      <xs:annotation><xs:documentation>Distance between the edge of an entry and its widgets. Default: 2.</xs:documentation></xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="TileHeight" type="Number">
-      <xs:annotation><xs:documentation>Height of an entry. Without it, all are as high as the first one needs.</xs:documentation></xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="EmptyTitle" type="xs:string">
-      <xs:annotation><xs:documentation>Shown instead of an empty grid.</xs:documentation></xs:annotation>
-    </xs:attribute>
-    <xs:attribute name="EmptyText" type="xs:string">
-      <xs:annotation><xs:documentation>What the player can do.</xs:documentation></xs:annotation>
     </xs:attribute>
   </xs:complexType>
   <xs:element name="Page">

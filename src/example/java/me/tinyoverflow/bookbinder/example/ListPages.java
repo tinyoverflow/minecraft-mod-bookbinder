@@ -6,8 +6,8 @@ import java.util.stream.IntStream;
 import me.tinyoverflow.bookbinder.api.BookPage;
 import me.tinyoverflow.bookbinder.api.SearchQuery;
 import me.tinyoverflow.bookbinder.api.widget.Column;
-import me.tinyoverflow.bookbinder.api.widget.EntryList;
-import me.tinyoverflow.bookbinder.api.widget.EntryList.Entry;
+import me.tinyoverflow.bookbinder.api.widget.EntryView;
+import me.tinyoverflow.bookbinder.api.widget.EntryView.Entry;
 import me.tinyoverflow.bookbinder.api.widget.ItemGrid;
 import me.tinyoverflow.bookbinder.api.widget.Length;
 import me.tinyoverflow.bookbinder.api.widget.SearchField;
@@ -35,7 +35,7 @@ final class ListPages {
     private static final List<Comparator<Chest>> ORDERS = List.of(
         Comparator.comparing(Chest::name), Comparator.comparingInt(Chest::distance), Comparator.comparingInt(Chest::items));
 
-    private final EntryList<Chest> list = new EntryList<>(ListPages::look, chest -> {});
+    private final EntryView<Chest> list = new EntryView<>(ListPages::look, chest -> {});
     private SearchQuery query = SearchQuery.EMPTY;
     private SortOrder order = new SortOrder(1, false);
 

@@ -74,7 +74,7 @@ BookPage left = BookPage.left(Component.literal("Settings"), new Column(4).setSc
 | `SwitchRow`, `ChoiceRow`, `SliderRow`, `NumberRow`, `TextRow`, `ColorRow`, `ItemRow` | one value each, with a title |
 | `TextInput`, `TextArea` | text with one line or several, without a title |
 | `SearchField` | typing right away, a cross to clear it, and an optional symbol for sorting |
-| `EntryList` | entries with icon, second line and number, highlights what was searched for |
+| `EntryView` | entries to select from, as a list or a grid. With icon, second line and number, or made of any widgets |
 | `ItemGrid` | items in slots, nine in a row even next to a scroll bar |
 | `ColorPicker`, `ItemPicker` | what `ColorRow` and `ItemRow` open, directly on the page |
 | `TextButton`, `IconButton`, `PageTurner` | actions |
@@ -137,12 +137,12 @@ BookPage left = XmlPage.left(Identifier.fromNamespaceAndPath("my-mod", "settings
 - **`{Binding name}`** is a public field, a getter with its setter, or a part of a record. For `Click` it is a public method. Paths like `{Binding chest.name}` work, and if something on the way is null, the widget is empty. `{Binding !name}` turns a flag around.
 - **You do not have to report changes.** Widgets read their values with every frame. So keep getters fast, and calculate expensive things only when something changes.
 - **`{Text key}`** is a translation from your language files. `Format="%s blocks"` or the key of a translation says how a value is shown.
-- **Lists** describe one entry: `<EntryList Items="{Binding chests}"><Entry Title="{Binding name}"/></EntryList>`. Inside, `{Binding …}` means the entry and `{Binding $root.…}` still the page. `<Repeat>` does the same without scrolling and selecting.
-- **Your own look for entries:** instead of a `Title`, put any widgets into `<Entry>`, for example a `<Row>` with an `<ItemIcon>` and two texts. Then `EntryHeight="32"` sets the height, `Query` belongs to the texts, and in Java the widget is a `TileGrid`. [`stock.xml`](src/example/resources/assets/bookbinder-example/bookbinder/stock.xml) shows how.
-- **Entries next to each other:** `<TileGrid Items="{Binding items}" Columns="6"><Tile>…</Tile></TileGrid>` puts any widgets into each entry too, for example an `<ItemIcon>` above a `<TextLine>`. Like in a list, only the visible entries are created.
+- **Lists** describe one entry: `<EntryView Items="{Binding chests}"><Entry Title="{Binding name}"/></EntryView>`. Inside, `{Binding …}` means the entry and `{Binding $root.…}` still the page. `<Repeat>` does the same without scrolling and selecting.
+- **Your own look for entries:** instead of a `Title`, put any widgets into `<Entry>`, for example a `<Row>` with an `<ItemIcon>` and two texts. `EntryHeight="32"` sets the height of all entries, and `Query` belongs to the texts then.
+- **Grids** are the same with `Columns="6"`, for example with an `<ItemIcon>` above a `<TextLine>`. Only the visible entries are created, so there can be thousands. [`stock.xml`](src/example/resources/assets/bookbinder-example/bookbinder/stock.xml) shows a grid and a list.
 - **Notes** stand inside of their button: `<TextButton Text="More"><Popover>…</Popover></TextButton>`.
 - **Widgets of your own** only need a file with `<Control>`. See [`fill_level.xml`](src/example/resources/assets/bookbinder-example/bookbinder/fill_level.xml), which [`chests.xml`](src/example/resources/assets/bookbinder-example/bookbinder/chests.xml) uses as `<my:fill_level chest="…"/>`. A widget written in Java is added with `Elements.register`.
-- **`Name="…"`** lets your code find a widget: `page.onLoaded(it -> it.find("list", EntryList.class).ifPresent(…))`. It runs again whenever the file was loaded again.
+- **`Name="…"`** lets your code find a widget: `page.onLoaded(it -> it.find("list", EntryView.class).ifPresent(…))`. It runs again whenever the file was loaded again.
 - **F3+T** loads changed files while the game is running. After a mistake the last working page stays, and a toast shows the file and the line. Resource packs of the player can replace the files, those of servers cannot.
 
 `XmlPage.check` finds mistakes in a unit test, without starting the game:

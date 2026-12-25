@@ -44,7 +44,7 @@ class SchemaTest {
     @Test void acceptsWhatTheReaderAccepts() {
         valid("<Column Gap=\"4\" Scroll=\"True\" Height=\"*\"><Row Width=\"2/3\"><TextLine Text=\"a\" Style=\"Muted\"/><t:own thing=\"a\"/></Row></Column>");
         valid("<SwitchRow Title=\"{Text a.b}\" Value=\"{Binding open}\"/><Bar Value=\"{Binding a}\" Color=\"#ff00ff\"/><Bar Value=\"0.5\" Color=\"Gold\"/>");
-        valid("<EntryList Items=\"{Binding chests}\"><Entry Title=\"{Binding name}\"/></EntryList>");
+        valid("<EntryView Items=\"{Binding chests}\"><Entry Title=\"{Binding name}\"/></EntryView>");
         assertDoesNotThrow(() -> validate("<Control xmlns=\"bookbinder\"><Parameter Name=\"a\"/><TextLine Text=\"{Param a}\" Style=\"{Param b}\"/><Slot/></Control>"));
     }
 
@@ -60,6 +60,6 @@ class SchemaTest {
         invalid("<TextLine Text=\"a\" Style=\"Loud\"/>");
         invalid("<SwitchRow Title=\"a\" Value=\"True\"/>");
         invalid("<Column Gap=\"wide\"/>");
-        invalid("<EntryList Items=\"{Binding a}\"><TextLine Text=\"a\"/></EntryList>");
+        invalid("<EntryView Items=\"{Binding a}\"><TextLine Text=\"a\"/></EntryView>");
     }
 }

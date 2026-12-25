@@ -14,7 +14,7 @@ import me.tinyoverflow.bookbinder.api.widget.ChoiceRow;
 import me.tinyoverflow.bookbinder.api.widget.ColorPicker;
 import me.tinyoverflow.bookbinder.api.widget.ColorRow;
 import me.tinyoverflow.bookbinder.api.widget.ConfirmButton;
-import me.tinyoverflow.bookbinder.api.widget.EntryList;
+import me.tinyoverflow.bookbinder.api.widget.EntryView;
 import me.tinyoverflow.bookbinder.api.widget.ItemGrid;
 import me.tinyoverflow.bookbinder.api.widget.ItemPicker;
 import me.tinyoverflow.bookbinder.api.widget.ItemRow;
@@ -74,7 +74,7 @@ class WidgetBook extends BookbinderScreen {
     final SearchField search = new SearchField(new Area(14, 29, 176, 16), text("Search"), query -> {})
         .setSorting(List.of(SortField.of(text("Name")), SortField.of(text("Amount")).withDescendingFirst()), () -> order, value -> order = value);
     BookOverlay sortNote() { return search.getChildren().getLast().getOverlay(); }
-    final EntryList<String> list = new EntryList<>(new Area(14, 50, 176, 100), it -> EntryList.Entry.of(text(it)).withLine(text("Line")), value -> entry = value);
+    final EntryView<String> list = new EntryView<>(new Area(14, 50, 176, 100), it -> EntryView.Entry.of(text(it)).withLine(text("Line")), value -> entry = value);
     final ItemGrid grid = new ItemGrid(new Area(206, 30, 176, 100), index -> slot = index);
 
     String name = "";

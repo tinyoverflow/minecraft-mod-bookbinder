@@ -6,9 +6,9 @@
         <Column Gap="4" Scroll="True">
             <Repeat Items="{Binding selected.worlds}">
                 <TextLine Text="{Binding name}" Style="Heading"/>
-                <EntryList Items="{Binding places}" Selected="{Binding $root.place}" Height="Auto">
+                <EntryView Items="{Binding places}" Selected="{Binding $root.place}" Height="Auto">
                     <Entry Icon="minecraft:chest" Title="{Binding name}" Line="{Binding distance, Format='%s blocks'}" Number="{Binding amount}"/>
-                </EntryList>
+                </EntryView>
             </Repeat>
         </Column>
         <Row Gap="4">

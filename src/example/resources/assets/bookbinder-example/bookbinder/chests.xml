@@ -4,9 +4,9 @@
       Title="{Binding title}">
     <Column Gap="5">
         <SearchField Hint="Search chests" Text="{Binding query}"/>
-        <EntryList Items="{Binding found}" Selected="{Binding selected}" Query="{Binding query}" Height="*">
+        <EntryView Items="{Binding found}" Selected="{Binding selected}" Query="{Binding query}" Height="*">
             <Entry Title="{Binding name}" Line="{Binding kind}" Icon="{Binding icon}" Number="{Binding amount}"/>
-        </EntryList>
+        </EntryView>
         <my:fill_level chest="{Binding selected}" Visible="{Binding hasSelection}"/>
         <Row Gap="4">
             <TextLine Text="{Binding count, Format='%s chests'}" Style="Muted" Width="*"/>

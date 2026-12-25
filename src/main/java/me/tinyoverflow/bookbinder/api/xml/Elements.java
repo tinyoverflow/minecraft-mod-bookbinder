@@ -274,24 +274,15 @@ public final class Elements {
         OWN.put("SearchField", Element.widget("Field to search with. It has the focus when the page opens.", Elements::searchField)
             .with(text("Hint", "Shown while it is empty."), query("Text", "What was typed, a String or a SearchQuery.").required().writable(), value("Order", "A SortOrder. Together with <SortField> it adds a symbol for sorting.").writable().passes(SortOrder.class))
             .with("SortField", Element.part("Something to sort by.").with(text("Name", "What it is called, read once.").required(), flag("Descending", "Whether it starts with the largest."))));
-        OWN.put("EntryList", Element.widget("A list that scrolls. <Entry> says how an entry looks, with its attributes or with any widgets inside.", Elements::entryList)
-            .with(list("Items", "The entries.").required(),
+        OWN.put("EntryView", Element.widget("Entries that scroll, as a list or with Columns as a grid. <Entry> says how an entry looks, with its attributes or with any widgets inside.", Elements::entryView)
+            .with(list("Items", "The entries.").required(), number("Columns", "How many are next to each other. More than 1 needs widgets inside of <Entry>.").atLeast(1).fallback("1"),
                 value("Selected", "The selected entry, or null.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks an entry.").passesEntryOf("Items"),
                 query("Query", "Highlights what was searched for. If <Entry> has widgets, it belongs to their texts instead."),
-                number("EntryHeight", "Height of an entry made of widgets. Without it, all are as high as the first one needs.").atLeast(1),
-                text("EmptyTitle", "Shown instead of an empty list."), text("EmptyText", "What the player can do."))
+                number("Gap", "Distance between two entries.").atLeast(0).fallback("0"), number("Padding", "Distance between the edge of an entry and what is in it. Without it, 2 for widgets and otherwise 0.").atLeast(0),
+                number("EntryHeight", "Height of an entry. Without it, all are as high as the first one needs.").atLeast(1),
+                text("EmptyTitle", "Shown if there are no entries."), text("EmptyText", "What the player can do."))
             .with("Entry", "Items", Element.part("How an entry looks. Either give it a Title and the other attributes, or put any widgets inside, below each other. {Binding …} means the entry, {Binding $root.…} still the page.").with(text("Title", "What it is called."), item("Icon", "An item at the left."), text("Line", "A second line."), text("Number", "At the right edge, for example an amount."), text("Tooltip", "Shown next to the mouse.")).withWidgets())
             .checking(Elements::checkEntry));
-        OWN.put("TileGrid", Element.widget("Entries next to each other, each made of the widgets in <Tile>. It scrolls. For entries below each other use <EntryList>.", Elements::tileGrid)
-            .with(list("Items", "The entries.").required(), number("Columns", "How many are next to each other.").atLeast(1).required(),
-                value("Selected", "The selected entry, or null.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks an entry.").passesEntryOf("Items"),
-                number("Gap", "Distance between two entries.").atLeast(0).fallback("1"), number("Padding", "Distance between the edge of an entry and its widgets.").atLeast(0).fallback("2"),
-                number("TileHeight", "Height of an entry. Without it, all are as high as the first one needs.").atLeast(1),
-                text("EmptyTitle", "Shown instead of an empty grid."), text("EmptyText", "What the player can do."))
-            .with("Tile", "Items", Element.part("The widgets of an entry, below each other. {Binding …} means the entry, {Binding $root.…} still the page.").with(text("Tooltip", "Shown next to the mouse.")).withWidgets())
-            .checking(a -> {
-                if (a.parts("Tile").isEmpty()) throw new IllegalArgumentException("It needs a <Tile>, that says how an entry looks");
-            }));
         OWN.put("ItemGrid", Element.widget("Items in slots. <ItemSlot> says how an entry looks, without it the entries have to be items.", Elements::itemGrid)
             .with(list("Items", "The entries.").required(), command("Select", "Called when the player clicks an item.").passesEntryOf("Items"), number("Columns", "How many are next to each other.").atLeast(1).fallback("9"))
             .with("ItemSlot", "Items", Element.part("How an entry looks.").with(item("Item", "An Item, an ItemStack or an id.").required(), text("Count", "Shown instead of the size of the stack."), flag("Highlighted", "Whether it has a golden frame."), flag("Faded", "Whether it steps back behind the others."), text("Tooltip", "Shown instead of the usual one."))));
@@ -347,7 +338,8 @@ public final class Elements {
         var parts = a.parts("Entry");
         if (!hasOwnWidgets(a)) {
             if (!parts.isEmpty() && !parts.getFirst().has("Title")) throw new IllegalArgumentException("It needs a Title, or widgets inside of <Entry>");
-            if (a.has("EntryHeight")) throw new IllegalArgumentException("EntryHeight only works with widgets inside of <Entry>");
+            var columns = a.writtenNumber("Columns");
+            if (columns != null && columns > 1) throw new IllegalArgumentException("Several columns need widgets inside of <Entry>");
             return;
         }
         for (String name : List.of("Title", "Icon", "Line", "Number")) {
@@ -361,8 +353,22 @@ public final class Elements {
         return !parts.isEmpty() && parts.getFirst().hasChildren();
     }
 
-    private static BookWidget entryList(Attributes a) {
-        if (hasOwnWidgets(a)) return tiles(a, "Entry", 1, 0, 2, "EntryHeight");
+    private static EntryView<Object> entryView(Attributes a) {
+        var select = a.action("Select");
+        var changeSelected = a.changeValue("Selected");
+        Consumer<Object> click = it -> {
+            changeSelected.accept(it);
+            select.accept(it);
+        };
+        var view = hasOwnWidgets(a) ? ofWidgets(a, click) : ofTitles(a, click);
+        view.setGap(a.number("Gap").getAsInt());
+        if (a.has("Padding")) view.setPadding(a.number("Padding").getAsInt());
+        if (a.has("EntryHeight")) view.setEntryHeight(a.number("EntryHeight").getAsInt());
+        if (a.has("EmptyTitle")) view.setHint(a.text("EmptyTitle"), a.text("EmptyText"));
+        return view;
+    }
+
+    private static EntryView<Object> ofTitles(Attributes a, Consumer<Object> click) {
         var look = a.perEntry("Entry", e -> {
             var title = e.text("Title");
             var icon = e.stack("Icon");
@@ -370,18 +376,12 @@ public final class Elements {
             var line = e.has("Line") ? e.text("Line") : null;
             var number = e.has("Number") ? e.text("Number") : null;
             return () -> {
-                var entry = EntryList.Entry.of(title.get()).withIcon(icon.get()).withTooltip(tooltip.get());
+                var entry = EntryView.Entry.of(title.get()).withIcon(icon.get()).withTooltip(tooltip.get());
                 if (line != null) entry = entry.withLine(line.get());
                 return number == null ? entry : entry.withNumber(number.get().getString());
             };
         });
-        var select = a.action("Select");
-        var changeSelected = a.changeValue("Selected");
-        var list = new EntryList<Object>(it -> look == null ? EntryList.Entry.of(Expression.plain(it)) : look.apply(it), it -> {
-            changeSelected.accept(it);
-            select.accept(it);
-        });
-        if (a.has("EmptyTitle")) list.setHint(a.text("EmptyTitle"), a.text("EmptyText"));
+        var list = new EntryView<Object>(it -> look == null ? EntryView.Entry.of(Expression.plain(it)) : look.apply(it), click);
         var items = a.list("Items");
         var selected = a.value("Selected");
         var query = queryOf(a);
@@ -396,6 +396,44 @@ public final class Elements {
         return list;
     }
 
+    /** What stands in {@code <Entry>} for one entry. */
+    private static final class EntryWidgets extends Composite {
+        private final Attributes part;
+
+        private EntryWidgets(Attributes part) {
+            this.part = part;
+            var widgets = part.getWidgets();
+            setContent(widgets.size() == 1 ? widgets.getFirst() : new Column(0).setWidgets(widgets));
+            part.update();
+        }
+    }
+
+    private static EntryView<Object> ofWidgets(Attributes a, Consumer<Object> click) {
+        // Entries are built while drawing, where nobody expects a mistake. The next update reports it.
+        RuntimeException[] mistake = new RuntimeException[1];
+        var view = new EntryView<Object>(a.number("Columns").getAsInt(), entry -> {
+            try {
+                return new EntryWidgets(a.partFor(entry, "Entry"));
+            } catch (RuntimeException e) {
+                mistake[0] = e;
+                return new Spacer(1);
+            }
+        }, click).setTooltip(a.perEntry("Entry", e -> lines(e, "Tooltip")));
+        var items = a.list("Items");
+        var selected = a.value("Selected");
+        boolean hasSelected = a.has("Selected");
+        Object[] shown = new Object[1];
+        a.onFrame(() -> {
+            var now = items.get();
+            if (!now.equals(shown[0])) view.setEntries(now);
+            shown[0] = now;
+            if (hasSelected) view.setSelected(selected.get());
+            for (var entry : view.getChildren()) if (entry instanceof EntryWidgets it) it.part.update();
+            if (mistake[0] != null) throw mistake[0];
+        });
+        return view;
+    }
+
     /** Nothing to highlight without the attribute. */
     private static Supplier<SearchQuery> queryOf(Attributes a) {
         var query = a.value("Query");
@@ -407,58 +445,6 @@ public final class Elements {
             case String text -> parsed[0] = SearchQuery.of(last[0] = text);
             case null, default -> SearchQuery.EMPTY;
         };
-    }
-
-    /** What stands in {@code <Tile>} for one entry. */
-    private static final class Tile extends Composite {
-        private final Attributes part;
-
-        private Tile(Attributes part) {
-            this.part = part;
-            var widgets = part.getWidgets();
-            setContent(widgets.size() == 1 ? widgets.getFirst() : new Column(0).setWidgets(widgets));
-            part.update();
-        }
-    }
-
-    private static TileGrid<Object> tileGrid(Attributes a) {
-        return tiles(a, "Tile", a.number("Columns").getAsInt(), a.number("Gap").getAsInt(), a.number("Padding").getAsInt(), "TileHeight");
-    }
-
-    /** @param part the name of the part with the widgets
-     *  @param height the name of the attribute with the height */
-    private static TileGrid<Object> tiles(Attributes a, String part, int columns, int gap, int padding, String height) {
-        // Tiles are built while drawing, where nobody expects a mistake. The next update reports it.
-        RuntimeException[] mistake = new RuntimeException[1];
-        var tooltips = a.perEntry(part, e -> lines(e, "Tooltip"));
-        var select = a.action("Select");
-        var changeSelected = a.changeValue("Selected");
-        var grid = new TileGrid<Object>(columns, entry -> {
-            try {
-                return new Tile(a.partFor(entry, part));
-            } catch (RuntimeException e) {
-                mistake[0] = e;
-                return new Spacer(1);
-            }
-        }, it -> {
-            changeSelected.accept(it);
-            select.accept(it);
-        }).setGap(gap).setPadding(padding).setTooltip(tooltips);
-        if (a.has(height)) grid.setTileHeight(a.number(height).getAsInt());
-        if (a.has("EmptyTitle")) grid.setHint(a.text("EmptyTitle"), a.text("EmptyText"));
-        var items = a.list("Items");
-        var selected = a.value("Selected");
-        boolean hasSelected = a.has("Selected");
-        Object[] shown = new Object[1];
-        a.onFrame(() -> {
-            var now = items.get();
-            if (!now.equals(shown[0])) grid.setEntries(now);
-            shown[0] = now;
-            if (hasSelected) grid.setSelected(selected.get());
-            for (var tile : grid.getChildren()) if (tile instanceof Tile it) it.part.update();
-            if (mistake[0] != null) throw mistake[0];
-        });
-        return grid;
     }
 
     private static ItemGrid itemGrid(Attributes a) {

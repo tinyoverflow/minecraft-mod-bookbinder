@@ -120,7 +120,8 @@ public final class PackSkin implements BookSkin {
 
     @Override
     public void note(GuiGraphicsExtractor g, int x, int y, int w, int h, int number) {
-        draw(g, PANEL, x, y, w, h);
+        // The frame is thicker than the edge of paper, slightly higher it does not touch the text.
+        draw(g, PANEL, x, y - 1, w, h + 2);
     }
 
     @Override

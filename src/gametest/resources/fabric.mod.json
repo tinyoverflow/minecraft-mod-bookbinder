@@ -5,9 +5,12 @@
   "name": "Bookbinder GameTest",
   "environment": "client",
   "entrypoints": {
+    "client": ["me.tinyoverflow.bookbinder.gametest.StartToastGameTest"],
     "fabric-client-gametest": [
+      "me.tinyoverflow.bookbinder.gametest.StartToastGameTest",
       "me.tinyoverflow.bookbinder.gametest.SkinGameTest",
-      "me.tinyoverflow.bookbinder.gametest.BookGameTest"
+      "me.tinyoverflow.bookbinder.gametest.BookGameTest",
+      "me.tinyoverflow.bookbinder.gametest.ToastGameTest"
     ]
   },
   "depends": { "bookbinder-example": "*" }

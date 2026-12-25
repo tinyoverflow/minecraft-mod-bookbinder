@@ -6,7 +6,7 @@ import java.util.List;
 import me.tinyoverflow.bookbinder.api.Spring;
 
 /** Order, timing and movement of the toasts, without Minecraft. Not thread-safe. */
-final class ToastStack<T> {
+public final class ToastStack<T> {
     static final int GAP = 3;
     private static final int MAX_VISIBLE = 3;
     private static final int MAX_WAITING = 20;
@@ -20,7 +20,7 @@ final class ToastStack<T> {
     /** {@code key} may be null. A negative {@code progress} means there is no bar. */
     record Message<T>(Key key, boolean stays, int height, double progress, T content) {}
 
-    static final class Entry<T> {
+    public static final class Entry<T> {
         private final int number;
         private Message<T> message;
         private double age;
@@ -55,17 +55,17 @@ final class ToastStack<T> {
             else height.setTarget(message.height());
         }
 
-        T content() { return message.content(); }
+        public T content() { return message.content(); }
         /** From 0, outside of the window, to 1, slightly beyond while swinging. */
-        double shown() { return shown.getValue(); }
+        public double shown() { return shown.getValue(); }
         /** Distance to the edge of the window. */
-        double offset() { return offset.getValue(); }
-        double height() { return height.getValue(); }
+        public double offset() { return offset.getValue(); }
+        public double height() { return height.getValue(); }
         /** Consecutive number, selects the look of the paper. */
-        int number() { return number; }
+        public int number() { return number; }
 
         /** The bar as it is drawn right now, negative without a bar. */
-        double progress() {
+        public double progress() {
             double target = message.progress();
             double t = progressTime / PROGRESS_TIME;
             return t >= 1 ? target : progressFrom + (target - progressFrom) * t * (2 - t);

@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "me.tinyoverflow.bookbinder.internal.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["BossHealthOverlayAccessor", "NowPlayingToastMixin", "ToastManagerMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

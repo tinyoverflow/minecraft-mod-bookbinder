@@ -18,26 +18,37 @@ public final class ItemGrid extends BookWidget {
         private final ItemStack stack;
         private final String count;
         private final boolean highlighted;
+        private final boolean faded;
         private final List<Component> tooltip;
 
-        private Slot(ItemStack stack, String count, boolean highlighted, List<Component> tooltip) {
+        private Slot(ItemStack stack, String count, boolean highlighted, boolean faded, List<Component> tooltip) {
             this.stack = stack;
             this.count = count;
             this.highlighted = highlighted;
+            this.faded = faded;
             this.tooltip = tooltip;
         }
 
         /** Empty for an empty slot. */
         public static Slot of(ItemStack stack) {
-            return new Slot(stack, null, false, null);
+            return new Slot(stack, null, false, false, null);
         }
 
         /** Shown instead of the size of the stack, null for the real size. */
-        public Slot withCount(String count) { return new Slot(stack, count, highlighted, tooltip); }
-        public Slot withHighlight(boolean highlighted) { return new Slot(stack, count, highlighted, tooltip); }
+        public Slot withCount(String count) { return new Slot(stack, count, highlighted, faded, tooltip); }
+        public Slot withHighlight(boolean highlighted) { return new Slot(stack, count, highlighted, faded, tooltip); }
+        /** Steps back behind the others, for example because it is not what the player looks for. The amount stays readable. */
+        public Slot withFade(boolean faded) { return new Slot(stack, count, highlighted, faded, tooltip); }
         /** Shown instead of the usual one of the item, null for the usual one. */
-        public Slot withTooltip(List<Component> tooltip) { return new Slot(stack, count, highlighted, tooltip); }
+        public Slot withTooltip(List<Component> tooltip) { return new Slot(stack, count, highlighted, faded, tooltip); }
+
+        private String shownCount() {
+            return count != null ? count : stack.getCount() == 1 ? "" : String.valueOf(stack.getCount());
+        }
     }
+
+    /** How much of a faded item is covered, 70 %. */
+    private static final int FADE = 0xb3;
 
     private final ScrollArea scroll;
     private final IntConsumer click;
@@ -118,7 +129,12 @@ public final class ItemGrid extends BookWidget {
         pen.getSkin().slot(g, x, y, slot.highlighted);
         if (slot.stack.isEmpty()) return;
         g.fakeItem(slot.stack, x + 1, y + 1);
-        g.itemDecorations(pen.getFont(), slot.stack, x + 1, y + 1, slot.count);
+        if (slot.faded) {
+            g.fill(x + 1, y + 1, x + 17, y + 17, pen.getSkin().getSlotFill() & 0xffffff | FADE << 24);
+            pen.textRight(slot.shownCount(), x + 17, y + 10, pen.getSkin().getSlotMuted());
+        } else {
+            g.itemDecorations(pen.getFont(), slot.stack, x + 1, y + 1, slot.count);
+        }
         if (!pen.hovers(new Area(x, y, GridLayout.SLOT, GridLayout.SLOT))) return;
         g.fill(x + 1, y + 1, x + 17, y + 17, 0x59ffffff);
         pen.setTooltip(slot.tooltip != null ? slot.tooltip : Screen.getTooltipFromItem(Minecraft.getInstance(), slot.stack));

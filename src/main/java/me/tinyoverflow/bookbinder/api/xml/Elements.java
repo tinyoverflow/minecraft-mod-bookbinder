@@ -281,7 +281,7 @@ public final class Elements {
             .with("Entry", "Items", Element.part("How an entry looks.").with(text("Title", "What it is called.").required(), item("Icon", "An item at the left."), text("Line", "A second line."), text("Number", "At the right edge, for example an amount."), text("Tooltip", "Shown next to the mouse."))));
         OWN.put("ItemGrid", Element.widget("Items in slots. <ItemSlot> says how an entry looks, without it the entries have to be items.", Elements::itemGrid)
             .with(list("Items", "The entries.").required(), command("Select", "Called when the player clicks an item.").passesEntryOf("Items"), number("Columns", "How many are next to each other.").atLeast(1).fallback("9"))
-            .with("ItemSlot", "Items", Element.part("How an entry looks.").with(item("Item", "An Item, an ItemStack or an id.").required(), text("Count", "Shown instead of the size of the stack."), flag("Highlighted", "Whether it has a golden frame."), text("Tooltip", "Shown instead of the usual one."))));
+            .with("ItemSlot", "Items", Element.part("How an entry looks.").with(item("Item", "An Item, an ItemStack or an id.").required(), text("Count", "Shown instead of the size of the stack."), flag("Highlighted", "Whether it has a golden frame."), flag("Faded", "Whether it steps back behind the others."), text("Tooltip", "Shown instead of the usual one."))));
     }
 
     private static SearchField searchField(Attributes a) {
@@ -368,10 +368,11 @@ public final class Elements {
         var look = a.perEntry("ItemSlot", e -> {
             var item = e.stack("Item");
             var highlighted = e.flag("Highlighted");
+            var faded = e.flag("Faded");
             var count = e.has("Count") ? e.text("Count") : null;
             var tooltip = e.has("Tooltip") ? lines(e, "Tooltip") : null;
             return () -> {
-                var slot = ItemGrid.Slot.of(item.get()).withHighlight(highlighted.getAsBoolean());
+                var slot = ItemGrid.Slot.of(item.get()).withHighlight(highlighted.getAsBoolean()).withFade(faded.getAsBoolean());
                 if (count != null) slot = slot.withCount(count.get().getString());
                 return tooltip == null ? slot : slot.withTooltip(tooltip.get());
             };

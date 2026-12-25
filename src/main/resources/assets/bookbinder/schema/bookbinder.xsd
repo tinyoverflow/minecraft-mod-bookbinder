@@ -524,6 +524,9 @@
           <xs:attribute name="Highlighted" type="Flag">
             <xs:annotation><xs:documentation>Whether it has a golden frame.</xs:documentation></xs:annotation>
           </xs:attribute>
+          <xs:attribute name="Faded" type="Flag">
+            <xs:annotation><xs:documentation>Whether it steps back behind the others.</xs:documentation></xs:annotation>
+          </xs:attribute>
           <xs:attribute name="Tooltip" type="xs:string">
             <xs:annotation><xs:documentation>Shown instead of the usual one.</xs:documentation></xs:annotation>
           </xs:attribute>

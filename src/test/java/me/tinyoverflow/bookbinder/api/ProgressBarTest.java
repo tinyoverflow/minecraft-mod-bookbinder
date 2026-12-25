@@ -2,10 +2,13 @@ package me.tinyoverflow.bookbinder.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class ProgressBarTest {
     private final ProgressBar bar = new ProgressBar();
+
+    @BeforeEach void setUp() { bar.setShowsLoss(true); }
 
     private void values(double... shares) {
         for (double share : shares) bar.setValue(share);
@@ -52,6 +55,15 @@ class ProgressBarTest {
         check(.4, .4);
         bar.step(.5);
         check(.6, .6);
+    }
+
+    @Test void theWhitePartIsAnOption() {
+        bar.setShowsLoss(false);
+        values(1, .5);
+        bar.step(.125);
+        check(.75, .75);
+        bar.step(.125);
+        check(.5, .5);
     }
 
     @Test void theSameValueDoesNotRestartAnything() {

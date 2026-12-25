@@ -3,6 +3,7 @@ package me.tinyoverflow.bookbinder.internal;
 import static me.tinyoverflow.bookbinder.internal.BookbinderClient.rgb;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import me.tinyoverflow.bookbinder.api.BookColor;
 import me.tinyoverflow.bookbinder.api.BookSkin;
 import me.tinyoverflow.bookbinder.api.ButtonState;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
@@ -34,14 +35,16 @@ public final class PackSkin implements BookSkin {
     private static final Identifier BUTTON_HOVERED = Identifier.withDefaultNamespace("widget/button_highlighted");
     private static final Identifier BUTTON_DISABLED = Identifier.withDefaultNamespace("widget/button_disabled");
     private static final Identifier FIELD = Identifier.withDefaultNamespace("widget/text_field");
+    private static final Identifier SLIDER = Identifier.withDefaultNamespace("widget/slider_handle");
+    private static final Identifier SLIDER_HOVERED = Identifier.withDefaultNamespace("widget/slider_handle_highlighted");
     private static final Identifier SCROLL_THUMB = Identifier.withDefaultNamespace("widget/scroller");
     private static final Identifier SCROLL_TRACK = Identifier.withDefaultNamespace("widget/scroller_background");
 
     /** Texture files of all sprites in use. */
-    static final List<Identifier> TEXTURES = Stream.of(PANEL, LIST, SLOT, BUTTON, BUTTON_HOVERED, BUTTON_DISABLED, FIELD, SCROLL_THUMB, SCROLL_TRACK)
+    static final List<Identifier> TEXTURES = Stream.of(PANEL, LIST, SLOT, BUTTON, BUTTON_HOVERED, BUTTON_DISABLED, FIELD, SLIDER, SLIDER_HOVERED, SCROLL_THUMB, SCROLL_TRACK)
         .map(PackSkin::texture).toList();
 
-    private static final BarColors BAR = new BarColors(rgb(0x202020), rgb(0x8b8b8b), rgb(0xffffff), rgb(0xd9a441), rgb(0x4c7a2a));
+    private static final BarColors BAR = new BarColors(rgb(0x202020), rgb(0x8b8b8b), rgb(0xf0ece4));
 
     private final SkinColors page;
     private final SkinColors list;
@@ -129,8 +132,19 @@ public final class PackSkin implements BookSkin {
         BAR.draw(g, x, y, w, h, share, lost, color);
     }
 
-    @Override public int getProgress() { return BAR.progress(); }
-    @Override public int getDone() { return BAR.done(); }
+    @Override public int getColor(BookColor color) { return PaperSkin.lightColor(color); }
+    @Override public int getOutline() { return BAR.frame(); }
+    @Override public int getShadow() { return page.shadow() ? 0x90000000 : 0x60000000; }
+    @Override public int getYes() { return rgb(page.shadow() ? 0x8fe05a : 0x2f7d1e); }
+    @Override public int getNo() { return rgb(page.shadow() ? 0xff8066 : 0xa8301c); }
+    @Override public int getHover() { return page.shadow() ? 0x28ffffff : 0x50ffffff; }
+    @Override public int getMark() { return page.shadow() ? 0x70d9a441 : 0x90f0b83c; }
+
+    @Override
+    public void slider(GuiGraphicsExtractor g, int x, int y, int w, double share, boolean highlighted) {
+        BAR.draw(g, x, y + 3, w, 4, share, 0, getColor(BookColor.GOLD));
+        draw(g, highlighted ? SLIDER_HOVERED : SLIDER, x + (int) Math.round((w - 7) * Math.clamp(share, 0, 1)), y, 7, 10);
+    }
 
     private static void draw(GuiGraphicsExtractor g, Identifier sprite, int x, int y, int w, int h) {
         g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h);

@@ -6,6 +6,7 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.LongSupplier;
+import me.tinyoverflow.bookbinder.api.BookColor;
 import me.tinyoverflow.bookbinder.api.BookSkin;
 import me.tinyoverflow.bookbinder.api.BookToast;
 import me.tinyoverflow.bookbinder.api.Skins;
@@ -180,7 +181,7 @@ public final class ToastOverlay {
         }
         if (toast.getProgress() >= 0) {
             int width = ToastPosition.WIDTH - layout.textX() - ToastLayout.PADDING;
-            skin.bar(g, layout.textX(), layout.barY(), width, 6, entry.progress(), 0, toast.getProgress() >= 1 ? skin.getDone() : skin.getProgress());
+            skin.bar(g, layout.textX(), layout.barY(), width, 6, entry.progress(), 0, skin.getColor(toast.getProgress() >= 1 ? BookColor.GREEN : BookColor.GOLD));
         }
         if (growing) g.disableScissor();
         g.pose().popMatrix();

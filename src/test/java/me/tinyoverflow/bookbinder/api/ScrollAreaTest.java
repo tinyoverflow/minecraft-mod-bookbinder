@@ -37,6 +37,8 @@ class ScrollAreaTest {
 
     @Test void jumpsToAClickOnTheBar() {
         assertTrue(area.grab(91, 59));
+        assertEquals(0, area.getOffset());
+        area.step(1);
         assertTrue(area.getOffset() > 100);
     }
 
@@ -44,6 +46,7 @@ class ScrollAreaTest {
 
     @Test void stopsAfterTheRelease() {
         area.grab(91, 40);
+        area.step(1);
         int offset = area.getOffset();
         area.release();
         assertFalse(area.drag(10));
@@ -54,5 +57,57 @@ class ScrollAreaTest {
         var tiny = new ScrollArea(new Area(0, 0, 80, 5), 90);
         tiny.setContent(50);
         assertTrue(tiny.grab(91, 3));
+    }
+
+    @Test void glidesQuicklyToItsTarget() {
+        area.scrollBy(100);
+        assertEquals(0, area.getOffset());
+        area.step(.1);
+        assertTrue(area.getOffset() > 85 && area.getOffset() < 100, "After 0.1 s: " + area.getOffset());
+        area.step(.3);
+        assertEquals(100, area.getOffset());
+    }
+
+    @Test void turnsOfTheWheelAddUp() {
+        area.scrollBy(22);
+        area.scrollBy(22);
+        area.step(1);
+        assertEquals(44, area.getOffset());
+        area.scrollBy(-999);
+        area.scrollBy(22);
+        area.step(1);
+        assertEquals(22, area.getOffset());
+    }
+
+    @Test void doesNotDependOnTheFrameRate() {
+        var other = new ScrollArea(new Area(0, 10, 100, 50), 90);
+        other.setContent(200);
+        area.scrollBy(100);
+        other.scrollBy(100);
+        area.step(.06);
+        for (int i = 0; i < 6; i++) other.step(.01);
+        assertEquals(area.getOffset(), other.getOffset(), 1);
+    }
+
+    @Test void theThumbFollowsTheMouseAtOnce() {
+        area.grab(91, 11);
+        area.drag(30);
+        assertTrue(area.getOffset() > 50);
+    }
+
+    @Test void shadowsShowWhereSomethingFollows() {
+        area.step(0);
+        assertEquals(0, area.getShadowAbove());
+        assertEquals(1, area.getShadowBelow());
+        area.scrollBy(999);
+        area.step(.075);
+        assertEquals(.5, area.getShadowAbove(), 1e-9);
+        assertEquals(.5, area.getShadowBelow(), 1e-9);
+        area.step(.1);
+        assertEquals(1, area.getShadowAbove());
+        assertEquals(0, area.getShadowBelow());
+        area.setContent(10);
+        area.step(1);
+        assertEquals(0, area.getShadowAbove());
     }
 }

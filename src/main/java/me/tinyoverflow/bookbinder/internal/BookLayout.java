@@ -10,6 +10,7 @@ public final class BookLayout {
     /** Inactive tabs are pushed this far into the book. */
     public static final int TAB_INSET = 3;
     public static final int MAX_TABS = 6;
+    private static final int EDGE = 8;
     private static final int TAB_ICON = 16;
     private static final int SCREEN_MARGIN = 16;
 
@@ -25,6 +26,13 @@ public final class BookLayout {
     /** On half pixels, tiled textures show a line at every tile border. */
     public static float wholePixel(float value, int guiScale) {
         return (float) Math.round(value * guiScale) / guiScale;
+    }
+
+    /** Moves something that opens above the pages away from the edge of the cover. */
+    public static Area keepInside(Area area) {
+        return area.at(
+            Math.max(EDGE, Math.min(area.x(), WIDTH - EDGE - area.w())),
+            Math.max(EDGE, Math.min(area.y(), HEIGHT - EDGE - area.h())));
     }
 
     public static Area tab(int index) {

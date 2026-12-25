@@ -4,8 +4,8 @@ import me.tinyoverflow.bookbinder.internal.BookClock;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * A bar that shows what was lost: the lost part turns white from the right, stays for a second and runs out.
- * Keep one object for each thing you show, it remembers the last value. Works in books, in the HUD and in the world.
+ * A bar that always moves softly to its value. On request it also shows what was lost, for example for health:
+ * the lost part turns white from the right, stays for a second and runs out. Keep one object for each thing you show, it remembers the last value. Works in books, in the HUD and in the world.
  */
 public final class ProgressBar {
     private static final double LOSS = .25;
@@ -15,6 +15,7 @@ public final class ProgressBar {
     private static final long LONGEST_FRAME = 250;
 
     private boolean animated = true;
+    private boolean showsLoss;
     private boolean started;
     private double from;
     private double goal;
@@ -49,6 +50,12 @@ public final class ProgressBar {
         if (!animated) from = shown = lostFrom = lost = goal;
     }
 
+    /** Whether the lost part turns white first. Off by default, then the bar only shrinks. */
+    public void setShowsLoss(boolean showsLoss) {
+        this.showsLoss = showsLoss;
+        if (!showsLoss) lostFrom = lost = shown;
+    }
+
     /** End of the colored part. */
     public double getShown() { return shown; }
 
@@ -61,11 +68,20 @@ public final class ProgressBar {
         sinceLoss += seconds;
         double share = sinceChange / (goal < from ? LOSS : GAIN);
         shown = share >= 1 ? goal : from + (goal - from) * BookClock.ease(share);
+        if (!showsLoss) {
+            lost = shown;
+            return;
+        }
         double gone = (sinceLoss - LOSS - PAUSE) / RUN_OUT;
         lost = gone >= 1 ? shown : Math.max(shown, lostFrom + (shown - lostFrom) * BookClock.ease(gone));
     }
 
-    /** At least 3 high. The color is {@code 0xRRGGBB}, see also {@link BookSkin#getProgress}. */
+    /** In a color that fits every design. At least 3 high. */
+    public void draw(GuiGraphicsExtractor g, int x, int y, int w, int h, BookColor color) {
+        draw(g, x, y, w, h, Skins.active().getColor(color));
+    }
+
+    /** In any color as {@code 0xRRGGBB}. The light and dark edges are added. */
     public void draw(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
         long now = BookClock.millis.getAsLong();
         if (lastFrame >= 0) step(Math.clamp(now - lastFrame, 0, LONGEST_FRAME) / 1000.0);

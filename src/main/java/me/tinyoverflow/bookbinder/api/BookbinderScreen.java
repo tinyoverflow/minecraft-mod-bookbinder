@@ -269,7 +269,7 @@ public abstract class BookbinderScreen extends Screen {
         boolean left = bookX(mouseX) < FOLD;
         for (ScrollArea scroll : scrolls()) {
             if (scroll.getView().x() < FOLD != left) continue;
-            scroll.setOffset(scroll.getOffset() - (int) (vertical * SCROLL_STEP));
+            scroll.scrollBy(-vertical * SCROLL_STEP);
             return true;
         }
         return false;

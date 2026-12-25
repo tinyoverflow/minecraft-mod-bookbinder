@@ -50,9 +50,27 @@ public interface BookSkin {
      */
     void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, double share, double lost, int color);
 
-    /** Color of a bar while something is going on. */
-    int getProgress();
+    /** The shade of a color that fits this design. */
+    int getColor(BookColor color);
 
-    /** Color of a full bar. */
-    int getDone();
+    /** Line around bars, pictures and other small things. */
+    int getOutline();
+
+    /** Shadow at the edge of a {@link ScrollArea}, at its strongest. */
+    int getShadow();
+
+    /** Color of a check mark. */
+    int getYes();
+
+    /** Color of a cross. */
+    int getNo();
+
+    /** Drawn over an entry below the mouse. */
+    int getHover();
+
+    /** Drawn behind text that was searched for. */
+    int getMark();
+
+    /** Slider, 10 high. {@code share} goes from 0 to 1. */
+    void slider(GuiGraphicsExtractor g, int x, int y, int w, double share, boolean highlighted);
 }

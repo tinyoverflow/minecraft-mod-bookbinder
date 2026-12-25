@@ -2,6 +2,7 @@ package me.tinyoverflow.bookbinder.internal;
 
 import static me.tinyoverflow.bookbinder.internal.BookbinderClient.rgb;
 
+import me.tinyoverflow.bookbinder.api.BookColor;
 import me.tinyoverflow.bookbinder.api.BookSkin;
 import me.tinyoverflow.bookbinder.api.ButtonState;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
@@ -18,6 +19,7 @@ public final class PaperSkin implements BookSkin {
     private static final int CRUMPLE_SIZE = 256;
 
     private final String variant;
+    private final boolean dark;
     private final Identifier book;
     private final Identifier tab;
     private final Identifier tabActive;
@@ -54,7 +56,7 @@ public final class PaperSkin implements BookSkin {
         field = BookbinderClient.id(folder + "field");
         scrollTrack = BookbinderClient.id(folder + "scroll_track");
         scrollThumb = BookbinderClient.id(folder + "scroll_thumb");
-        boolean dark = variant.equals("dark");
+        dark = variant.equals("dark");
         page = dark
             ? new SkinColors(rgb(0xe59a68), rgb(0xeadfc9), rgb(0xab9a82), rgb(0xe8b36a), rgb(0x54463b), false)
             : new SkinColors(rgb(0x8c3b20), rgb(0x3b2714), rgb(0x80633d), rgb(0x8c3b20), rgb(0xc4a873), false);
@@ -63,8 +65,8 @@ public final class PaperSkin implements BookSkin {
         noteEdge = rgb(dark ? 0x15110f : 0xb99f6e);
         note = rgb(dark ? 0x382f29 : 0xfbf1d6);
         bar = dark
-            ? new BarColors(rgb(0x0c0806), rgb(0x1d1815), rgb(0xeadfc9), rgb(0xa07a35), rgb(0xa5cf72))
-            : new BarColors(rgb(0x2a160c), rgb(0xd8c294), rgb(0xfffaf0), rgb(0xd9a441), rgb(0x4c7a2a));
+            ? new BarColors(rgb(0x0c0806), rgb(0x1d1815), rgb(0xd8ccb4))
+            : new BarColors(rgb(0x2a160c), rgb(0xd8c294), rgb(0xf4e6cb));
     }
 
     @Override public SkinColors getPage() { return page; }
@@ -107,7 +109,7 @@ public final class PaperSkin implements BookSkin {
 
     @Override
     public Ink label(ButtonStyle style, ButtonState state) {
-        if (state == ButtonState.DISABLED) return new Ink(page.muted(), false);
+        if (state == ButtonState.DISABLED) return new Ink(rgb(dark ? 0xab9a82 : 0x6b5030), false);
         return style == ButtonStyle.PRIMARY ? primaryLabel : new Ink(page.text(), false);
     }
 
@@ -154,8 +156,49 @@ public final class PaperSkin implements BookSkin {
         bar.draw(g, x, y, w, h, share, lost, color);
     }
 
-    @Override public int getProgress() { return bar.progress(); }
-    @Override public int getDone() { return bar.done(); }
+    @Override public int getColor(BookColor color) { return dark ? darkColor(color) : lightColor(color); }
+    @Override public int getOutline() { return bar.frame(); }
+    @Override public int getShadow() { return dark ? 0x80000000 : 0x66502c10; }
+    @Override public int getYes() { return rgb(dark ? 0xa5cf72 : 0x4c7a2a); }
+    @Override public int getNo() { return rgb(dark ? 0xe0805c : 0xa5452a); }
+    @Override public int getHover() { return dark ? 0x29d9a441 : 0x38c49646; }
+    @Override public int getMark() { return dark ? 0x61d9a441 : 0x80f0b83c; }
+
+    static int lightColor(BookColor color) {
+        return rgb(switch (color) {
+            case GOLD -> 0xd9a441;
+            case GREEN -> 0x5f9434;
+            case RED -> 0xc8321e;
+            case BLUE -> 0x4a7fc4;
+            case PURPLE -> 0x8a52b0;
+            case ORANGE -> 0xd9702a;
+            case GRAY -> 0x8c8478;
+        });
+    }
+
+    private static int darkColor(BookColor color) {
+        return rgb(switch (color) {
+            case GOLD -> 0xb58a3c;
+            case GREEN -> 0x7da84e;
+            case RED -> 0xb8402c;
+            case BLUE -> 0x4a78b0;
+            case PURPLE -> 0x8658a8;
+            case ORANGE -> 0xc46a30;
+            case GRAY -> 0x8a8178;
+        });
+    }
+
+    @Override
+    public void slider(GuiGraphicsExtractor g, int x, int y, int w, double share, boolean highlighted) {
+        bar(g, x, y + 3, w, 4, share, 0, getColor(BookColor.GOLD));
+        int brass = getColor(BookColor.GOLD);
+        int left = x + (int) Math.round((w - 7) * Math.clamp(share, 0, 1));
+        g.fill(left, y, left + 7, y + 10, bar.frame());
+        g.fill(left + 1, y + 1, left + 6, y + 9, brass);
+        if (highlighted) g.fill(left + 1, y + 1, left + 6, y + 9, 0x40ffffff);
+        g.fill(left + 1, y + 1, left + 6, y + 2, 0x66ffffff);
+        g.fill(left + 1, y + 8, left + 6, y + 9, 0x59240c04);
+    }
 
     private static void draw(GuiGraphicsExtractor g, Identifier sprite, int x, int y, int w, int h) {
         g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h);

@@ -13,6 +13,11 @@ import net.minecraft.resources.Identifier;
 
 /** Book with its own textures from tools/GenerateTextures.java. The variant is "light" or "dark". */
 public final class PaperSkin implements BookSkin {
+    /** Both also in tools/GenerateTextures.java. */
+    private static final int CRUMPLES = 6;
+    private static final int CRUMPLE_SIZE = 256;
+
+    private final String variant;
     private final Identifier book;
     private final Identifier tab;
     private final Identifier tabActive;
@@ -29,8 +34,12 @@ public final class PaperSkin implements BookSkin {
     private final SkinColors page;
     private final int slotFill;
     private final Ink primaryLabel;
+    private final int noteEdge;
+    private final int note;
+    private final BarColors bar;
 
     public PaperSkin(String variant) {
+        this.variant = variant;
         String folder = "book/" + variant + "/";
         book = BookbinderClient.id("textures/gui/book/" + variant + ".png");
         tab = BookbinderClient.id(folder + "tab");
@@ -51,6 +60,11 @@ public final class PaperSkin implements BookSkin {
             : new SkinColors(rgb(0x8c3b20), rgb(0x3b2714), rgb(0x80633d), rgb(0x8c3b20), rgb(0xc4a873), false);
         slotFill = rgb(dark ? 0x211b18 : 0xdcc798);
         primaryLabel = new Ink(rgb(dark ? 0xfff0dc : 0xfff3d6), false);
+        noteEdge = rgb(dark ? 0x15110f : 0xb99f6e);
+        note = rgb(dark ? 0x382f29 : 0xfbf1d6);
+        bar = dark
+            ? new BarColors(rgb(0x0c0806), rgb(0x1d1815), rgb(0xa07a35), rgb(0xa5cf72))
+            : new BarColors(rgb(0x2a160c), rgb(0xd8c294), rgb(0xd9a441), rgb(0x4c7a2a));
     }
 
     @Override public SkinColors getPage() { return page; }
@@ -106,6 +120,38 @@ public final class PaperSkin implements BookSkin {
     public void scrollbar(GuiGraphicsExtractor g, int x, int y, int h, int thumbY, int thumbH) {
         draw(g, scrollTrack, x, y, 5, h);
         draw(g, scrollThumb, x, thumbY, 5, thumbH);
+    }
+
+    @Override
+    public void note(GuiGraphicsExtractor g, int x, int y, int w, int h, int number) {
+        g.fill(x + 3, y + 4, x + 3 + w, y + 4 + h, 0x1a000000);
+        g.fill(x + 2, y + 3, x + 2 + w, y + 3 + h, 0x1f000000);
+        g.fill(x + 1, y + 2, x + 1 + w, y + 2 + h, 0x29000000);
+        g.fill(x, y, x + w, y + h, noteEdge);
+        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, note);
+        // Different parts of the pattern, so six of them look like more
+        int left = Math.floorMod(number * 13, 40);
+        int top = Math.floorMod(number * 47, 60);
+        for (int row = 1; row < h - 1; ) {
+            int v = (top + row) % CRUMPLE_SIZE;
+            int height = Math.min(CRUMPLE_SIZE - v, h - 1 - row);
+            for (int column = 1; column < w - 1; ) {
+                int u = (left + column) % CRUMPLE_SIZE;
+                int width = Math.min(CRUMPLE_SIZE - u, w - 1 - column);
+                g.blit(RenderPipelines.GUI_TEXTURED, crumple(variant, number), x + column, y + row, u, v, width, height, CRUMPLE_SIZE, CRUMPLE_SIZE);
+                column += width;
+            }
+            row += height;
+        }
+    }
+
+    public static Identifier crumple(String variant, int number) {
+        return BookbinderClient.id("textures/gui/note/" + variant + "_" + Math.floorMod(number, CRUMPLES) + ".png");
+    }
+
+    @Override
+    public void bar(GuiGraphicsExtractor g, int x, int y, int w, double share, boolean done) {
+        bar.draw(g, x, y, w, share, done);
     }
 
     private static void draw(GuiGraphicsExtractor g, Identifier sprite, int x, int y, int w, int h) {

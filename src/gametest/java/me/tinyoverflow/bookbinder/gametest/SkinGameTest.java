@@ -10,10 +10,14 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackLocationInfo;
@@ -33,7 +37,47 @@ public class SkinGameTest implements FabricClientGameTest {
             ignoresServerPacks(client.getResourceManager());
             survivesBrokenPacks(client.getResourceManager());
             Skins.setDesign(Design.LIGHT);
+            hasPaperForEveryNumber(client.getResourceManager());
         });
+        for (Design design : Design.values()) {
+            context.runOnClient(client -> Skins.setDesign(design));
+            context.setScreen(Notes::new);
+            context.waitTick();
+            context.takeScreenshot("note-" + design.name().toLowerCase(Locale.ROOT));
+        }
+        context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
+        context.setScreen(TitleScreen::new);
+    }
+
+    /** Paper and bars in all sizes. */
+    private static final class Notes extends Screen {
+        private Notes() {
+            super(Component.literal("Notes"));
+        }
+
+        @Override
+        public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+            super.extractRenderState(g, mouseX, mouseY, delta);
+            var skin = Skins.active();
+            skin.note(g, 10, 10, 160, 32, 0);
+            skin.bar(g, 18, 22, 144, 0, false);
+            skin.note(g, 10, 50, 160, 32, 1);
+            skin.bar(g, 18, 62, 144, .5, false);
+            skin.note(g, 10, 90, 160, 32, 2);
+            skin.bar(g, 18, 102, 144, 1, true);
+            skin.note(g, 10, 130, 160, 32, -1);
+            // Higher than the pattern
+            skin.note(g, 180, 10, 160, 300, 3);
+        }
+    }
+
+    private static void hasPaperForEveryNumber(ResourceManager manager) {
+        for (String variant : new String[] {"light", "dark"}) {
+            for (int number : new int[] {0, 1, 2, 3, 4, 5, 6, -1}) {
+                var texture = PaperSkin.crumple(variant, number);
+                check(manager.getResource(texture).isPresent(), "Missing: " + texture);
+            }
+        }
     }
 
     private static void adoptsOnlyOnce() {

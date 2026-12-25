@@ -2,7 +2,10 @@ package me.tinyoverflow.bookbinder.api;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
-/** Look of the book. Layout and behavior are the same in every design. */
+/**
+ * Look of the book. Layout and behavior are the same in every design.
+ * Only Bookbinder implements this, new versions add methods.
+ */
 public interface BookSkin {
     /** Colors directly on the page. */
     SkinColors getPage();
@@ -37,4 +40,10 @@ public interface BookSkin {
     void searchField(GuiGraphicsExtractor g, int x, int y, int w, int h);
 
     void scrollbar(GuiGraphicsExtractor g, int x, int y, int h, int thumbY, int thumbH);
+
+    /** Loose sheet of paper with {@link #getPage} colors. The number selects how it is crumpled. */
+    void note(GuiGraphicsExtractor g, int x, int y, int w, int h, int number);
+
+    /** Progress bar, 6 high. {@code share} goes from 0 to 1. */
+    void bar(GuiGraphicsExtractor g, int x, int y, int w, double share, boolean done);
 }

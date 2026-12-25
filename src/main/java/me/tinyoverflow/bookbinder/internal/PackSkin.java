@@ -41,6 +41,8 @@ public final class PackSkin implements BookSkin {
     static final List<Identifier> TEXTURES = Stream.of(PANEL, LIST, SLOT, BUTTON, BUTTON_HOVERED, BUTTON_DISABLED, FIELD, SCROLL_THUMB, SCROLL_TRACK)
         .map(PackSkin::texture).toList();
 
+    private static final BarColors BAR = new BarColors(rgb(0x202020), rgb(0x8b8b8b), rgb(0xd9a441), rgb(0x4c7a2a));
+
     private final SkinColors page;
     private final SkinColors list;
     private final int slotFill;
@@ -114,6 +116,16 @@ public final class PackSkin implements BookSkin {
     public void scrollbar(GuiGraphicsExtractor g, int x, int y, int h, int thumbY, int thumbH) {
         draw(g, SCROLL_TRACK, x, y, 6, h);
         draw(g, SCROLL_THUMB, x, thumbY, 6, thumbH);
+    }
+
+    @Override
+    public void note(GuiGraphicsExtractor g, int x, int y, int w, int h, int number) {
+        draw(g, PANEL, x, y, w, h);
+    }
+
+    @Override
+    public void bar(GuiGraphicsExtractor g, int x, int y, int w, double share, boolean done) {
+        BAR.draw(g, x, y, w, share, done);
     }
 
     private static void draw(GuiGraphicsExtractor g, Identifier sprite, int x, int y, int w, int h) {

@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.function.DoubleSupplier;
 import javax.imageio.ImageIO;
 
 /**
@@ -16,6 +17,8 @@ public class GenerateTextures {
     static final Path GUI = Path.of("src/main/resources/assets/bookbinder/textures/gui");
     static final int W = 396, H = 220;
     static final int SHINE = 0x30FFFFFF;
+    /** The number of patterns is also in PaperSkin. */
+    static final int CRUMPLES = 6, CRUMPLE_SIZE = 256;
 
     record Theme(int outline, int leather, int leatherLight, int leatherDark, int brass, int brassLight, int brassDark,
                  int pageEdge, int pageMiddle, int page, int shade, int grain, double grainAlpha,
@@ -51,6 +54,7 @@ public class GenerateTextures {
             stretch(dir, "field", field(t), 1);
             stretch(dir, "scroll_track", track(t), 1);
             stretch(dir, "scroll_thumb", thumb(t), 1);
+            for (int i = 0; i < CRUMPLES; i++) save(GUI.resolve("note/" + name + "_" + i + ".png"), crumple(name.equals("dark"), i));
         }
     }
 
@@ -133,6 +137,45 @@ public class GenerateTextures {
             rect(g, t.buttonBorder, 0, 0, 5, 8);
             rect(g, t.brass, 1, 0, 3, 7);
             rect(g, t.brassLight, 1, 0, 3, 1);
+        });
+    }
+
+    /** Subtle facets and creases, transparent, to be laid over plain paper. Every facet belongs to its nearest point. */
+    static BufferedImage crumple(boolean dark, int number) {
+        long[] seed = {7331 + number * 90001L};
+        DoubleSupplier random = () -> (seed[0] = seed[0] * 16807 % 2147483647) / 2147483647.0;
+        // x, y, brightness, slope in x and y
+        double[][] points = new double[56][];
+        for (int i = 0; i < points.length; i++) {
+            points[i] = new double[] {random.getAsDouble() * CRUMPLE_SIZE, random.getAsDouble() * CRUMPLE_SIZE,
+                random.getAsDouble() * 2 - 1, random.getAsDouble() * 2 - 1, random.getAsDouble() * 2 - 1};
+        }
+        double strength = dark ? .5 : .45;
+        return draw(CRUMPLE_SIZE, CRUMPLE_SIZE, g -> {
+            for (int y = 0; y < CRUMPLE_SIZE; y++) for (int x = 0; x < CRUMPLE_SIZE; x++) {
+                double[] nearest = null, second = null;
+                double d1 = 1e9, d2 = 1e9;
+                for (double[] point : points) {
+                    double d = Math.hypot(x - point[0], (y - point[1]) * 1.15);
+                    if (d < d1) {
+                        d2 = d1;
+                        second = nearest;
+                        d1 = d;
+                        nearest = point;
+                    } else if (d < d2) {
+                        d2 = d;
+                        second = point;
+                    }
+                }
+                double light = nearest[2] * .55 + (nearest[3] * (x - nearest[0]) + nearest[4] * (y - nearest[1])) / 26;
+                light = Math.clamp(Math.round(light * 4) / 4.0, -1, 1) * .045;
+                boolean crease = d2 - d1 < 1.1 && Math.abs(nearest[2] - second[2]) > .45;
+                if (crease) light = nearest[2] > second[2] ? dark ? .045 : .3 : -.07;
+                else if (dark && light > 0) light *= .7;
+                light *= strength;
+                if (light > 0) blend(g, 0xffffff, light, x, y, 1, 1);
+                else if (light < 0) blend(g, dark ? 0x000000 : 0x603e14, -light * (dark ? 2.4 : 1.5), x, y, 1, 1);
+            }
         });
     }
 

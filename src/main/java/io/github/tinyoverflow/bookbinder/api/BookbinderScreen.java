@@ -27,6 +27,7 @@ public abstract class BookbinderScreen extends Screen {
     private List<BookTab> tabs = List.of();
     private List<ItemStack> icons = List.of();
     private BookTab tab;
+    private boolean shown;
     private float scale = 1;
     private float originX;
     private float originY;
@@ -41,7 +42,7 @@ public abstract class BookbinderScreen extends Screen {
         super(title);
     }
 
-    /** One to six tabs. Called once, the first one is open at the beginning. */
+    /** One to six tabs with different ids. Called once, when the book needs them for the first time. The first one is open at the beginning. */
     protected abstract List<BookTab> tabs();
 
     /** Creates the text fields. Called again when the window is resized, so keep their texts yourself. */
@@ -53,17 +54,37 @@ public abstract class BookbinderScreen extends Screen {
     }
 
     public final BookTab getTab() {
+        loadTabs();
         return tab;
     }
 
+    /**
+     * Opens the tab of this book that has the same id. Can be called before the book is on the screen.
+     *
+     * @throws IllegalArgumentException if the book has no such tab
+     */
     public final void openTab(BookTab tab) {
-        this.tab = tab;
-        tabOpened(tab);
+        loadTabs();
+        this.tab = tabs.stream().filter(it -> it.id().equals(tab.id())).findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("The book has no tab " + tab.id()));
+        if (!shown) return;
+        tabOpened(this.tab);
         updateFields();
         focusHome();
     }
 
-    /** Called before the fields of the tab appear. */
+    private void loadTabs() {
+        if (tab != null) return;
+        List<BookTab> all = List.copyOf(tabs());
+        if (all.isEmpty() || all.size() > BookLayout.MAX_TABS) {
+            throw new IllegalArgumentException("A book needs 1 to " + BookLayout.MAX_TABS + " tabs, not " + all.size());
+        }
+        tabs = all;
+        icons = all.stream().map(it -> it.icon().get()).toList();
+        tab = all.getFirst();
+    }
+
+    /** Called for every tab that opens, including the first one. The fields exist, but are not visible yet. */
     protected void tabOpened(BookTab tab) {}
 
     /** Handles a click on the pages. Override it to react to clicks on both of them. */
@@ -103,14 +124,7 @@ public abstract class BookbinderScreen extends Screen {
 
     @Override
     protected final void init() {
-        if (tab == null) {
-            tabs = List.copyOf(tabs());
-            if (tabs.isEmpty() || tabs.size() > BookLayout.MAX_TABS) {
-                throw new IllegalArgumentException("A book needs 1 to " + BookLayout.MAX_TABS + " tabs, not " + tabs.size());
-            }
-            icons = tabs.stream().map(it -> it.icon().get()).toList();
-            tab = tabs.getFirst();
-        }
+        loadTabs();
         int guiScale = minecraft.getWindow().getGuiScale();
         scale = BookLayout.scale(width, height);
         originX = BookLayout.wholePixel((width - (BookLayout.WIDTH + BookLayout.TABS_WIDTH) * scale) / 2 + BookLayout.TABS_WIDTH * scale, guiScale);
@@ -118,6 +132,10 @@ public abstract class BookbinderScreen extends Screen {
         fields.clear();
         marking = null;
         initBook();
+        if (!shown) {
+            shown = true;
+            tabOpened(tab);
+        }
         updateFields();
     }
 

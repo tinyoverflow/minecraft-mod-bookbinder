@@ -10,6 +10,7 @@ import io.github.tinyoverflow.bookbinder.api.BookbinderScreen;
 import io.github.tinyoverflow.bookbinder.api.Design;
 import io.github.tinyoverflow.bookbinder.api.Skins;
 import io.github.tinyoverflow.bookbinder.example.ExampleBook;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -39,6 +40,7 @@ public class BookGameTest implements FabricClientGameTest {
             buttonsAndClosing();
             survivesResizing();
             limitsTheTabs();
+            opensOnAnyTab();
             screenshots();
         }
     }
@@ -173,6 +175,62 @@ public class BookGameTest implements FabricClientGameTest {
             }
             throw new AssertionError(count + " tabs are allowed");
         });
+    }
+
+    private void opensOnAnyTab() {
+        var opened = new ArrayList<String>();
+        class Book extends BookbinderScreen {
+            Book() {
+                super(Component.empty());
+            }
+
+            @Override
+            protected List<BookTab> tabs() {
+                return List.of(tab("first"), tab("second"));
+            }
+
+            @Override
+            protected void tabOpened(BookTab tab) {
+                opened.add(tab.id().getPath());
+            }
+        }
+        context.setScreen(Book::new);
+        context.waitTick();
+        check(opened.equals(List.of("first")), "Opened: " + opened);
+
+        opened.clear();
+        context.setScreen(() -> {
+            var book = new Book();
+            // Not the same object as in the book, the id counts.
+            book.openTab(tab("second"));
+            return book;
+        });
+        context.waitTick();
+        check(opened.equals(List.of("second")), "Opened: " + opened);
+        Area first = BookbinderScreen.tabArea(0);
+        double[] position = context.computeOnClient(client -> {
+            var book = (Book) client.gui.screen();
+            int scale = client.getWindow().getGuiScale();
+            check(book.getTab().id().getPath().equals("second"), "Tab: " + book.getTab());
+            return new double[] {book.screenX(first.getCenterX()) * scale, book.screenY(first.getCenterY()) * scale};
+        });
+        context.getInput().setCursorPos(position[0], position[1]);
+        context.getInput().pressMouse(LEFT);
+        context.waitTick();
+        check(opened.equals(List.of("second", "first")), "The other tab is missing: " + opened);
+
+        context.runOnClient(client -> {
+            try {
+                new Book().openTab(tab("unknown"));
+            } catch (IllegalArgumentException e) {
+                return;
+            }
+            throw new AssertionError("Opened an unknown tab");
+        });
+    }
+
+    private static BookTab tab(String id) {
+        return new BookTab(Identifier.fromNamespaceAndPath("bookbinder-example", id), Component.literal(id), () -> new ItemStack(Items.BOOK), BookPage.EMPTY, BookPage.EMPTY);
     }
 
     private void screenshots() {

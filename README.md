@@ -61,7 +61,7 @@ Pages use book coordinates: the book is 396 wide and 220 high, the fold is at 19
 A page can consist of ready-made widgets. The book draws them and passes mouse and keyboard on to them:
 
 ```java
-var rows = new WidgetColumn(new Area(14, 32, 176, 172), 4)
+var rows = new Column(new Area(14, 32, 176, 172), 4).setScrolling()
     .add(new SwitchRow(0, 0, Component.literal("Through walls"), () -> config.throughWalls, value -> config.throughWalls = value))
     .add(new SliderRow(0, 0, Component.literal("Distance"), new NumberRange(16, 128, 8),
         value -> Component.literal(value + " blocks"), () -> config.distance, value -> config.distance = value));
@@ -75,7 +75,7 @@ BookPage left = new BookPage() {
 | Widget | For |
 |---|---|
 | `SwitchRow`, `ChoiceRow`, `SliderRow`, `NumberRow`, `ColorRow`, `ItemRow` | one value each, with a title |
-| `WidgetColumn` | arranges widgets below each other and scrolls if there are too many |
+| `Row`, `Column` | arrange widgets next to and below each other, a column can scroll |
 | `SearchField` | typing right away, a cross to clear it, and an optional symbol for sorting |
 | `EntryList` | entries with icon, second line and number, highlights what was searched for |
 | `ItemGrid` | items in slots, nine in a row even next to a scroll bar |

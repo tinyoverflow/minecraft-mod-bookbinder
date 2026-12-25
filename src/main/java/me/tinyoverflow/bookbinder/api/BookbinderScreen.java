@@ -233,6 +233,7 @@ public abstract class BookbinderScreen extends Screen {
     }
 
     private static void collect(BookWidget widget, Area clip, List<Part> all) {
+        if (!widget.isVisible()) return;
         all.add(new Part(widget, clip));
         for (BookWidget child : widget.getChildren()) collect(child, clip.intersect(widget.getArea()), all);
     }
@@ -293,7 +294,7 @@ public abstract class BookbinderScreen extends Screen {
         skin.background(g, 0, 0);
         for (BookPage page : List.of(tab.left(), tab.right())) {
             page.draw(pen, delta);
-            for (BookWidget widget : page.widgets()) widget.draw(pen, delta);
+            for (BookWidget widget : page.widgets()) if (widget.isVisible()) widget.draw(pen, delta);
         }
         pose.popMatrix();
         if (open != null) {
@@ -371,7 +372,7 @@ public abstract class BookbinderScreen extends Screen {
     /** The one drawn last is on top. */
     private boolean clickWidgets(BookPage page, double x, double y, boolean doubleClick) {
         for (BookWidget widget : List.copyOf(page.widgets()).reversed()) {
-            if (!widget.getArea().contains(x, y) || !widget.click(x, y, doubleClick)) continue;
+            if (!widget.isVisible() || !widget.getArea().contains(x, y) || !widget.click(x, y, doubleClick)) continue;
             held = widget;
             return true;
         }
@@ -444,7 +445,7 @@ public abstract class BookbinderScreen extends Screen {
         ScrollArea below = null;
         for (ScrollArea scroll : scrolls()) {
             // The last one is the innermost.
-            if (scroll.getView().contains(x, y)) below = scroll;
+            if (scroll.canScroll() && scroll.getView().contains(x, y)) below = scroll;
             if (found == null && (overlay != null || scroll.getView().x() < FOLD == x < FOLD)) found = scroll;
         }
         if (below != null) found = below;

@@ -8,9 +8,13 @@ import me.tinyoverflow.bookbinder.api.Pen;
 import net.minecraft.network.chat.Component;
 
 /** On or off. */
-public final class SwitchRow extends Row {
+public final class SwitchRow extends SettingRow {
     private final BooleanSupplier value;
     private final Consumer<Boolean> change;
+
+    public SwitchRow(Component title, BooleanSupplier value, Consumer<Boolean> change) {
+        this(0, 0, title, value, change);
+    }
 
     public SwitchRow(int x, int y, Component title, BooleanSupplier value, Consumer<Boolean> change) {
         super(x, y, HEIGHT, title);

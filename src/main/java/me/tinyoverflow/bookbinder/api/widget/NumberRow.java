@@ -14,13 +14,17 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 /** A number to type, with buttons for one step less or more. It counts when the player leaves the field or presses Enter. */
-public final class NumberRow extends Row {
+public final class NumberRow extends SettingRow {
     private final NumberRange range;
     private final IntFunction<Component> format;
     private final IntSupplier value;
     private final IntConsumer change;
     private final FieldBox box;
     private String loaded = "";
+
+    public NumberRow(Component title, NumberRange range, IntFunction<Component> format, IntSupplier value, IntConsumer change) {
+        this(0, 0, title, range, format, value, change);
+    }
 
     public NumberRow(int x, int y, Component title, NumberRange range, IntFunction<Component> format, IntSupplier value, IntConsumer change) {
         super(x, y, HEIGHT, title);

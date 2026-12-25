@@ -11,6 +11,12 @@ public final class Picture extends BookWidget {
     private final int textureWidth;
     private final int textureHeight;
 
+    public Picture(Identifier texture, int textureWidth, int textureHeight) {
+        this(new Area(0, 0, 0, 40), texture, textureWidth, textureHeight);
+        setWidth(Length.FILL);
+        setHeight(Length.FILL);
+    }
+
     /** @param texture the file, for example {@code my-mod:textures/gui/picture.png} */
     public Picture(Area area, Identifier texture, int textureWidth, int textureHeight) {
         super(area);
@@ -18,6 +24,9 @@ public final class Picture extends BookWidget {
         this.textureWidth = textureWidth;
         this.textureHeight = textureHeight;
     }
+
+    @Override
+    public int getMinWidth() { return 20; }
 
     @Override
     public void draw(Pen pen, float delta) {

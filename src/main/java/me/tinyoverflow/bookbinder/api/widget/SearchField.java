@@ -23,6 +23,11 @@ public final class SearchField extends BookWidget {
     private Supplier<SortOrder> order;
     private FoldSheet sheet;
 
+    public SearchField(Component hint, Consumer<SearchQuery> change) {
+        this(new Area(0, 0, 176, 16), hint, change);
+        setWidth(Length.FILL);
+    }
+
     /** @param change called with every letter */
     public SearchField(Area area, Component hint, Consumer<SearchQuery> change) {
         super(area);
@@ -66,6 +71,9 @@ public final class SearchField extends BookWidget {
         Area area = getArea();
         return new Area(area.x() + area.w() - SYMBOL - sort().w(), area.y(), getText().isEmpty() ? 0 : SYMBOL, area.h());
     }
+
+    @Override
+    public int getMinWidth() { return 60; }
 
     @Override
     public void draw(Pen pen, float delta) {

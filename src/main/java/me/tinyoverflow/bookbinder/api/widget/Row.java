@@ -1,68 +1,87 @@
 package me.tinyoverflow.bookbinder.api.widget;
 
+import java.util.ArrayList;
 import java.util.List;
 import me.tinyoverflow.bookbinder.api.Area;
-import me.tinyoverflow.bookbinder.api.Pen;
-import me.tinyoverflow.bookbinder.api.SearchQuery;
-import me.tinyoverflow.bookbinder.api.SkinColors;
-import me.tinyoverflow.bookbinder.api.TextLayout;
-import net.minecraft.network.chat.Component;
 
-/** A setting: the title on the left, the value on the right, quiet until the mouse is above it. */
-public abstract class Row extends BookWidget {
-    public static final int WIDTH = 176;
-    public static final int HEIGHT = 20;
+/** Widgets next to each other. If there is too little space, texts and other flexible widgets become narrower. */
+public final class Row extends Container {
+    private final int gap;
+    private final List<BookWidget> widgets = new ArrayList<>();
+    private Align align = Align.CENTER;
 
-    private final Component title;
-    private SearchQuery query = SearchQuery.EMPTY;
-
-    protected Row(int x, int y, int height, Component title) {
-        super(new Area(x, y, WIDTH, height));
-        this.title = title;
+    /** @param gap distance between two widgets */
+    public Row(int gap) {
+        this(new Area(0, 0, 0, 0), gap);
+        setWidth(Length.FILL);
     }
 
-    public final Component getTitle() {
-        return title;
+    public Row(Area area, int gap) {
+        super(area);
+        this.gap = gap;
     }
 
-    /** Highlights in the title what was searched for. */
-    public final void setQuery(SearchQuery query) {
-        this.query = query;
+    public Row add(BookWidget widget) {
+        widgets.add(widget);
+        return this;
     }
 
-    /** Whether the player is using it at the moment. */
-    protected boolean isActive(Pen pen) {
-        return pen.hovers(getArea()) || getOverlay() != null && getOverlay().isOpen();
+    /** For widgets that are lower than the row, in the middle if you do not change it. */
+    public Row setAlign(Align align) {
+        this.align = align;
+        return this;
     }
 
-    /** Draws the frame and the title. {@code valueWidth} is the space at the right that is needed for the value. */
-    protected final void drawTitle(Pen pen, int y, int valueWidth) {
+    private List<BookWidget> visible() {
+        return widgets.stream().filter(BookWidget::isVisible).toList();
+    }
+
+    private int[] widths(List<BookWidget> visible, int room) {
+        return LinearLayout.distribute(visible.stream().map(it -> new LinearLayout.Part(it.getWidth(), it.getContentWidth(), it.getMinWidth())).toList(), room, gap, true);
+    }
+
+    @Override
+    public int getContentWidth() {
+        var visible = visible();
+        return visible.stream().mapToInt(BookWidget::wantedWidth).sum() + gap * Math.max(0, visible.size() - 1);
+    }
+
+    @Override
+    public int getMinWidth() {
+        var visible = visible();
+        return visible.stream().mapToInt(it -> it.getWidth().wanted(it.getMinWidth())).sum() + gap * Math.max(0, visible.size() - 1);
+    }
+
+    @Override
+    public int getContentHeight(int width) {
+        var visible = visible();
+        int[] widths = widths(visible, width);
+        int height = super.getContentHeight(width);
+        for (int i = 0; i < widths.length; i++) height = Math.max(height, visible.get(i).wantedHeight(widths[i]));
+        return height;
+    }
+
+    @Override
+    public int getMinHeight(int width) {
+        var visible = visible();
+        int[] widths = widths(visible, width);
+        int height = 0;
+        for (int i = 0; i < widths.length; i++) height = Math.max(height, visible.get(i).getHeight().wanted(visible.get(i).getMinHeight(widths[i])));
+        return height;
+    }
+
+    @Override
+    public List<BookWidget> getChildren() {
         Area area = getArea();
-        if (isActive(pen)) pen.getSkin().selection(pen.getGraphics(), area.x(), area.y(), area.w(), area.h(), false);
-        SkinColors colors = pen.getSkin().getPage();
-        String full = title.getString();
-        String fitted = TextLayout.fit(full, area.w() - valueWidth - 12, pen::measure);
-        pen.marked(fitted, area.x() + 6, area.y() + y, colors.text(), colors.shadow(), query);
-        if (!fitted.equals(full) && pen.hovers(area)) pen.setTooltip(List.of(title));
-    }
-
-    protected final int valueColor(Pen pen) {
-        SkinColors colors = pen.getSkin().getPage();
-        return isActive(pen) ? colors.text() : colors.muted();
-    }
-
-    private String fitValue(Pen pen, String value) {
-        return TextLayout.fit(value, getArea().w() / 2, pen::measure);
-    }
-
-    /** Space for {@link #drawTitle} that {@link #drawValue} will need. */
-    protected final int valueWidth(Pen pen, String value, int right) {
-        return pen.measure(fitValue(pen, value)) + right;
-    }
-
-    /** Draws a value that ends {@code right} before the right edge. */
-    protected final void drawValue(Pen pen, String value, int right, int y) {
-        String fitted = fitValue(pen, value);
-        pen.textRight(fitted, getArea().x() + getArea().w() - right, getArea().y() + y, valueColor(pen), pen.getSkin().getPage().shadow());
+        var visible = visible();
+        int[] widths = widths(visible, area.w());
+        int x = area.x();
+        for (int i = 0; i < widths.length; i++) {
+            BookWidget widget = visible.get(i);
+            int height = widget.getHeight().across(widget.getContentHeight(widths[i]), area.h());
+            widget.setArea(new Area(x, area.y() + align.offset(area.h(), height), widths[i], height));
+            x += widths[i] + gap;
+        }
+        return visible;
     }
 }

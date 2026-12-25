@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
 import me.tinyoverflow.bookbinder.api.Pen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 /** A button with a text, best 17 high. */
@@ -13,6 +14,10 @@ public final class TextButton extends BookWidget {
     private final ButtonStyle style;
     private final Runnable click;
     private BooleanSupplier enabled = () -> true;
+
+    public TextButton(Component label, ButtonStyle style, Runnable click) {
+        this(new Area(0, 0, 0, 17), label, style, click);
+    }
 
     public TextButton(Area area, Component label, ButtonStyle style, Runnable click) {
         this(area, () -> label, style, click);
@@ -29,6 +34,12 @@ public final class TextButton extends BookWidget {
     public TextButton setEnabled(BooleanSupplier enabled) {
         this.enabled = enabled;
         return this;
+    }
+
+    @Override
+    public int getContentWidth() {
+        int own = super.getContentWidth();
+        return own > 0 ? own : Minecraft.getInstance().font.width(label.get().getString()) + 20;
     }
 
     @Override

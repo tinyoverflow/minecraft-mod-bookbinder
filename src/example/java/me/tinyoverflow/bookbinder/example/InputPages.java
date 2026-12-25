@@ -14,7 +14,7 @@ import me.tinyoverflow.bookbinder.api.widget.NumberRow;
 import me.tinyoverflow.bookbinder.api.widget.PageTurner;
 import me.tinyoverflow.bookbinder.api.widget.SliderRow;
 import me.tinyoverflow.bookbinder.api.widget.SwitchRow;
-import me.tinyoverflow.bookbinder.api.widget.WidgetColumn;
+import me.tinyoverflow.bookbinder.api.widget.Column;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -37,7 +37,7 @@ final class InputPages {
 
     InputPages() {
         // A column arranges its widgets itself and scrolls if there are too many. Their own positions do not matter.
-        var rows = new WidgetColumn(new Area(14, 32, 176, 172), 4)
+        var rows = new Column(new Area(14, 32, 176, 172), 4).setScrolling()
             .add(new SwitchRow(0, 0, Component.literal("Through walls"), () -> throughWalls, value -> throughWalls = value))
             .add(new SwitchRow(0, 0, Component.literal("Bookmarks"), () -> bookmarks, value -> bookmarks = value))
             .add(new ChoiceRow<>(0, 0, Component.literal("Sort in"), List.of(Mode.values()), InputPages::name, () -> mode, value -> mode = value))

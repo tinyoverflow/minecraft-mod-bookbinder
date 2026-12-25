@@ -9,9 +9,13 @@ import me.tinyoverflow.bookbinder.internal.Hsv;
 import net.minecraft.network.chat.Component;
 
 /** A color as {@code 0xRRGGBB}. */
-public final class ColorRow extends Row {
+public final class ColorRow extends SettingRow {
     private final IntSupplier value;
     private final ColorSheet sheet;
+
+    public ColorRow(Component title, IntSupplier value, IntConsumer change) {
+        this(0, 0, title, value, change);
+    }
 
     public ColorRow(int x, int y, Component title, IntSupplier value, IntConsumer change) {
         super(x, y, HEIGHT, title);

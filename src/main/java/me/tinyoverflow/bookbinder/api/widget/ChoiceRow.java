@@ -11,11 +11,15 @@ import me.tinyoverflow.bookbinder.internal.FoldSheet;
 import net.minecraft.network.chat.Component;
 
 /** One of several values, chosen on a note that unfolds. */
-public final class ChoiceRow<T> extends Row {
+public final class ChoiceRow<T> extends SettingRow {
     private final List<T> values;
     private final Function<T, Component> name;
     private final Supplier<T> value;
     private final FoldSheet sheet;
+
+    public ChoiceRow(Component title, List<T> values, Function<T, Component> name, Supplier<T> value, Consumer<T> change) {
+        this(0, 0, title, values, name, value, change);
+    }
 
     public ChoiceRow(int x, int y, Component title, List<T> values, Function<T, Component> name, Supplier<T> value, Consumer<T> change) {
         super(x, y, HEIGHT, title);

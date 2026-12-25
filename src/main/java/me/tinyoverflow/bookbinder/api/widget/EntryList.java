@@ -42,6 +42,12 @@ public final class EntryList<T> extends BookWidget {
     private SearchQuery query = SearchQuery.EMPTY;
     private BookWidget hint;
 
+    public EntryList(Function<T, Entry> look, Consumer<T> select) {
+        this(new Area(0, 0, 0, 0), look, select);
+        setWidth(Length.FILL);
+        setHeight(Length.FILL);
+    }
+
     /** @param view the visible part, the scroll bar is at its right edge
      *  @param look how a value is shown, called by {@link #setEntries}
      *  @param select called when the player clicks an entry */
@@ -81,6 +87,19 @@ public final class EntryList<T> extends BookWidget {
     public void setHint(Component title, Component text) {
         hint = new EmptyHint(getArea(), title, text);
     }
+
+    @Override
+    public int getMinWidth() { return 60; }
+
+    /** All entries, unless it was created with a height. */
+    @Override
+    public int getContentHeight(int width) {
+        int own = super.getContentHeight(width);
+        return own > 0 ? own : Math.max(1, entries.size()) * rowHeight;
+    }
+
+    @Override
+    public int getMinHeight(int width) { return 2 * rowHeight; }
 
     @Override
     public void draw(Pen pen, float delta) {

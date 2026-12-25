@@ -13,6 +13,11 @@ public final class PageTurner extends BookWidget {
     private final IntConsumer change;
     private int page;
 
+    public PageTurner(IntSupplier pages, IntConsumer change) {
+        this(0, 0, 176, pages, change);
+        setWidth(Length.FILL);
+    }
+
     /** @param change called with the new page, the first one is 0 */
     public PageTurner(int x, int y, int width, IntSupplier pages, IntConsumer change) {
         super(new Area(x, y, width, IconButton.SIZE));
@@ -35,6 +40,9 @@ public final class PageTurner extends BookWidget {
 
     private Area previous() { return new Area(getArea().x(), getArea().y(), IconButton.SIZE, IconButton.SIZE); }
     private Area next() { return new Area(getArea().x() + getArea().w() - IconButton.SIZE, getArea().y(), IconButton.SIZE, IconButton.SIZE); }
+
+    @Override
+    public int getMinWidth() { return 80; }
 
     @Override
     public void draw(Pen pen, float delta) {

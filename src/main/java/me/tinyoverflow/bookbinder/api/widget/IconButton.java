@@ -16,6 +16,10 @@ public final class IconButton extends BookWidget {
     private final Runnable click;
     private BooleanSupplier enabled = () -> true;
 
+    public IconButton(BookIcon icon, Component tooltip, Runnable click) {
+        this(0, 0, icon, tooltip, click);
+    }
+
     public IconButton(int x, int y, BookIcon icon, Component tooltip, Runnable click) {
         super(new Area(x, y, SIZE, SIZE));
         this.icon = icon;

@@ -9,9 +9,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 
 /** An item, chosen from all of them. The search finds names and ids and forgives typos. */
-public final class ItemRow extends Row {
+public final class ItemRow extends SettingRow {
     private final Supplier<Item> value;
     private final ItemSheet sheet;
+
+    public ItemRow(Component title, Supplier<Item> value, Consumer<Item> change) {
+        this(0, 0, title, value, change);
+    }
 
     public ItemRow(int x, int y, Component title, Supplier<Item> value, Consumer<Item> change) {
         super(x, y, HEIGHT, title);

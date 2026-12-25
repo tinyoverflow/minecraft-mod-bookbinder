@@ -11,6 +11,12 @@ public final class EmptyHint extends BookWidget {
     private final Component title;
     private final Component text;
 
+    public EmptyHint(Component title, Component text) {
+        this(new Area(0, 0, 0, 50), title, text);
+        setWidth(Length.FILL);
+        setHeight(Length.FILL);
+    }
+
     /** Centered in the area. */
     public EmptyHint(Area area, Component title, Component text) {
         super(area);
@@ -21,6 +27,9 @@ public final class EmptyHint extends BookWidget {
     static EmptyHint nothingFound(Area area) {
         return new EmptyHint(area, Component.translatable("bookbinder.search.none"), Component.translatable("bookbinder.search.other"));
     }
+
+    @Override
+    public int getMinWidth() { return 40; }
 
     @Override
     public void draw(Pen pen, float delta) {

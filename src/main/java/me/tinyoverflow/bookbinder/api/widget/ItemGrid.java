@@ -32,6 +32,12 @@ public final class ItemGrid extends BookWidget {
     private int columns = 9;
     private GridLayout layout;
 
+    public ItemGrid(IntConsumer click) {
+        this(new Area(0, 0, 0, 0), click);
+        setWidth(Length.FILL);
+        setHeight(Length.FILL);
+    }
+
     /** @param view the visible part, the scroll bar is at its right edge
      *  @param click called with the index of the slot */
     public ItemGrid(Area view, IntConsumer click) {
@@ -61,6 +67,19 @@ public final class ItemGrid extends BookWidget {
         layout = GridLayout.of(slots.size(), view.w(), view.h(), columns);
         scroll.setContent(layout.height());
     }
+
+    @Override
+    public int getMinWidth() { return 40; }
+
+    /** All slots, unless it was created with a height. */
+    @Override
+    public int getContentHeight(int width) {
+        int own = super.getContentHeight(width);
+        return own > 0 ? own : Math.max(GridLayout.SLOT, GridLayout.of(slots.size(), width, Integer.MAX_VALUE, columns).height());
+    }
+
+    @Override
+    public int getMinHeight(int width) { return 2 * GridLayout.SLOT; }
 
     @Override
     public void draw(Pen pen, float delta) {

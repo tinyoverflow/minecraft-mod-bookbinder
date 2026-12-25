@@ -8,7 +8,7 @@ import me.tinyoverflow.bookbinder.api.Pen;
 import net.minecraft.network.chat.Component;
 
 /** A number that is dragged. Higher than other rows, so the slider is as wide as the page. */
-public final class SliderRow extends Row {
+public final class SliderRow extends SettingRow {
     public static final int HEIGHT = 28;
 
     private final NumberRange range;
@@ -16,6 +16,10 @@ public final class SliderRow extends Row {
     private final IntSupplier value;
     private final IntConsumer change;
     private boolean held;
+
+    public SliderRow(Component title, NumberRange range, IntFunction<Component> format, IntSupplier value, IntConsumer change) {
+        this(0, 0, title, range, format, value, change);
+    }
 
     public SliderRow(int x, int y, Component title, NumberRange range, IntFunction<Component> format, IntSupplier value, IntConsumer change) {
         super(x, y, HEIGHT, title);

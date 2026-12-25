@@ -24,7 +24,7 @@ import me.tinyoverflow.bookbinder.api.widget.SortField;
 import me.tinyoverflow.bookbinder.api.widget.SortOrder;
 import me.tinyoverflow.bookbinder.api.widget.SwitchRow;
 import me.tinyoverflow.bookbinder.api.widget.TextButton;
-import me.tinyoverflow.bookbinder.api.widget.WidgetColumn;
+import me.tinyoverflow.bookbinder.api.widget.Column;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
@@ -60,7 +60,7 @@ class WidgetBook extends BookbinderScreen {
     final ConfirmButton confirm = new ConfirmButton(new Area(206, 30, 176, 17), text("Delete"), text("Delete?"), text("This text is long enough to need more than one line on the note."), text("Yes"), () -> confirmed++);
     final TextButton disabled = new TextButton(new Area(206, 54, 176, 17), text("Disabled"), ButtonStyle.PRIMARY, () -> disabledClicks++).setEnabled(() -> false);
     final PageTurner turner = new PageTurner(206, 78, 176, () -> pages, page -> {});
-    final WidgetColumn column = new WidgetColumn(new Area(206, 104, 176, 100), 4);
+    final Column column = new Column(new Area(206, 104, 176, 100), 4).setScrolling();
     final List<String> columnChoices = new ArrayList<>(List.of("x", "x", "x", "x", "x", "x", "x", "x"));
 
     final SearchField search = new SearchField(new Area(14, 29, 176, 16), text("Search"), query -> {})

@@ -4,12 +4,13 @@
       xsi:schemaLocation="bookbinder ../../../../../main/resources/assets/bookbinder/schema/bookbinder.xsd"
       Title="{Binding selected.name}">
     <Column Gap="4">
-        <EntityView Name="large" Entity="{Binding selected.entity}" Motion="Drag" Width="*" Height="*"/>
+        <EntityView Name="large" Entity="{Binding selected.entity}" Motion="Drag" OuterLayer="{Binding outerLayer}" Width="*" Height="*"/>
+        <SwitchRow Title="Second layer" Value="{Binding outerLayer}" Visible="{Binding selected.player}"/>
         <Line/>
         <Row Gap="6">
-            <EntityView Entity="{Binding selected.entity}" Crop="Head" Motion="Follow" Width="*" Height="44"/>
-            <EntityView Entity="{Binding selected.entity}" Motion="Spin" Width="*" Height="44"/>
-            <EntityView Entity="minecraft:player" Width="*" Height="44"/>
+            <EntityView Entity="{Binding selected.entity}" Crop="Head" Motion="Follow" OuterLayer="{Binding outerLayer}" Width="*" Height="44"/>
+            <EntityView Entity="{Binding selected.entity}" Motion="Spin" OuterLayer="{Binding outerLayer}" Width="*" Height="44"/>
+            <EntityView Entity="minecraft:player" OuterLayer="{Binding outerLayer}" Width="*" Height="44"/>
         </Row>
     </Column>
 </Page>

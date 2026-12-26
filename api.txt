@@ -574,6 +574,7 @@ public final enum widget.EntityCrop extends java.lang.Enum<widget.EntityCrop>
 
 public final class widget.EntityFace extends widget.BookWidget
     public boolean isShown()
+    public widget.EntityFace setOuterLayer(java.util.function.BooleanSupplier)
     public widget.EntityFace(java.util.function.Supplier<widget.BookEntity>)
     public widget.EntityFace(java.util.function.Supplier<widget.BookEntity>,int)
     public void draw(Pen,float)
@@ -596,6 +597,7 @@ public final class widget.EntityView extends widget.BookWidget
     public int getMinWidth()
     public widget.EntityView setCrop(widget.EntityCrop)
     public widget.EntityView setMotion(widget.EntityMotion)
+    public widget.EntityView setOuterLayer(java.util.function.BooleanSupplier)
     public widget.EntityView(java.util.function.Supplier<widget.BookEntity>)
     public widget.EntityView(Area,java.util.function.Supplier<widget.BookEntity>)
     public void drag(double,double)

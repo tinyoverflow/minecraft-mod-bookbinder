@@ -521,6 +521,9 @@
     <xs:attribute name="Entity" use="required" type="Item">
       <xs:annotation><xs:documentation>The id of a mob, minecraft:player for whoever is playing, the UUID of any player, or bound to one of these, an EntityType, an Entity or a BookEntity.</xs:documentation></xs:annotation>
     </xs:attribute>
+    <xs:attribute name="OuterLayer" type="Flag">
+      <xs:annotation><xs:documentation>Whether players have the second layer of their skin, for example hats and jackets. Default: True.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="Size" type="Number">
       <xs:annotation><xs:documentation>Width and height. Multiples of 8 are the sharpest. Default: 16.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -540,6 +543,9 @@
     </xs:attribute>
     <xs:attribute name="Entity" use="required" type="Item">
       <xs:annotation><xs:documentation>The id of a mob, minecraft:player for whoever is playing, the UUID of any player, or bound to one of these, an EntityType, an Entity or a BookEntity.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="OuterLayer" type="Flag">
+      <xs:annotation><xs:documentation>Whether players have the second layer of their skin, for example hats and jackets. Default: True.</xs:documentation></xs:annotation>
     </xs:attribute>
     <xs:attribute name="Crop">
       <xs:annotation><xs:documentation>The whole body or only the head.</xs:documentation></xs:annotation>

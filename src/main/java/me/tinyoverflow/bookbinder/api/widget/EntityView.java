@@ -1,6 +1,7 @@
 package me.tinyoverflow.bookbinder.api.widget;
 
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.Animations;
 import me.tinyoverflow.bookbinder.api.Area;
@@ -34,6 +35,7 @@ public final class EntityView extends BookWidget {
     private final Supplier<BookEntity> entity;
     private EntityCrop crop = EntityCrop.BODY;
     private EntityMotion motion = EntityMotion.STILL;
+    private BooleanSupplier outerLayer = () -> true;
     private final Figure figure = new Figure();
     private ModelReader.Bounds bounds;
     /** Half of what it needs in every position it can get into. */
@@ -70,6 +72,15 @@ public final class EntityView extends BookWidget {
     public EntityView setMotion(EntityMotion motion) {
         this.motion = motion;
         needed = null;
+        return this;
+    }
+
+    /**
+     * Whether players have the second layer of their skin, for example hats and jackets. True at the beginning.
+     * Parts that someone in the world has switched off in the options of the game stay hidden.
+     */
+    public EntityView setOuterLayer(BooleanSupplier outerLayer) {
+        this.outerLayer = outerLayer;
         return this;
     }
 
@@ -140,12 +151,13 @@ public final class EntityView extends BookWidget {
         BookEntity who = entity.get();
         if (who == null || getArea().w() <= 0 || getArea().h() <= 0) return;
         if (figure.show(who)) measured = null;
-        EntityRenderState state = figure.extract();
+        boolean outer = outerLayer.getAsBoolean();
+        EntityRenderState state = figure.extract(outer);
         if (state == null) {
             drawUnknown(pen, getArea());
             return;
         }
-        measure(state);
+        measure(state, outer);
         shown = true;
         if (motion == EntityMotion.DRAG && pen.hovers(getArea())) pen.getGraphics().requestCursor(CursorTypes.RESIZE_ALL);
 
@@ -190,9 +202,9 @@ public final class EntityView extends BookWidget {
         g.entity(state, size, place, rotation.mul(Figure.front(state)), null, x0, y0, x1, y1);
     }
 
-    private void measure(EntityRenderState state) {
-        record Size(float width, float height, Object pose) {}
-        var now = new Size(state.boundingBoxWidth, state.boundingBoxHeight, state instanceof LivingEntityRenderState living ? living.pose : null);
+    private void measure(EntityRenderState state, boolean outer) {
+        record Size(float width, float height, Object pose, boolean outer) {}
+        var now = new Size(state.boundingBoxWidth, state.boundingBoxHeight, state instanceof LivingEntityRenderState living ? living.pose : null, outer);
         if (now.equals(measured) && needed != null) return;
         measured = now;
         var sides = ModelReader.read(state);

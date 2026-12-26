@@ -112,6 +112,12 @@ public class FigureGameTest implements FabricClientGameTest {
         book(book -> book.figures.selected = book.figures.figures.getFirst());
         context.waitTicks(40);
         context.takeScreenshot("figures-uuid");
+        book(book -> book.figures.selected = book.figures.figures.get(1));
+        context.waitTicks(20);
+        context.takeScreenshot("figures-layer");
+        book(book -> book.figures.outerLayer = false);
+        context.waitTicks(3);
+        context.takeScreenshot("figures-no-layer");
     }
 
     /** @param body null for the head */

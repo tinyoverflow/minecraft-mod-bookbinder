@@ -3,6 +3,7 @@ package me.tinyoverflow.bookbinder.api.widget;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.Pen;
@@ -27,6 +28,7 @@ public final class EntityFace extends BookWidget {
     private final Figure figure = new Figure();
     private List<Piece> pieces = List.of();
     private boolean shown;
+    private BooleanSupplier outerLayer = () -> true;
 
     /** Turns a picture of the size 1 x 1 into a side of the head. */
     private record Piece(Matrix3x2f place, ModelReader.Side side, float u0, float u1, float v0, float v1) {}
@@ -42,6 +44,15 @@ public final class EntityFace extends BookWidget {
         this.size = size;
     }
 
+    /**
+     * Whether players have the second layer of their skin, for example hats and jackets. True at the beginning.
+     * Mobs do not change.
+     */
+    public EntityFace setOuterLayer(BooleanSupplier outerLayer) {
+        this.outerLayer = outerLayer;
+        return this;
+    }
+
     @Override
     public void draw(Pen pen, float delta) {
         BookEntity who = entity.get();
@@ -51,7 +62,7 @@ public final class EntityFace extends BookWidget {
         PlayerSkin skin = Figure.skinOf(who);
         if (skin != null) {
             shown = true;
-            PlayerFaceExtractor.extractRenderState(g, skin, getArea().x(), getArea().y(), size);
+            PlayerFaceExtractor.extractRenderState(g, skin.body().texturePath(), getArea().x(), getArea().y(), size, outerLayer.getAsBoolean(), false, -1);
             return;
         }
         if (figure.show(who)) pieces = flatten();
@@ -73,7 +84,7 @@ public final class EntityFace extends BookWidget {
     public boolean isShown() { return shown; }
 
     private List<Piece> flatten() {
-        var state = figure.extract();
+        var state = figure.extract(true);
         if (state == null) return List.of();
         var head = ModelReader.headOf(ModelReader.read(state));
         // Feathers and the like that are seen from the edge would only make the face smaller.

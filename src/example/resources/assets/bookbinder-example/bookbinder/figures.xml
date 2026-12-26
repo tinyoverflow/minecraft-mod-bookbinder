@@ -5,7 +5,7 @@
       Title="Figures">
     <EntryView Name="faces" Items="{Binding figures}" Selected="{Binding selected}" Columns="6">
         <Entry Tooltip="{Binding name}">
-            <EntityFace Entity="{Binding entity}"/>
+            <EntityFace Entity="{Binding entity}" OuterLayer="{Binding $root.outerLayer}"/>
         </Entry>
     </EntryView>
 </Page>

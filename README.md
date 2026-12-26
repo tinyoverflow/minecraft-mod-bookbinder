@@ -178,6 +178,7 @@ new EntityFace(() -> BookEntity.player(uuid))
 
 - `BookEntity.of` takes a kind of mob, or one from the world with everything it wears. `BookEntity.player()` is whoever is playing.
 - `BookEntity.player(uuid)` is any player, also one who is not on the server. The game asks Mojang for the skin in the background and shows one of the usual ones until then.
+- Players have both layers of their skin. `setOuterLayer(() -> false)`, or `OuterLayer="False"`, hides the second one with hats and jackets. It can also be bound to a setting.
 - Sizes, heads and faces are read from the models. So mobs of other mods and resource packs work without any preparation.
 - `EntityMotion` is `STILL`, `FOLLOW` for looking at the mouse, `SPIN` for turning, or `DRAG`: then the player turns the figure with the mouse, zooms with the wheel, and puts it back with a double click.
 - Mobs need a world. Before that there is a question mark.

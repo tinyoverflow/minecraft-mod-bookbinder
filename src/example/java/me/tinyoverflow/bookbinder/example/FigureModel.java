@@ -12,10 +12,13 @@ import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 /** What {@code figures.xml} and {@code figure.xml} show. */
 public final class FigureModel {
     /** @param entity a kind of mob, or the UUID of a player */
-    public record Figure(String name, Object entity) {}
+    public record Figure(String name, Object entity) {
+        public boolean player() { return entity instanceof UUID || entity == EntityTypes.PLAYER; }
+    }
 
     public final List<Figure> figures = new ArrayList<>();
     public Figure selected;
+    public boolean outerLayer = true;
 
     public FigureModel() {
         // These do not have to be on the server.

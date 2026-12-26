@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.ClientAvatarEntity;
 import net.minecraft.client.entity.ClientMannequin;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.EnderDragonRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -106,7 +107,7 @@ final class Figure {
     }
 
     /** Looks to the front, null if it cannot be shown. */
-    EntityRenderState extract() {
+    EntityRenderState extract(boolean outerLayer) {
         if (entity == null) return null;
         var minecraft = Minecraft.getInstance();
         try {
@@ -123,6 +124,9 @@ final class Figure {
                 living.bodyRot = living.yRot = living.xRot = 0;
                 // On land, fish lie on their side.
                 if (created && entity.getType().getCategory() == MobCategory.WATER_AMBIENT) living.isInWater = true;
+            }
+            if (!outerLayer && state instanceof AvatarRenderState avatar) {
+                avatar.showHat = avatar.showJacket = avatar.showLeftSleeve = avatar.showRightSleeve = avatar.showLeftPants = avatar.showRightPants = false;
             }
             return state;
         } catch (Throwable e) {

@@ -103,7 +103,7 @@ final class ContentsPages implements Pages {
             } else if (failed.contains(mod)) {
                 widgets.add(createHint("bookbinder.settings.foreign.broken"));
             } else if (ForeignSettings.has(mod.id())) {
-                widgets.add(createButton("bookbinder.settings.foreign", () -> {
+                widgets.add(createButton("bookbinder.settings.open", () -> {
                     if (openForeign.test(mod)) return;
                     failed.add(mod);
                     refresh();

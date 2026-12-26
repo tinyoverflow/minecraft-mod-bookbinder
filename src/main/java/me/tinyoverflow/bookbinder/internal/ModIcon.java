@@ -1,9 +1,11 @@
 package me.tinyoverflow.bookbinder.internal;
 
+import com.mojang.blaze3d.platform.IconSet;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
@@ -45,11 +47,18 @@ public final class ModIcon extends BookWidget {
         }
     }
 
-    private static Icon load(String modId) {
+    /** Null without a logo. */
+    private static InputStream open(String modId) throws IOException {
+        // The game has none as a mod, but its window has one.
+        if (modId.equals("minecraft")) return IconSet.RELEASE.getStandardIcons(Minecraft.getInstance().getVanillaPackResources().fullResources()).get(1).get();
         var mod = FabricLoader.getInstance().getModContainer(modId).orElse(null);
         var file = mod == null ? null : mod.getMetadata().getIconPath(LARGEST).flatMap(mod::findPath).orElse(null);
-        if (file == null) return NONE;
-        try (var stream = Files.newInputStream(file)) {
+        return file == null ? null : Files.newInputStream(file);
+    }
+
+    private static Icon load(String modId) {
+        try (var stream = open(modId)) {
+            if (stream == null) return NONE;
             NativeImage image = NativeImage.read(stream);
             int largest = Math.max(image.getWidth(), image.getHeight());
             boolean smaller = largest > LARGEST;

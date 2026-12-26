@@ -1,16 +1,11 @@
 package me.tinyoverflow.bookbinder.internal;
 
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import me.tinyoverflow.bookbinder.api.Design;
 import me.tinyoverflow.bookbinder.api.TabSide;
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -18,21 +13,17 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import net.fabricmc.loader.api.FabricLoader;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /** Settings shared by all mods, stored in {@code config/bookbinder.json}. */
 public final class Config {
-    private static final Logger LOGGER = LoggerFactory.getLogger("Bookbinder");
-    private static final int DEFAULT_SECONDS = 5;
+    public static final int DEFAULT_SECONDS = 5;
 
     /** Loaded on first access, because mods may ask for it before Bookbinder itself has started. */
     private static final class Holder {
         static final Config INSTANCE = new Config(FabricLoader.getInstance().getConfigDir().resolve("bookbinder.json"));
     }
 
-    private final Path file;
-    private JsonObject json = new JsonObject();
+    private final JsonFile file;
     private Design design;
     private ToastPosition toastPosition;
     private int toastSeconds;
@@ -42,18 +33,7 @@ public final class Config {
     private final Set<String> toastsDisabled = new TreeSet<>();
 
     public Config(Path file) {
-        this.file = file;
-        read(json);
-        if (!Files.exists(file)) return;
-        try {
-            JsonObject stored = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-            read(stored);
-            json = stored;
-        } catch (IOException | RuntimeException e) {
-            LOGGER.error("The settings are not readable, using the defaults: {}", file, e);
-            read(json);
-            keepBroken();
-        }
+        this.file = new JsonFile(file, this::read);
     }
 
     public static Config get() {
@@ -114,8 +94,8 @@ public final class Config {
 
     public void setDesign(Design design) {
         this.design = design;
-        json.addProperty("design", design.name());
-        save();
+        file.get().addProperty("design", design.name());
+        file.save();
     }
 
     /** Whether anything may move, for all mods. */
@@ -125,8 +105,8 @@ public final class Config {
 
     public void setAnimations(boolean animations) {
         this.animations = animations;
-        json.addProperty("animations", animations);
-        save();
+        file.get().addProperty("animations", animations);
+        file.save();
     }
 
     /** Where the tabs of all books are. */
@@ -136,8 +116,8 @@ public final class Config {
 
     public void setTabSide(TabSide side) {
         tabSide = side;
-        json.addProperty("tabs", side.name());
-        save();
+        file.get().addProperty("tabs", side.name());
+        file.save();
     }
 
     /** @param book id of the book, null for one that cannot be arranged */
@@ -147,8 +127,7 @@ public final class Config {
 
     /** With {@link TabOrder#NONE} the book is as its mod made it. */
     public void setTabOrder(String book, TabOrder order) {
-        if (!json.has("books")) json.add("books", new JsonObject());
-        var books = json.getAsJsonObject("books");
+        JsonObject books = file.part("books");
         if (order.equals(TabOrder.NONE)) {
             tabOrders.remove(book);
             books.remove(book);
@@ -159,7 +138,7 @@ public final class Config {
             stored.add("hidden", strings(new TreeSet<>(order.hidden())));
             books.add(book, stored);
         }
-        save();
+        file.save();
     }
 
     public ToastPosition toastPosition() {
@@ -168,8 +147,8 @@ public final class Config {
 
     public void setToastPosition(ToastPosition position) {
         toastPosition = position;
-        toasts().addProperty("position", position.name());
-        save();
+        file.part("toasts").addProperty("position", position.name());
+        file.save();
     }
 
     /** How long a toast can be read. */
@@ -179,40 +158,22 @@ public final class Config {
 
     public void setToastSeconds(int seconds) {
         toastSeconds = seconds;
-        toasts().addProperty("seconds", seconds);
-        save();
+        file.part("toasts").addProperty("seconds", seconds);
+        file.save();
     }
 
     public boolean toastsEnabled(String modId) {
         return !toastsDisabled.contains(modId);
     }
 
+    public Set<String> toastsDisabled() {
+        return Set.copyOf(toastsDisabled);
+    }
+
     public void setToastsEnabled(String modId, boolean enabled) {
         if (enabled) toastsDisabled.remove(modId);
         else toastsDisabled.add(modId);
-        toasts().add("disabled", strings(toastsDisabled));
-        save();
-    }
-
-    private JsonObject toasts() {
-        if (!json.has("toasts")) json.add("toasts", new JsonObject());
-        return json.getAsJsonObject("toasts");
-    }
-
-    private void save() {
-        try {
-            Files.createDirectories(file.getParent());
-            Files.writeString(file, new GsonBuilder().setPrettyPrinting().create().toJson(json));
-        } catch (IOException e) {
-            LOGGER.error("The settings could not be saved: {}", file, e);
-        }
-    }
-
-    private void keepBroken() {
-        try {
-            Files.move(file, file.resolveSibling(file.getFileName() + ".broken"), StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            LOGGER.error("The settings file could not be renamed: {}", file, e);
-        }
+        file.part("toasts").add("disabled", strings(toastsDisabled));
+        file.save();
     }
 }

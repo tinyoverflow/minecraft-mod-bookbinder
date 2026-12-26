@@ -285,6 +285,10 @@ public final class Attributes {
         return !node.children().isEmpty();
     }
 
+    boolean hasPart(String name) {
+        return node.children().stream().anyMatch(it -> it.mod().isEmpty() && it.name().equals(name));
+    }
+
     /** The widgets inside of this one. */
     public List<BookWidget> getWidgets() {
         return builder.widgets(node.children().stream().filter(it -> !it.mod().isEmpty() || !element.parts.containsKey(it.name())).toList(), scope);

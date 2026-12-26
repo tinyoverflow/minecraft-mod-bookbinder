@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import me.tinyoverflow.bookbinder.api.BookNote;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.api.widget.Column;
 import me.tinyoverflow.bookbinder.api.widget.Composite;
@@ -17,7 +18,8 @@ import net.minecraft.resources.Identifier;
 
 /** Checks files and turns them into widgets. */
 final class XmlBuilder {
-    static final Element PAGE = Element.part("One page of a book.").with(Attribute.text("Title", "The heading. Without it, the widgets fill the whole page."));
+    static final Element PAGE = Element.part("One page of a book.").with(Attribute.text("Title", "The heading. Without it, the widgets fill the whole page."))
+        .with("Note", Elements.NOTE).with("Notes", Elements.NOTES).withWidgets().checking(Elements::checkNotes);
 
     /** The text of a file, null if it does not exist. */
     private final Function<Identifier, String> files;
@@ -45,7 +47,7 @@ final class XmlBuilder {
         return new XmlBuilder(files, items, controls, new HashMap<>());
     }
 
-    record Page(Attributes title, BookWidget content) {}
+    record Page(Attributes title, BookWidget content, BookNote<?> note) {}
 
     static Identifier fileOf(Identifier id) {
         return id.withPath("bookbinder/" + id.getPath() + ".xml");
@@ -66,7 +68,8 @@ final class XmlBuilder {
         Node node = read(id, "Page", new Place(id.toString(), 0));
         Scope scope = Scope.of(model);
         check(node, scope);
-        return new Page(new Attributes(node, PAGE, scope, this), content(widgets(node.children(), scope), true));
+        var attributes = new Attributes(node, PAGE, scope, this);
+        return new Page(attributes, content(attributes.getWidgets(), true), Elements.note(attributes));
     }
 
     void check(Identifier id, Value model) {
@@ -75,8 +78,7 @@ final class XmlBuilder {
     }
 
     private void check(Node node, Scope scope) {
-        checkAttributes(node, PAGE, scope);
-        checkWidgets(node.children(), scope);
+        checkElement(node, PAGE, scope);
     }
 
     private static BookWidget content(List<BookWidget> widgets, boolean page) {

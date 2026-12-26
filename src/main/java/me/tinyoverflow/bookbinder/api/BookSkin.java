@@ -41,8 +41,20 @@ public interface BookSkin {
 
     void scrollbar(GuiGraphicsExtractor g, int x, int y, int h, int thumbY, int thumbH);
 
-    /** Loose sheet of paper with {@link #getPage} colors. The number selects how it is crumpled. */
-    void note(GuiGraphicsExtractor g, int x, int y, int w, int h, int number);
+    /** Loose sheet of paper with {@link #getPage} colors and a soft shadow. The number selects how it is crumpled. */
+    default void note(GuiGraphicsExtractor g, int x, int y, int w, int h, int number) {
+        noteShadow(g, x, y, w, h);
+        sheet(g, x, y, w, h, number);
+    }
+
+    /** The shadow of a {@link #sheet}. */
+    void noteShadow(GuiGraphicsExtractor g, int x, int y, int w, int h);
+
+    /** Sheet of paper without a shadow, for piles. The number selects how it is crumpled. */
+    void sheet(GuiGraphicsExtractor g, int x, int y, int w, int h, int number);
+
+    /** The end of a sheet that is rolled up, 5 high, with a shadow below. */
+    void roll(GuiGraphicsExtractor g, int x, int y, int w);
 
     /**
      * Progress bar without animation, see {@link ProgressBar}. {@code share} and {@code lost} go from 0 to 1,

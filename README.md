@@ -158,6 +158,30 @@ BookPage left = XmlPage.left(Identifier.fromNamespaceAndPath("my-mod", "settings
 
 **Completion in the IDE** comes from [the schema](src/main/resources/assets/bookbinder/schema/bookbinder.xsd). In IntelliJ open *Settings, Languages & Frameworks, Schemas and DTDs* and add the file with the URI `bookbinder`. It knows all elements, attributes and values. Names inside of `{Binding …}` are only checked by `XmlPage.check` and by the game.
 
+## Notes next to the book
+
+A page can have a note that looks out from behind the book. It is a good place for explanations and pictures:
+
+```java
+BookPage.left(title, content).withNote(BookNote.of(Component.literal("Good to know"), new Paragraph(text)));
+```
+
+For a list there can be a sheet for each entry. When another entry is selected, the stack turns over to its sheet:
+
+```xml
+<Notes Items="{Binding mobs}" Selected="{Binding selected}">
+    <Note Title="{Binding name}">
+        <Paragraph Text="{Binding text}"/>
+    </Note>
+</Notes>
+```
+
+- If any page of a book has a note when the book opens, there is space for it. On pages without one it moves behind the book, and the book stays where it is.
+- If the window is too small, only a corner of the paper is visible. A click on it lays the note on the left page. So do not put anything on a note that players must not miss.
+- `Visible` should depend on the page and never on the mouse.
+
+See [`mobs.xml`](src/example/resources/assets/bookbinder-example/bookbinder/mobs.xml) and [`NoteBook`](src/example/java/me/tinyoverflow/bookbinder/example/NoteBook.java). In the example mod, press M.
+
 ## Toasts
 
 A toast is a small note for a short message, in the game and above open screens:

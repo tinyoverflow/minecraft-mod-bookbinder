@@ -1,4 +1,5 @@
 {
   "key.bookbinder-example.widgets": "Open the example book",
-  "key.bookbinder-example.stock": "Open the stock book"
+  "key.bookbinder-example.stock": "Open the stock book",
+  "key.bookbinder-example.notes": "Open the book with notes"
 }

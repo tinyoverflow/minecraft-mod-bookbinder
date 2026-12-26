@@ -15,6 +15,7 @@ import static me.tinyoverflow.bookbinder.api.xml.Attribute.string;
 import static me.tinyoverflow.bookbinder.api.xml.Attribute.text;
 import static me.tinyoverflow.bookbinder.api.xml.Attribute.value;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -25,6 +26,7 @@ import java.util.function.Consumer;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.BookIcon;
+import me.tinyoverflow.bookbinder.api.BookNote;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
 import me.tinyoverflow.bookbinder.api.SearchQuery;
 import me.tinyoverflow.bookbinder.api.widget.*;
@@ -43,6 +45,17 @@ public final class Elements {
         flag("Required", "Whether it has to be there."),
         string("Description", "Shown by the IDE."),
         string("Demo", "Only for previews."));
+
+    private static final Attribute NOTE_VISIBLE = flag("Visible", "If not, the note moves behind the book. Depend on the page and not on the mouse.");
+    private static final Attribute NOTE_GAP = number("Gap", "Distance between two widgets.").atLeast(0).fallback("6");
+
+    static final Element NOTE = Element.part("A sheet of paper that looks out from behind the book, for explanations. It scrolls if there is too much on it. In small windows it is hidden until the player clicks it.").with(
+        text("Title", "The heading."), query("Query", "Highlights in the title what was searched for."), NOTE_VISIBLE, NOTE_GAP).withWidgets();
+
+    static final Element NOTES = Element.part("A pile of notes next to the book, one for each entry of a list. The one of the selected entry is on top.").with(
+        list("Items", "The entries. Without any there is no note.").required(), value("Selected", "Whose note is on top. With null it is the first one.").required().passesEntryOf("Items"),
+        query("Query", "Highlights in the titles what was searched for."), NOTE_VISIBLE)
+        .with("Note", "Items", Element.part("What a note says. {Binding …} means the entry, {Binding $root.…} still the page.").with(text("Title", "The heading."), NOTE_GAP).withWidgets());
 
     private Elements() {}
 
@@ -473,6 +486,53 @@ public final class Elements {
             case String text -> parsed[0] = SearchQuery.of(last[0] = text);
             case null, default -> SearchQuery.EMPTY;
         };
+    }
+
+    static void checkNotes(Attributes page) {
+        if (page.parts("Note").size() + page.parts("Notes").size() > 1) throw new IllegalArgumentException("There is only one <Note> or <Notes> next to the book");
+        for (Attributes notes : page.parts("Notes")) if (!notes.hasPart("Note")) throw new IllegalArgumentException("<Notes> needs a <Note> inside that says how each of them looks");
+    }
+
+    /** What stands next to the page, or null. */
+    static BookNote<?> note(Attributes page) {
+        for (Attributes a : page.parts("Note")) {
+            var title = a.has("Title") ? a.text("Title") : null;
+            var content = notePaper(a);
+            var note = new BookNote<>(() -> List.of(content), () -> null, it -> it).setTitle(it -> title == null ? null : title.get()).setQuery(queryOf(a));
+            return a.has("Visible") ? note.setVisible(a.flag("Visible")) : note;
+        }
+        for (Attributes a : page.parts("Notes")) {
+            // The one on top, and the one before while it is turned over.
+            var shown = new ArrayDeque<Attributes>();
+            RuntimeException[] mistake = new RuntimeException[1];
+            var selected = a.value("Selected");
+            var note = new BookNote<Object>(a.list("Items"), selected, entry -> {
+                try {
+                    Attributes part = a.partFor(entry, "Note");
+                    var content = notePaper(part);
+                    part.update();
+                    if (shown.size() > 1) shown.removeFirst();
+                    shown.add(part);
+                    return content;
+                } catch (RuntimeException e) {
+                    mistake[0] = e;
+                    return new Spacer(1);
+                }
+            }).setTitle(a.perEntry("Note", e -> e.has("Title") ? e.text("Title") : () -> null)).setQuery(queryOf(a));
+            a.onFrame(() -> {
+                shown.forEach(Attributes::update);
+                if (mistake[0] != null) throw mistake[0];
+            });
+            return a.has("Visible") ? note.setVisible(a.flag("Visible")) : note;
+        }
+        return null;
+    }
+
+    private static BookWidget notePaper(Attributes a) {
+        var widgets = a.getWidgets();
+        // Something like a list takes all the space and scrolls by itself.
+        if (widgets.size() == 1 && widgets.getFirst().getScroll() != null) return widgets.getFirst();
+        return new Column(a.number("Gap").getAsInt()).setScrolling().setWidgets(widgets);
     }
 
     enum SortDirection { ASCENDING, DESCENDING }

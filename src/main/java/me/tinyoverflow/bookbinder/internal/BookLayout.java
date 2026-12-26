@@ -12,16 +12,8 @@ public final class BookLayout {
     public static final int MAX_TABS = 6;
     private static final int EDGE = 8;
     private static final int TAB_ICON = 16;
-    private static final int SCREEN_MARGIN = 16;
 
     private BookLayout() {}
-
-    /** Shrinks the book if it does not fit on the screen, but never enlarges it. */
-    public static float scale(int guiWidth, int guiHeight) {
-        return Math.min(1f, Math.min(
-            (float) (guiWidth - SCREEN_MARGIN) / (WIDTH + TABS_WIDTH),
-            (float) (guiHeight - SCREEN_MARGIN) / HEIGHT));
-    }
 
     /** On half pixels, tiled textures show a line at every tile border. */
     public static float wholePixel(float value, int guiScale) {

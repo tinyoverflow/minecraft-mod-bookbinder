@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A list with a note for each entry. It looks out from behind the book. -->
+<Page xmlns="bookbinder" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="bookbinder ../../../../../main/resources/assets/bookbinder/schema/bookbinder.xsd"
+      Title="Mobs">
+    <Notes Items="{Binding mobs}" Selected="{Binding selected}" Visible="{Binding explained}">
+        <Note Title="{Binding name}">
+            <Row>
+                <ItemIcon Item="{Binding drop}" Scale="2"/>
+                <TextLine Text="{Binding health}" Style="Number" Width="*"/>
+            </Row>
+            <Paragraph Text="{Binding text}"/>
+        </Note>
+    </Notes>
+    <EntryView Items="{Binding mobs}" Selected="{Binding selected}">
+        <Entry Title="{Binding name}" Icon="{Binding drop}"/>
+    </EntryView>
+</Page>

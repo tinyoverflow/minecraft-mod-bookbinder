@@ -26,6 +26,16 @@ public interface BookPage {
         return List.of();
     }
 
+    /** What looks out from behind the book while this page is open, null for nothing. The note of the left page is preferred. */
+    default BookNote<?> getNote() {
+        return null;
+    }
+
+    /** The same page with a note next to the book. */
+    default BookPage withNote(BookNote<?> note) {
+        return new NotedPage(this, note);
+    }
+
     /** A page on the left with a heading and everything else in one widget, usually a {@link me.tinyoverflow.bookbinder.api.widget.Column}. */
     static BookPage left(Component title, BookWidget content) {
         return left(() -> title, content);

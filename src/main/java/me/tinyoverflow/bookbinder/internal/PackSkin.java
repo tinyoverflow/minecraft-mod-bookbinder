@@ -128,8 +128,20 @@ public final class PackSkin implements BookSkin {
         draw(g, SCROLL_THUMB, x, thumbY, 6, thumbH);
     }
 
+    /** The frame of the pack has its own. */
     @Override
-    public void note(GuiGraphicsExtractor g, int x, int y, int w, int h, int number) {
+    public void noteShadow(GuiGraphicsExtractor g, int x, int y, int w, int h) {}
+
+    @Override
+    public void roll(GuiGraphicsExtractor g, int x, int y, int w) {
+        g.fill(x, y, x + w, y + 5, pageFill);
+        g.fill(x, y, x + w, y + 1, 0x66ffffff);
+        g.fill(x, y + 4, x + w, y + 5, 0x80000000);
+        g.fill(x, y + 5, x + w, y + 8, 0x20000000);
+    }
+
+    @Override
+    public void sheet(GuiGraphicsExtractor g, int x, int y, int w, int h, int number) {
         // The frame is thicker than the edge of paper, slightly higher it does not touch the text.
         draw(g, PANEL, x, y - 1, w, h + 2);
     }

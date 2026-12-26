@@ -3,8 +3,10 @@ package me.tinyoverflow.bookbinder.api;
 import com.mojang.blaze3d.platform.InputConstants;
 import me.tinyoverflow.bookbinder.internal.AreaBox;
 import me.tinyoverflow.bookbinder.internal.BookLayout;
+import me.tinyoverflow.bookbinder.internal.BookPlace;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import me.tinyoverflow.bookbinder.api.widget.BookOverlay;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
@@ -43,6 +45,11 @@ public abstract class BookbinderScreen extends Screen {
     private float scale = 1;
     private float originX;
     private float originY;
+
+    /** What looks out from behind the book. */
+    private final NoteStack note = new NoteStack();
+    /** Decided when the book opens, so it never moves afterwards. */
+    private boolean hasNote;
 
     /** The field in which the mouse was pressed. Dragging selects text in it, even next to the field. */
     private AbstractWidget marking;
@@ -94,6 +101,10 @@ public abstract class BookbinderScreen extends Screen {
         tabOpened(this.tab);
         updateFields();
         focusHome();
+    }
+
+    private static BookNote<?> noteOf(BookTab tab) {
+        return tab.left().getNote() != null ? tab.left().getNote() : tab.right().getNote();
     }
 
     private void loadTabs() {
@@ -149,9 +160,12 @@ public abstract class BookbinderScreen extends Screen {
     protected final void init() {
         loadTabs();
         int guiScale = minecraft.getWindow().getGuiScale();
-        scale = BookLayout.scale(width, height);
-        originX = BookLayout.wholePixel((width - (BookLayout.WIDTH + BookLayout.TABS_WIDTH) * scale) / 2 + BookLayout.TABS_WIDTH * scale, guiScale);
-        originY = BookLayout.wholePixel((height - BookLayout.HEIGHT * scale) / 2, guiScale);
+        if (!shown) hasNote = tabs.stream().anyMatch(it -> noteOf(it) != null);
+        BookPlace place = BookPlace.of(width, height, guiScale, hasNote);
+        scale = place.scale();
+        originX = place.x();
+        originY = place.y();
+        note.place(place.noteWidth(), scale * guiScale);
         fields.clear();
         widgetBoxes.clear();
         letGo();
@@ -200,6 +214,7 @@ public abstract class BookbinderScreen extends Screen {
 
     /** Hidden fields must not get any input. */
     private void updateFields() {
+        if (hasNote) note.update(noteOf(tab), tabs.indexOf(tab));
         boolean lost = false;
         for (BookField field : fields) {
             field.box().visible = field.visible().getAsBoolean();
@@ -246,11 +261,18 @@ public abstract class BookbinderScreen extends Screen {
     /** A widget and the part of the book in which it is visible. */
     private record Part(BookWidget widget, Area clip) {}
 
-    private static List<Part> parts(BookTab tab) {
+    private List<Part> parts(BookTab tab) {
         var all = new ArrayList<Part>();
         var book = new Area(0, 0, BookLayout.WIDTH, BookLayout.HEIGHT);
         for (BookWidget widget : tab.left().widgets()) collect(widget, book, all);
         for (BookWidget widget : tab.right().widgets()) collect(widget, book, all);
+        if (tab == this.tab) all.addAll(noteParts());
+        return all;
+    }
+
+    private List<Part> noteParts() {
+        var all = new ArrayList<Part>();
+        for (BookWidget widget : note.widgets()) collect(widget, note.getPaper(), all);
         return all;
     }
 
@@ -289,8 +311,12 @@ public abstract class BookbinderScreen extends Screen {
     }
 
     private List<BookField> widgetFields() {
+        return fieldsOf(activeParts());
+    }
+
+    private static List<BookField> fieldsOf(List<Part> parts) {
         var all = new ArrayList<BookField>();
-        for (Part part : activeParts()) {
+        for (Part part : parts) {
             BookField field = part.widget.getField();
             if (field != null && field.visible().getAsBoolean()) all.add(new BookField(field.box(), field.area().intersect(part.clip), field.visible(), field.home()));
         }
@@ -327,18 +353,33 @@ public abstract class BookbinderScreen extends Screen {
         updateFields();
         BookSkin skin = Skins.active();
         List<BookOverlay> above = showing();
-        Pen pen = pen(g, above.isEmpty(), mouseX, mouseY);
+        boolean onNote = note.covers(bookX(mouseX), bookY(mouseY));
+        Pen pen = pen(g, above.isEmpty() && !onNote, mouseX, mouseY);
+        Pen notes = pen(g, above.isEmpty(), mouseX, mouseY);
+        Pen still = pen(g, false, mouseX, mouseY);
+        notes.setGround(BookGround.NOTE);
+        still.setGround(BookGround.NOTE);
         var pose = g.pose();
         pose.pushMatrix();
         pose.translate(originX, originY);
         pose.scale(scale, scale);
         drawTabs(pen);
+        note.drawBehind(notes, still, delta);
         skin.background(g, 0, 0);
         for (BookPage page : List.of(tab.left(), tab.right())) {
             page.draw(pen, delta);
             for (BookWidget widget : page.widgets()) if (widget.isVisible()) widget.draw(pen, delta);
         }
         pose.popMatrix();
+        if (note.isOpen()) {
+            g.nextStratum();
+            pose.pushMatrix();
+            pose.translate(originX, originY);
+            pose.scale(scale, scale);
+            note.drawOpen(notes, still, delta);
+            pose.popMatrix();
+        }
+        if (notes.getTooltip() != null) pen = notes;
         for (BookOverlay open : above) {
             g.nextStratum();
             if (open.dims()) g.fill(0, 0, width, height, (int) (0x59 * open.getProgress()) << 24 | 0x140a04);
@@ -380,19 +421,44 @@ public abstract class BookbinderScreen extends Screen {
             updateFields();
             return true;
         }
+        if (note.onCorner(x, y)) {
+            note.toggle();
+            clickSound();
+            return true;
+        }
+        if (note.covers(x, y)) return clickNote(x, y, event, doubleClick);
         for (int i = 0; i < tabs.size(); i++) {
             if (!tabArea(i).contains(x, y)) continue;
             openTab(tabs.get(i));
             clickSound();
             return true;
         }
-        if (clickFields(x, y, event, doubleClick)) return true;
+        if (clickFields(usableFields(), x, y, event, doubleClick)) return true;
         for (ScrollArea scroll : scrolls()) if (scroll.grab(x, y)) return true;
         focusHome();
         boolean hit = clickWidgets(tab.right(), x, y, doubleClick) || clickWidgets(tab.left(), x, y, doubleClick) || clickPages(x, y, doubleClick);
         updateFields();
         if (hit) clickSound();
         return hit;
+    }
+
+    /** If it lies on the page, a click next to everything on it puts it away. */
+    private boolean clickNote(double x, double y, MouseButtonEvent event, boolean doubleClick) {
+        List<Part> parts = noteParts();
+        if (clickFields(fieldsOf(parts), x, y, event, doubleClick)) return true;
+        for (Part part : parts) if (part.widget.getScroll() != null && part.widget.getScroll().grab(x, y)) return true;
+        focusHome();
+        for (BookWidget widget : note.widgets()) {
+            if (!widget.isVisible() || !widget.getArea().contains(x, y) || !widget.click(x, y, doubleClick)) continue;
+            held = widget;
+            updateFields();
+            clickSound();
+            return true;
+        }
+        if (!note.isOpen()) return false;
+        note.close();
+        clickSound();
+        return true;
     }
 
     /** Nothing below it gets the click, not even while it is closing. */
@@ -404,7 +470,7 @@ public abstract class BookbinderScreen extends Screen {
             return;
         }
         if (!overlay.acceptsClick(doubleClick)) return;
-        if (clickFields(x, y, event, doubleClick)) return;
+        if (clickFields(usableFields(), x, y, event, doubleClick)) return;
         for (ScrollArea scroll : scrolls()) if (scroll.grab(x, y)) return;
         focusHome();
         if (!overlay.click(x, y, doubleClick)) return;
@@ -422,8 +488,8 @@ public abstract class BookbinderScreen extends Screen {
         return false;
     }
 
-    private boolean clickFields(double x, double y, MouseButtonEvent event, boolean doubleClick) {
-        for (BookField field : usableFields()) {
+    private boolean clickFields(List<BookField> fields, double x, double y, MouseButtonEvent event, boolean doubleClick) {
+        for (BookField field : fields) {
             if (field.box().visible && field.area().contains(x, y)) return clickField(field.box(), x, y, event, doubleClick);
         }
         return false;
@@ -478,6 +544,10 @@ public abstract class BookbinderScreen extends Screen {
             return true;
         }
         for (Part part : activeParts()) if (part.widget.key(event)) return true;
+        if (event.isEscape() && note.isOpen()) {
+            note.close();
+            return true;
+        }
         boolean used = super.keyPressed(event);
         if (used) revealFocused();
         return used;
@@ -517,10 +587,11 @@ public abstract class BookbinderScreen extends Screen {
         double y = bookY(mouseY);
         ScrollArea found = null;
         ScrollArea below = null;
-        for (ScrollArea scroll : scrolls()) {
+        boolean onNote = overlays.isEmpty() && note.covers(x, y);
+        for (ScrollArea scroll : onNote ? noteParts().stream().map(it -> it.widget.getScroll()).filter(Objects::nonNull).toList() : scrolls()) {
             // The last one is the innermost.
             if (scroll.canScroll() && scroll.getView().contains(x, y)) below = scroll;
-            if (found == null && (!overlays.isEmpty() || scroll.getView().x() < FOLD == x < FOLD)) found = scroll;
+            if (found == null && (!overlays.isEmpty() || onNote || scroll.getView().x() < FOLD == x < FOLD)) found = scroll;
         }
         if (below != null) found = below;
         if (found == null) return false;

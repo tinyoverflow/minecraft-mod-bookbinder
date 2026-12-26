@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import me.tinyoverflow.bookbinder.api.BookNote;
 import me.tinyoverflow.bookbinder.api.BookPage;
 import me.tinyoverflow.bookbinder.api.BookToast;
 import me.tinyoverflow.bookbinder.api.Pen;
@@ -104,7 +105,7 @@ public final class XmlPage implements BookPage {
         try {
             var builder = new XmlBuilder(XmlPage::read, BuiltInRegistries.ITEM::containsKey);
             var built = builder.page(id, Value.of(model.getClass(), () -> model));
-            show(built.title().has("Title") ? built.title().text("Title") : null, built.content());
+            show(built.title().has("Title") ? built.title().text("Title") : null, built.content(), built.note());
             named = builder.named;
             updates = builder.updates;
             updates.forEach(Runnable::run);
@@ -133,12 +134,13 @@ public final class XmlPage implements BookPage {
         works = false;
         named = Map.of();
         updates = List.of();
-        show(() -> Component.translatable("bookbinder.xml.broken"), new Column(4).setScrolling().add(new Paragraph(() -> Component.literal(messageOf(e)))));
+        show(() -> Component.translatable("bookbinder.xml.broken"), new Column(4).setScrolling().add(new Paragraph(() -> Component.literal(messageOf(e)))), null);
     }
 
-    private void show(Supplier<Component> title, BookWidget content) {
+    private void show(Supplier<Component> title, BookWidget content, BookNote<?> note) {
         if (title == null) page = right ? BookPage.right(content) : BookPage.left(content);
         else page = right ? BookPage.right(title, content) : BookPage.left(title, content);
+        if (note != null) page = page.withNote(note);
     }
 
     private static String messageOf(Throwable e) {
@@ -176,5 +178,11 @@ public final class XmlPage implements BookPage {
     public List<BookWidget> widgets() {
         load();
         return page.widgets();
+    }
+
+    @Override
+    public BookNote<?> getNote() {
+        load();
+        return page.getNote();
     }
 }

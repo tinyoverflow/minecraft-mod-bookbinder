@@ -126,10 +126,14 @@ public final class PaperSkin implements BookSkin {
     }
 
     @Override
-    public void note(GuiGraphicsExtractor g, int x, int y, int w, int h, int number) {
+    public void noteShadow(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         g.fill(x + 3, y + 4, x + 3 + w, y + 4 + h, 0x1a000000);
         g.fill(x + 2, y + 3, x + 2 + w, y + 3 + h, 0x1f000000);
         g.fill(x + 1, y + 2, x + 1 + w, y + 2 + h, 0x29000000);
+    }
+
+    @Override
+    public void sheet(GuiGraphicsExtractor g, int x, int y, int w, int h, int number) {
         g.fill(x, y, x + w, y + h, noteEdge);
         g.fill(x + 1, y + 1, x + w - 1, y + h - 1, note);
         // Different parts of the pattern, so six of them look like more
@@ -146,6 +150,15 @@ public final class PaperSkin implements BookSkin {
             }
             row += height;
         }
+    }
+
+    @Override
+    public void roll(GuiGraphicsExtractor g, int x, int y, int w) {
+        g.fill(x, y, x + w, y + 4, rgb(dark ? 0x54473d : 0xe3d2a4));
+        g.fill(x, y, x + w, y + 1, rgb(dark ? 0x6b5b4e : 0xfff8e4));
+        g.fill(x, y + 4, x + w, y + 5, rgb(dark ? 0x171310 : 0xa98f5f));
+        g.fill(x, y + 5, x + w, y + 6, 0x29000000);
+        g.fill(x, y + 6, x + w, y + 8, 0x14000000);
     }
 
     public static Identifier crumple(String variant, int number) {

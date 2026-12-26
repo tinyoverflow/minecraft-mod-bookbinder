@@ -1313,6 +1313,59 @@
     <xs:annotation><xs:documentation>One page of a book.</xs:documentation></xs:annotation>
     <xs:complexType>
       <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="Note">
+          <xs:annotation><xs:documentation>A sheet of paper that looks out from behind the book, for explanations. It scrolls if there is too much on it. In small windows it is hidden until the player clicks it.</xs:documentation></xs:annotation>
+          <xs:complexType>
+            <xs:choice minOccurs="0" maxOccurs="unbounded">
+              <xs:group ref="Widgets"/>
+            </xs:choice>
+            <xs:attribute name="Title" type="xs:string">
+              <xs:annotation><xs:documentation>The heading.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="Query" type="Binding">
+              <xs:annotation><xs:documentation>Highlights in the title what was searched for.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="Visible" type="Flag">
+              <xs:annotation><xs:documentation>If not, the note moves behind the book. Depend on the page and not on the mouse.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="Gap" type="Number">
+              <xs:annotation><xs:documentation>Distance between two widgets. Default: 6.</xs:documentation></xs:annotation>
+            </xs:attribute>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="Notes">
+          <xs:annotation><xs:documentation>A pile of notes next to the book, one for each entry of a list. The one of the selected entry is on top.</xs:documentation></xs:annotation>
+          <xs:complexType>
+            <xs:choice minOccurs="0" maxOccurs="unbounded">
+              <xs:element name="Note">
+                <xs:annotation><xs:documentation>What a note says. {Binding …} means the entry, {Binding $root.…} still the page.</xs:documentation></xs:annotation>
+                <xs:complexType>
+                  <xs:choice minOccurs="0" maxOccurs="unbounded">
+                    <xs:group ref="Widgets"/>
+                  </xs:choice>
+                  <xs:attribute name="Title" type="xs:string">
+                    <xs:annotation><xs:documentation>The heading.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                  <xs:attribute name="Gap" type="Number">
+                    <xs:annotation><xs:documentation>Distance between two widgets. Default: 6.</xs:documentation></xs:annotation>
+                  </xs:attribute>
+                </xs:complexType>
+              </xs:element>
+            </xs:choice>
+            <xs:attribute name="Items" use="required" type="Binding">
+              <xs:annotation><xs:documentation>The entries. Without any there is no note.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="Selected" use="required" type="xs:string">
+              <xs:annotation><xs:documentation>Whose note is on top. With null it is the first one.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="Query" type="Binding">
+              <xs:annotation><xs:documentation>Highlights in the titles what was searched for.</xs:documentation></xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="Visible" type="Flag">
+              <xs:annotation><xs:documentation>If not, the note moves behind the book. Depend on the page and not on the mouse.</xs:documentation></xs:annotation>
+            </xs:attribute>
+          </xs:complexType>
+        </xs:element>
         <xs:group ref="Widgets"/>
       </xs:choice>
       <xs:attribute name="Title" type="xs:string">

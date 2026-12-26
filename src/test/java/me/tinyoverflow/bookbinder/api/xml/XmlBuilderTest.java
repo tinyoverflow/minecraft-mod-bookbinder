@@ -503,4 +503,21 @@ class XmlBuilderTest {
         files.put("bookbinder/page.xml", "<!DOCTYPE Page [<!ENTITY x SYSTEM \"file:///etc/hostname\">]><Page xmlns=\"bookbinder\" Title=\"&x;\"/>");
         assertThrows(XmlException.class, () -> builder().page(PAGE, Value.of(Model.class, () -> model)));
     }
+
+    @Test void aNoteStandsNextToThePage() {
+        var page = build("<Spacer Size=\"1\"/><Note Title=\"More\"><t:probe Text=\"{Binding text}\"/></Note>");
+        assertInstanceOf(Spacer.class, page.content());
+        assertEquals("a", PROBES.getFirst().text("Text").get().getString());
+        assertTrue(page.note() != null);
+        assertNull(build("<Spacer Size=\"1\"/>").note());
+    }
+
+    @Test void notesDescribeEachEntry() {
+        assertTrue(build("<Notes Items=\"{Binding chests}\" Selected=\"{Binding selected}\"><Note Title=\"{Binding name}\"><t:probe Number=\"{Binding amount}\" Text=\"{Binding $root.text}\"/></Note></Notes>").note() != null);
+        fails("<Notes Items=\"{Binding chests}\" Selected=\"{Binding selected}\"/>", "needs a <Note> inside");
+        fails("<Notes Items=\"{Binding chests}\" Selected=\"{Binding selected}\"><Note Title=\"{Binding wrong}\"/></Notes>", "wrong");
+        fails("<Notes Items=\"{Binding chests}\"><Note/></Notes>", "needs the attribute Selected");
+        fails("<Note/><Note/>", "only one <Note>");
+        fails("<Column><Note/></Column>", "Note");
+    }
 }

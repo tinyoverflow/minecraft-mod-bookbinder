@@ -204,7 +204,7 @@ public final class EntryView<T> extends Container {
     }
 
     /** Puts a header above entries that follow each other and belong together. The entries have to be in the right order already.
-     *  @param group what entries of the same group have in common
+     *  @param group what entries of the same group have in common. Entries without a group are null and have no header
      *  @param header creates the header from the first entry of a group. All headers are as high as the first one */
     public EntryView<T> setGroups(Function<T, ?> group, Function<T, ? extends BookWidget> header) {
         this.group = group;
@@ -217,6 +217,12 @@ public final class EntryView<T> extends Container {
     private void findGroups() {
         // Not a List.copyOf, a group can be null.
         groups = group == null ? List.of() : values.stream().<Object>map(group).toList();
+    }
+
+    /** The first entry that has a group, -1 if there is none. */
+    private int firstGroup() {
+        for (int i = 0; i < groups.size(); i++) if (groups.get(i) != null) return i;
+        return -1;
     }
 
     private BookWidget header(int index) {
@@ -257,7 +263,7 @@ public final class EntryView<T> extends Container {
         int width = Math.max(1, (room - gap * (columns - 1)) / columns);
         int left = Math.max(0, (room - columns * width - gap * (columns - 1)) / 2);
         int height = entryHeight > 0 ? entryHeight : values.isEmpty() ? 1 : look == null ? usualHeight() : Math.max(1, tile(0).wantedHeight(width - 2 * padding) + 2 * padding);
-        int header = group == null || values.isEmpty() ? 0 : Math.max(1, header(0).wantedHeight(room));
+        int header = firstGroup() < 0 ? 0 : Math.max(1, header(firstGroup()).wantedHeight(room));
         int[] rows = new int[values.size()];
         int[] headers = new int[rows.length];
         int y = 0;
@@ -271,8 +277,10 @@ public final class EntryView<T> extends Container {
             }
             if (starts) {
                 if (i > 0) y += GROUP_GAP;
-                headers[i] = y;
-                y += header;
+                if (groups.get(i) != null) {
+                    headers[i] = y;
+                    y += header;
+                }
             }
             rows[i] = y;
             this.column[i] = column++;

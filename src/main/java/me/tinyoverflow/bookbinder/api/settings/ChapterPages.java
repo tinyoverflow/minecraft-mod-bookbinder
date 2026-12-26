@@ -55,7 +55,7 @@ final class ChapterPages implements Pages {
         int bottom = contents == null ? 204 : 182;
         list = new EntryView<SettingsCategory>(new Area(14, 51, 176, bottom - 51), this::look, this::choose).setGap(2).setEntryHeight(17);
         if (chapter.getCategories().stream().anyMatch(it -> it.getGroup() != null)) {
-            list.setGroups(it -> it.getGroup() == null ? null : it.getGroup().getString(), it -> new TextLine(it.getGroup() == null ? Component.empty() : it.getGroup()).setStyle(TextStyle.MUTED).setHeight(Length.fixed(13)));
+            list.setGroups(it -> it.getGroup() == null ? null : it.getGroup().getString(), it -> new TextLine(it.getGroup()).setStyle(TextStyle.MUTED).setHeight(Length.fixed(13)));
         }
         leftWidgets.add(list);
         if (contents != null) leftWidgets.add(new TextButton(new Area(14, 187, 176, 17), Component.translatable("bookbinder.settings.all"), ButtonStyle.NORMAL, contents));

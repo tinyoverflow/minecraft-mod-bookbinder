@@ -36,6 +36,7 @@ public class GenerateTextures {
             0x211b18, 0x120e0c, 0x4a3e36, 0x4c3a28, 0x96402a));
 
     public static void main(String[] args) throws IOException {
+        save(Path.of("src/main/resources/assets/bookbinder/icon.png"), icon(THEMES.get("light")));
         for (var entry : THEMES.entrySet()) {
             String name = entry.getKey();
             Theme t = entry.getValue();
@@ -56,6 +57,68 @@ public class GenerateTextures {
             stretch(dir, "scroll_thumb", thumb(t), 1);
             for (int i = 0; i < CRUMPLES; i++) save(GUI.resolve("note/" + name + "_" + i + ".png"), crumple(name.equals("dark"), i));
         }
+    }
+
+    /** An open book that is being sewn. 32 pixels wide, enlarged to 512. */
+    static BufferedImage icon(Theme t) {
+        int red = 0xb5472f, redLight = 0xd9694c, redDark = 0x7d2c1c;
+        int steel = 0xc3ccd4, steelLight = 0xf4f8fb, steelDark = 0x7d8993;
+        var small = draw(32, 32, g -> {
+            rect(g, t.outline, 1, 10, 30, 21);
+            rect(g, t.outline, 0, 11, 32, 19);
+            rect(g, t.leather, 1, 11, 30, 19);
+            rect(g, t.leatherLight, 1, 11, 30, 1);
+            rect(g, t.leatherDark, 1, 29, 30, 1);
+            for (int[] c : new int[][] {{1, 11}, {28, 11}, {1, 27}, {28, 27}}) {
+                rect(g, t.brass, c[0], c[1], 3, 3);
+                rect(g, t.brassLight, c[0], c[1], 3, 1);
+                rect(g, t.brassDark, c[0], c[1] + 2, 3, 1);
+            }
+            rect(g, t.page, 3, 12, 26, 16);
+            rect(g, mix(t.page, 0xffffff, .5), 3, 12, 26, 1);
+            rect(g, t.pageMiddle, 3, 26, 26, 1);
+            rect(g, t.pageEdge, 3, 27, 26, 1);
+            rect(g, t.pageMiddle, 13, 12, 6, 15);
+            rect(g, t.pageEdge, 15, 12, 2, 16);
+            // Text, and room for the needle
+            for (int i = 0; i < 4; i++) rect(g, t.pageEdge, 5, 15 + 3 * i, i == 3 ? 4 : 7, 1);
+            for (int i = 2; i < 4; i++) rect(g, t.pageEdge, 20, 15 + 3 * i, i == 3 ? 4 : 7, 1);
+            // Stitches
+            for (int y = 15; y < 27; y += 4) {
+                rect(g, red, 16, y, 1, 2);
+                rect(g, redLight, 15, y, 1, 2);
+                rect(g, redDark, 15, y + 2, 2, 1);
+            }
+            // The needle, from its tip to the eye
+            var needle = draw(32, 32, n -> {
+                dots(n, steel, 19, 14, 20, 14, 21, 13);
+                dots(n, steelLight, 20, 13, 21, 12, 22, 11, 23, 10, 24, 9, 25, 8, 25, 7, 26, 6, 27, 5, 28, 4, 29, 4);
+                dots(n, steelDark, 22, 12, 23, 11, 24, 10, 25, 9, 26, 8, 27, 7, 28, 6, 29, 5);
+                dots(n, redLight, 26, 7, 27, 6, 28, 5);
+            });
+            var thread = draw(32, 32, n -> dots(n, redLight, 26, 6, 25, 5, 24, 4, 23, 3, 22, 2, 21, 2, 20, 1, 19, 1, 18, 1, 17, 1, 16, 2, 15, 2,
+                14, 3, 13, 4, 13, 5, 12, 6, 12, 7, 12, 8, 13, 9, 13, 10, 14, 11, 14, 12, 15, 13, 15, 14));
+            for (var layer : new BufferedImage[] {needle, thread}) {
+                for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
+                    if (layer.getRGB(x, y) != 0) {
+                        rect(g, t.outline, x - 1, y, 3, 1);
+                        rect(g, t.outline, x, y - 1, 1, 3);
+                    }
+                }
+                g.setComposite(AlphaComposite.SrcOver);
+                g.drawImage(layer, 0, 0, null);
+            }
+            // The thread hides the needle only in front of the eye.
+            dots(g, steelLight, 25, 7, 27, 5, 28, 4, 26, 7);
+            dots(g, redLight, 26, 6, 27, 6);
+            rect(g, redLight, 15, 15, 1, 2);
+        });
+        return draw(512, 512, g -> g.drawImage(small, 0, 0, 512, 512, null));
+    }
+
+    /** @param points x and y in turn */
+    static void dots(Graphics2D g, int rgb, int... points) {
+        for (int i = 0; i < points.length; i += 2) rect(g, rgb, points[i], points[i + 1], 1, 1);
     }
 
     static BufferedImage book(Theme t) {

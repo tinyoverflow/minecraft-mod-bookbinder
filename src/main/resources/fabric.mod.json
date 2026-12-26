@@ -10,6 +10,7 @@
     "issues": "https://github.com/tinyoverflow/minecraft-mod-bookbinder/issues"
   },
   "license": "LGPL-3.0-only",
+  "icon": "assets/bookbinder/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": ["me.tinyoverflow.bookbinder.internal.BookbinderClient"],

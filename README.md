@@ -1,3 +1,5 @@
+<img src="src/main/resources/assets/bookbinder/icon.png" alt="" width="96">
+
 # Bookbinder
 
 A library for client-side Fabric mods whose screens look like an open book. It brings the book itself, its light, dark and resource pack designs, and the building blocks for the pages: tabs, buttons, text fields, lists that scroll, item slots and tooltips.

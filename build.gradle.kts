@@ -146,6 +146,21 @@ tasks.test { useJUnitPlatform() }
 
 publishing {
     publications {
-        create<MavenPublication>("library") { from(components["java"]) }
+        create<MavenPublication>("library") {
+            from(components["java"])
+            pom {
+                name = "Bookbinder"
+                description = "Book-style screens and building blocks for client-side Fabric mods."
+                url = "https://github.com/tinyoverflow/minecraft-mod-bookbinder"
+                licenses {
+                    license {
+                        name = "LGPL-3.0-only"
+                        url = "https://www.gnu.org/licenses/lgpl-3.0.html"
+                    }
+                }
+                developers { developer { name = "tinyoverflow" } }
+                scm { url = "https://github.com/tinyoverflow/minecraft-mod-bookbinder" }
+            }
+        }
     }
 }

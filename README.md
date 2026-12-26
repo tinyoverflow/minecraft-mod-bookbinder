@@ -32,6 +32,8 @@ In your `fabric.mod.json`, require at least the version you build against:
 
 Keep this number up to date. If the player has a separate Bookbinder jar in the mods folder, Fabric Loader prefers it over the embedded ones, even if it is older. The minimum version makes it skip a jar that is too old for your mod.
 
+If several mods bring different versions of Bookbinder, all of them share the newest one. That is why what `me.tinyoverflow.bookbinder.api` offers is only ever extended: a mod built against an old version keeps working.
+
 ## A first book
 
 ```java
@@ -256,6 +258,8 @@ You need JDK 25.
 ./gradlew runClientGameTest     # tests in a real client, needs a display
 ./gradlew runClientGameTest -PwithModMenu   # the same next to Mod Menu
 ```
+
+`api.txt` lists everything that mods can use. The tests write it again when something changes and fail once. New lines are fine, but once a version is released, lines must not disappear or change.
 
 ## License
 

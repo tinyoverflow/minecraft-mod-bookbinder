@@ -1,0 +1,953 @@
+public final class Animations extends java.lang.Object
+    public static boolean areEnabled()
+
+public final record Area extends java.lang.Record
+    public boolean contains(double,double)
+    public double getCenterX()
+    public double getCenterY()
+    public final boolean equals(java.lang.Object)
+    public final int hashCode()
+    public final java.lang.String toString()
+    public int h()
+    public int w()
+    public int x()
+    public int y()
+    public Area at(int,int)
+    public Area intersect(Area)
+    public Area(int,int,int,int)
+
+public final class BookColor extends java.lang.Object
+    public boolean equals(java.lang.Object)
+    public int getDark()
+    public int getLight()
+    public int hashCode()
+    public java.lang.String toString()
+    public static final java.util.List<BookColor> PALETTE
+    public static final BookColor BLUE
+    public static final BookColor GOLD
+    public static final BookColor GRAY
+    public static final BookColor GREEN
+    public static final BookColor ORANGE
+    public static final BookColor PURPLE
+    public static final BookColor RED
+    public static BookColor of(int)
+    public static BookColor of(int,int)
+
+public final record BookField extends java.lang.Record
+    public boolean home()
+    public final boolean equals(java.lang.Object)
+    public final int hashCode()
+    public final java.lang.String toString()
+    public java.util.function.BooleanSupplier visible()
+    public Area area()
+    public BookField(net.minecraft.client.gui.components.AbstractWidget,Area,java.util.function.BooleanSupplier,boolean)
+    public net.minecraft.client.gui.components.AbstractWidget box()
+
+public final enum BookGround extends java.lang.Enum<BookGround>
+    public static final BookGround LIST
+    public static final BookGround NOTE
+    public static final BookGround PAGE
+    public static BookGround valueOf(java.lang.String)
+    public static BookGround[] values()
+
+public final enum BookIcon extends java.lang.Enum<BookIcon>
+    public int getHeight()
+    public int getWidth()
+    public static final BookIcon ARROW
+    public static final BookIcon ASCENDING
+    public static final BookIcon CHECK
+    public static final BookIcon CROSS
+    public static final BookIcon DELETE
+    public static final BookIcon DESCENDING
+    public static final BookIcon MINUS
+    public static final BookIcon NEXT
+    public static final BookIcon NOTHING
+    public static final BookIcon PLUS
+    public static final BookIcon PREVIOUS
+    public static final BookIcon RELOAD
+    public static final BookIcon SEARCH
+    public static final BookIcon SORT
+    public static final BookIcon UP
+    public static BookIcon valueOf(java.lang.String)
+    public static BookIcon[] values()
+
+public final class BookInfo extends java.lang.Object
+    public java.util.List<BookInfo$Tab> getTabs()
+    public BookInfo withTab(net.minecraft.resources.Identifier,net.minecraft.network.chat.Component)
+    public net.minecraft.network.chat.Component getTitle()
+    public net.minecraft.resources.Identifier getId()
+    public static BookInfo of(net.minecraft.resources.Identifier,net.minecraft.network.chat.Component)
+
+public static final class BookInfo$Tab extends java.lang.Object
+    public net.minecraft.network.chat.Component getTitle()
+    public net.minecraft.resources.Identifier getId()
+
+public final class BookNote<T> extends java.lang.Object
+    public BookNote(java.util.function.Supplier<? extends java.util.List<T>>,java.util.function.Supplier<? extends T>,java.util.function.Function<? super T, ? extends widget.BookWidget>)
+    public BookNote<T> setPosition(java.util.function.ToIntFunction<? super T>)
+    public BookNote<T> setQuery(java.util.function.Supplier<SearchQuery>)
+    public BookNote<T> setTitle(java.util.function.Function<? super T, net.minecraft.network.chat.Component>)
+    public BookNote<T> setVisible(java.util.function.BooleanSupplier)
+    public static BookNote<?> of(net.minecraft.network.chat.Component,widget.BookWidget)
+
+public abstract interface BookPage
+    public abstract void draw(Pen,float)
+    public default boolean click(double,double,boolean)
+    public default java.util.List<ScrollArea> scrolls()
+    public default java.util.List<widget.BookWidget> widgets()
+    public default BookNote<?> getNote()
+    public default BookPage withNote(BookNote<?>)
+    public static final BookPage EMPTY
+    public static BookPage left(java.util.function.Supplier<net.minecraft.network.chat.Component>,widget.BookWidget)
+    public static BookPage left(widget.BookWidget)
+    public static BookPage left(net.minecraft.network.chat.Component,widget.BookWidget)
+    public static BookPage right(java.util.function.Supplier<net.minecraft.network.chat.Component>,widget.BookWidget)
+    public static BookPage right(widget.BookWidget)
+    public static BookPage right(net.minecraft.network.chat.Component,widget.BookWidget)
+
+public abstract interface BookSkin
+    public abstract int getColor(BookColor)
+    public abstract int getFieldHint()
+    public abstract int getHover()
+    public abstract int getMark()
+    public abstract int getNo()
+    public abstract int getOutline()
+    public abstract int getSlotFill()
+    public abstract int getSlotMuted()
+    public abstract int getYes()
+    public abstract Ink getField()
+    public abstract Ink label(ButtonStyle,ButtonState)
+    public abstract SkinColors getList()
+    public abstract SkinColors getPage()
+    public abstract void background(net.minecraft.client.gui.GuiGraphicsExtractor,int,int)
+    public abstract void bar(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,int,int,double,double,BookColor)
+    public abstract void button(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,int,int,ButtonStyle,ButtonState)
+    public abstract void cover(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,int,int,BookGround,double)
+    public abstract void listPanel(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,int,int)
+    public abstract void noteShadow(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,int,int)
+    public abstract void roll(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,int)
+    public abstract void scrollbar(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,int,int,int)
+    public abstract void searchField(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,int,int)
+    public abstract void selection(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,int,int,boolean)
+    public abstract void sheet(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,int,int,int)
+    public abstract void slider(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,int,double,boolean)
+    public abstract void slot(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,boolean)
+    public abstract void tab(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,TabSide,boolean)
+    public default void note(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,int,int,int)
+
+public final record BookTab extends java.lang.Record
+    public final boolean equals(java.lang.Object)
+    public final int hashCode()
+    public final java.lang.String toString()
+    public java.util.function.Supplier<net.minecraft.world.item.ItemStack> icon()
+    public BookPage left()
+    public BookPage right()
+    public BookTab(net.minecraft.resources.Identifier,net.minecraft.network.chat.Component,java.util.function.Supplier<net.minecraft.world.item.ItemStack>,BookPage,BookPage)
+    public net.minecraft.network.chat.Component title()
+    public net.minecraft.resources.Identifier id()
+
+public final class BookToast extends java.lang.Object
+    public boolean isStaying()
+    public double getProgress()
+    public java.lang.String getId()
+    public java.lang.String getModId()
+    public BookToast icon(net.minecraft.resources.Identifier)
+    public BookToast icon(net.minecraft.world.item.ItemStack)
+    public BookToast icon(net.minecraft.world.level.ItemLike)
+    public BookToast id(java.lang.String)
+    public BookToast progress(double)
+    public BookToast stay()
+    public BookToast text(net.minecraft.network.chat.Component)
+    public net.minecraft.network.chat.Component getText()
+    public net.minecraft.network.chat.Component getTitle()
+    public net.minecraft.resources.Identifier getSprite()
+    public net.minecraft.world.item.ItemStack getItem()
+    public static BookToast of(java.lang.String,net.minecraft.network.chat.Component)
+
+public abstract interface BookbinderMod
+    public abstract settings.SettingsChapter createSettings()
+    public default java.util.List<BookInfo> getBooks()
+
+public abstract class BookbinderScreen extends net.minecraft.client.gui.screens.Screen
+    protected abstract java.util.List<BookTab> tabs()
+    protected boolean clickPages(double,double,boolean)
+    protected final void addField(BookField)
+    protected final void clickSound()
+    protected final void init()
+    protected BookbinderScreen(net.minecraft.network.chat.Component)
+    protected net.minecraft.resources.Identifier getBookId()
+    protected void closed()
+    protected void initBook()
+    protected void rebuildWidgets()
+    protected void setInitialFocus()
+    protected void tabOpened(BookTab)
+    public boolean charTyped(net.minecraft.client.input.CharacterEvent)
+    public boolean isPauseScreen()
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent)
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent,boolean)
+    public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent,double,double)
+    public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent)
+    public boolean mouseScrolled(double,double,double,double)
+    public final double screenX(double)
+    public final double screenY(double)
+    public final Area getSettingsTabArea()
+    public final Area getTabArea(net.minecraft.resources.Identifier)
+    public final BookTab getTab()
+    public final void openTab(BookTab)
+    public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,float)
+    public void removed()
+
+public final enum ButtonState extends java.lang.Enum<ButtonState>
+    public static final ButtonState DISABLED
+    public static final ButtonState HOVERED
+    public static final ButtonState NORMAL
+    public static ButtonState valueOf(java.lang.String)
+    public static ButtonState[] values()
+
+public final enum ButtonStyle extends java.lang.Enum<ButtonStyle>
+    public static final ButtonStyle NORMAL
+    public static final ButtonStyle PRIMARY
+    public static ButtonStyle valueOf(java.lang.String)
+    public static ButtonStyle[] values()
+
+public final enum Design extends java.lang.Enum<Design>
+    public static final Design DARK
+    public static final Design LIGHT
+    public static final Design PACK
+    public static Design valueOf(java.lang.String)
+    public static Design[] values()
+
+public final record Ink extends java.lang.Record
+    public boolean shadow()
+    public final boolean equals(java.lang.Object)
+    public final int hashCode()
+    public final java.lang.String toString()
+    public int color()
+    public Ink(int,boolean)
+
+public final class Pen extends java.lang.Object
+    public boolean hovers(Area)
+    public double getMouseX()
+    public double getMouseY()
+    public int measure(java.lang.String)
+    public java.util.List<net.minecraft.network.chat.Component> getTooltip()
+    public BookGround getGround()
+    public BookSkin getSkin()
+    public Pen(net.minecraft.client.gui.GuiGraphicsExtractor,net.minecraft.client.gui.Font,BookSkin,double,double)
+    public SkinColors getColors()
+    public net.minecraft.client.gui.Font getFont()
+    public net.minecraft.client.gui.GuiGraphicsExtractor getGraphics()
+    public void badge(java.lang.String,int,int)
+    public void button(Area,java.lang.String)
+    public void button(Area,java.lang.String,ButtonStyle,boolean)
+    public void button(Area,BookIcon,boolean)
+    public void clip(Area,java.lang.Runnable)
+    public void heading(java.lang.String,int)
+    public void icon(BookIcon,int,int,int)
+    public void leader(int,int,int)
+    public void line(int,int,int,int)
+    public void marked(java.lang.String,int,int,int,boolean,SearchQuery)
+    public void paragraph(java.lang.String,int,int,int)
+    public void paragraph(java.lang.String,int,int,int,int)
+    public void setGround(BookGround)
+    public void setTooltip(java.util.List<net.minecraft.network.chat.Component>)
+    public void text(java.lang.String,int,int,int)
+    public void text(java.lang.String,int,int,int,boolean)
+    public void textCenter(java.lang.String,int,int,int)
+    public void textCenter(java.lang.String,int,int,int,boolean)
+    public void textRight(java.lang.String,int,int,int)
+    public void textRight(java.lang.String,int,int,int,boolean)
+
+public final class ProgressBar extends java.lang.Object
+    public double getLost()
+    public double getShown()
+    public ProgressBar()
+    public void draw(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,int,int,BookColor)
+    public void setAnimated(boolean)
+    public void setShowsLoss(boolean)
+    public void setValue(double)
+    public void step(double)
+
+public final class ScrollArea extends java.lang.Object
+    public boolean canScroll()
+    public boolean drag(double)
+    public boolean grab(double,double)
+    public double getFadeAbove()
+    public double getFadeBelow()
+    public int getContent()
+    public int getMax()
+    public int getOffset()
+    public int getTarget()
+    public Area getView()
+    public ScrollArea setGround(BookGround)
+    public ScrollArea setOverhang(int)
+    public ScrollArea(Area,int)
+    public void draw(Pen)
+    public void draw(Pen,java.lang.Runnable)
+    public void release()
+    public void reset()
+    public void reveal(int,int)
+    public void scrollBy(double)
+    public void setContent(int)
+    public void setOffset(int)
+    public void setView(Area)
+    public void step(double)
+
+public final class SearchQuery extends java.lang.Object
+    public boolean isEmpty()
+    public boolean matches(java.lang.String...)
+    public java.lang.String getText()
+    public java.util.List<SearchQuery$Range> marks(java.lang.String)
+    public java.util.OptionalInt rate(java.lang.String...)
+    public static final SearchQuery EMPTY
+    public static SearchQuery of(java.lang.String)
+
+public static final record SearchQuery$Range extends java.lang.Record
+    public final boolean equals(java.lang.Object)
+    public final int hashCode()
+    public final java.lang.String toString()
+    public int end()
+    public int start()
+    public SearchQuery$Range(int,int)
+
+public final record SkinColors extends java.lang.Record
+    public boolean shadow()
+    public final boolean equals(java.lang.Object)
+    public final int hashCode()
+    public final java.lang.String toString()
+    public int heading()
+    public int line()
+    public int muted()
+    public int number()
+    public int text()
+    public SkinColors(int,int,int,int,int,boolean)
+
+public final class Skins extends java.lang.Object
+    public static boolean isServerOverride()
+    public static BookSkin active()
+    public static Design getDesign()
+    public static void adoptDesign(Design)
+
+public final class Spring extends java.lang.Object
+    public boolean isResting()
+    public double getTarget()
+    public double getValue()
+    public double getVelocity()
+    public Spring(double)
+    public Spring(double,double)
+    public void jumpTo(double)
+    public void setTarget(double)
+    public void step(double)
+
+public final enum TabSide extends java.lang.Enum<TabSide>
+    public boolean isHorizontal()
+    public static final TabSide BOTTOM
+    public static final TabSide LEFT
+    public static final TabSide RIGHT
+    public static final TabSide TOP
+    public static TabSide valueOf(java.lang.String)
+    public static TabSide[] values()
+
+public final class TextLayout extends java.lang.Object
+    public static java.lang.String fit(java.lang.String,int,java.util.function.ToIntFunction<java.lang.String>)
+    public static java.util.List<java.lang.String> wrap(java.lang.String,int,java.util.function.ToIntFunction<java.lang.String>)
+    public static java.util.List<java.lang.String> wrap(java.lang.String,int,java.util.function.ToIntFunction<java.lang.String>,int)
+
+public final class Toasts extends java.lang.Object
+    public static void close(java.lang.String,java.lang.String)
+    public static void show(BookToast)
+
+public final class settings.BookbinderSettings extends java.lang.Object
+    public static boolean has(java.lang.String)
+    public static java.util.Set<java.lang.String> getMods()
+    public static net.minecraft.client.gui.screens.Screen createScreen(net.minecraft.client.gui.screens.Screen)
+    public static net.minecraft.client.gui.screens.Screen createScreen(net.minecraft.client.gui.screens.Screen,java.lang.String)
+
+public final class settings.Setting<T> extends java.lang.Object
+    public settings.Setting<T> setDescription(java.util.function.Function<? super T, net.minecraft.network.chat.Component>)
+    public settings.Setting<T> setDescription(net.minecraft.network.chat.Component)
+    public settings.Setting<T> setPicture(java.util.function.Function<? super T, widget.Picture>)
+    public static <T> settings.Setting<T> choice(net.minecraft.network.chat.Component,java.util.List<T>,java.util.function.Function<T, net.minecraft.network.chat.Component>,settings.SettingValue<T>)
+    public static settings.Setting<java.lang.Boolean> toggle(net.minecraft.network.chat.Component,settings.SettingValue<java.lang.Boolean>)
+    public static settings.Setting<java.lang.Integer> color(net.minecraft.network.chat.Component,settings.SettingValue<java.lang.Integer>)
+    public static settings.Setting<java.lang.Integer> number(net.minecraft.network.chat.Component,widget.NumberRange,java.util.function.IntFunction<net.minecraft.network.chat.Component>,settings.SettingValue<java.lang.Integer>)
+    public static settings.Setting<java.lang.Integer> slider(net.minecraft.network.chat.Component,widget.NumberRange,java.util.function.IntFunction<net.minecraft.network.chat.Component>,settings.SettingValue<java.lang.Integer>)
+    public static settings.Setting<java.lang.String> text(net.minecraft.network.chat.Component,settings.SettingValue<java.lang.String>)
+    public static settings.Setting<java.lang.Void> action(net.minecraft.network.chat.Component,net.minecraft.network.chat.Component,net.minecraft.network.chat.Component,net.minecraft.network.chat.Component,java.lang.Runnable)
+
+public final class settings.SettingValue<T> extends java.lang.Object
+    public T get()
+    public T getDefault()
+    public static <T> settings.SettingValue<T> of(T,java.util.function.Supplier<? extends T>,java.util.function.Consumer<? super T>)
+    public void set(T)
+
+public final class settings.SettingsCategory extends java.lang.Object
+    public settings.SettingsCategory add(settings.Setting<?>...)
+    public settings.SettingsCategory setDescription(net.minecraft.network.chat.Component)
+    public settings.SettingsCategory setGroup(net.minecraft.network.chat.Component)
+    public settings.SettingsCategory setPage(java.util.function.Supplier<? extends BookPage>,net.minecraft.network.chat.Component...)
+    public settings.SettingsCategory setUnavailable(java.util.function.Supplier<net.minecraft.network.chat.Component>)
+
+public final class settings.SettingsChapter extends java.lang.Object
+    public settings.SettingsCategory addCategory(java.lang.String,net.minecraft.network.chat.Component)
+    public settings.SettingsChapter()
+
+public final class settings.SettingsFile extends java.lang.Object
+    public <E extends java.lang.Enum<E>> settings.SettingValue<E> choice(java.lang.String,E)
+    public <T> settings.SettingValue<T> choice(java.lang.String,java.util.List<T>,java.util.function.Function<T, java.lang.String>,T)
+    public settings.SettingValue<java.lang.Boolean> toggle(java.lang.String,boolean)
+    public settings.SettingValue<java.lang.Integer> number(java.lang.String,int)
+    public settings.SettingValue<java.lang.String> text(java.lang.String,java.lang.String)
+    public static settings.SettingsFile of(java.lang.String)
+
+public final enum widget.Align extends java.lang.Enum<widget.Align>
+    public static final widget.Align CENTER
+    public static final widget.Align END
+    public static final widget.Align START
+    public static widget.Align valueOf(java.lang.String)
+    public static widget.Align[] values()
+
+public final class widget.Badge extends widget.BookWidget
+    public int getContentWidth()
+    public widget.Badge(java.util.function.Supplier<net.minecraft.network.chat.Component>)
+    public void draw(Pen,float)
+
+public final class widget.Bar extends widget.BookWidget
+    public int getMinWidth()
+    public widget.Bar setShowsLoss(boolean)
+    public widget.Bar(java.util.function.DoubleSupplier,java.util.function.Supplier<BookColor>)
+    public void draw(Pen,float)
+
+public abstract class widget.BookOverlay extends widget.BookWidget
+    protected abstract void opened()
+    protected widget.BookOverlay()
+    public boolean dims()
+    public final boolean acceptsClick(boolean)
+    public final boolean isOpen()
+    public final boolean isShowing()
+    public final double getProgress()
+    public final void close()
+    public final void hide()
+    public final void open()
+
+public abstract class widget.BookWidget extends java.lang.Object
+    protected widget.BookWidget(Area)
+    public abstract void draw(Pen,float)
+    public boolean click(double,double,boolean)
+    public boolean key(net.minecraft.client.input.KeyEvent)
+    public final boolean isVisible()
+    public final Area getArea()
+    public final widget.BookWidget setHeight(widget.Length)
+    public final widget.BookWidget setVisible(java.util.function.BooleanSupplier)
+    public final widget.BookWidget setWidth(widget.Length)
+    public final widget.Length getHeight()
+    public final widget.Length getWidth()
+    public int getContentHeight(int)
+    public int getContentWidth()
+    public int getMinHeight(int)
+    public int getMinWidth()
+    public java.util.List<? extends widget.BookWidget> getChildren()
+    public BookField getField()
+    public ScrollArea getScroll()
+    public widget.BookOverlay getOverlay()
+    public void drag(double,double)
+    public void release()
+    public void setArea(Area)
+
+public final class widget.ChoiceRow<T> extends widget.SettingRow
+    public T getPeeked()
+    public boolean click(double,double,boolean)
+    public widget.BookOverlay getOverlay()
+    public widget.ChoiceRow(int,int,net.minecraft.network.chat.Component,java.util.List<T>,java.util.function.Function<T, net.minecraft.network.chat.Component>,java.util.function.Supplier<T>,java.util.function.Consumer<T>)
+    public widget.ChoiceRow(net.minecraft.network.chat.Component,java.util.List<T>,java.util.function.Function<T, net.minecraft.network.chat.Component>,java.util.function.Supplier<T>,java.util.function.Consumer<T>)
+    public void draw(Pen,float)
+
+public final class widget.ColorPicker extends widget.BookWidget
+    public boolean click(double,double,boolean)
+    public BookField getField()
+    public widget.ColorPicker(net.minecraft.network.chat.Component,java.util.function.IntSupplier,java.util.function.IntConsumer)
+    public void drag(double,double)
+    public void draw(Pen,float)
+    public void release()
+
+public final class widget.ColorRow extends widget.SettingRow
+    public boolean click(double,double,boolean)
+    public widget.BookOverlay getOverlay()
+    public widget.ColorRow(int,int,net.minecraft.network.chat.Component,java.util.function.IntSupplier,java.util.function.IntConsumer)
+    public widget.ColorRow(net.minecraft.network.chat.Component,java.util.function.IntSupplier,java.util.function.IntConsumer)
+    public void draw(Pen,float)
+
+public final class widget.Column extends widget.Container
+    public int getContentHeight(int)
+    public int getContentWidth()
+    public int getMinHeight(int)
+    public int getMinWidth()
+    public java.util.List<widget.BookWidget> getChildren()
+    public ScrollArea getScroll()
+    public widget.Column add(widget.BookWidget)
+    public widget.Column setAlign(widget.Align)
+    public widget.Column setScrolling()
+    public widget.Column setWidgets(java.util.List<? extends widget.BookWidget>)
+    public widget.Column(int)
+    public widget.Column(Area,int)
+    public void draw(Pen,float)
+    public void setArea(Area)
+
+public abstract class widget.Composite extends widget.Container
+    protected final void setContent(widget.BookWidget)
+    protected widget.Composite()
+    public int getContentHeight(int)
+    public int getContentWidth()
+    public int getMinHeight(int)
+    public int getMinWidth()
+    public java.util.List<widget.BookWidget> getChildren()
+
+public final class widget.ConfirmButton extends widget.BookWidget
+    public boolean click(double,double,boolean)
+    public int getContentWidth()
+    public widget.BookOverlay getOverlay()
+    public widget.ConfirmButton setEnabled(java.util.function.BooleanSupplier)
+    public widget.ConfirmButton setStyle(ButtonStyle)
+    public widget.ConfirmButton(java.util.function.Supplier<net.minecraft.network.chat.Component>,java.util.function.Supplier<net.minecraft.network.chat.Component>,java.util.function.Supplier<net.minecraft.network.chat.Component>,java.util.function.Supplier<net.minecraft.network.chat.Component>,java.lang.Runnable)
+    public widget.ConfirmButton(Area,java.util.function.Supplier<net.minecraft.network.chat.Component>,java.util.function.Supplier<net.minecraft.network.chat.Component>,java.util.function.Supplier<net.minecraft.network.chat.Component>,java.util.function.Supplier<net.minecraft.network.chat.Component>,java.lang.Runnable)
+    public widget.ConfirmButton(Area,net.minecraft.network.chat.Component,net.minecraft.network.chat.Component,net.minecraft.network.chat.Component,net.minecraft.network.chat.Component,java.lang.Runnable)
+    public widget.ConfirmButton(net.minecraft.network.chat.Component,net.minecraft.network.chat.Component,net.minecraft.network.chat.Component,net.minecraft.network.chat.Component,java.lang.Runnable)
+    public void draw(Pen,float)
+
+public final class widget.DataGrid<T> extends widget.Container
+    public T getSelected()
+    public boolean click(double,double,boolean)
+    public int getContentHeight(int)
+    public int getContentWidth()
+    public int getMinHeight(int)
+    public int getMinWidth()
+    public java.util.List<widget.BookWidget> getChildren()
+    public ScrollArea getScroll()
+    public widget.DataGrid(java.util.List<widget.DataGrid$GridColumn<T>>)
+    public widget.DataGrid(java.util.List<widget.DataGrid$GridColumn<T>>,java.util.function.Consumer<T>)
+    public widget.DataGrid<T> setColumnLines(java.util.function.BooleanSupplier)
+    public widget.DataGrid<T> setFrame(java.util.function.BooleanSupplier)
+    public widget.DataGrid<T> setHeaderLine(java.util.function.BooleanSupplier)
+    public widget.DataGrid<T> setLineColor(java.util.function.Supplier<BookColor>)
+    public widget.DataGrid<T> setOrder(widget.SortOrder)
+    public widget.DataGrid<T> setRowHeight(int)
+    public widget.DataGrid<T> setRowLines(java.util.function.BooleanSupplier)
+    public widget.SortOrder getOrder()
+    public void draw(Pen,float)
+    public void setEntries(java.util.List<T>)
+    public void setHint(java.util.function.Supplier<net.minecraft.network.chat.Component>,java.util.function.Supplier<net.minecraft.network.chat.Component>)
+    public void setSelected(T)
+
+public static final class widget.DataGrid$GridColumn<T> extends java.lang.Object
+    public widget.DataGrid$GridColumn<T> withAlign(widget.Align)
+    public widget.DataGrid$GridColumn<T> withDescendingFirst()
+    public widget.DataGrid$GridColumn<T> withSort(java.util.Comparator<T>)
+    public widget.DataGrid$GridColumn<T> withWidth(widget.Length)
+    public static <T> widget.DataGrid$GridColumn<T> of(java.util.function.Supplier<net.minecraft.network.chat.Component>,java.util.function.Function<T, ? extends widget.BookWidget>)
+    public static <T> widget.DataGrid$GridColumn<T> of(net.minecraft.network.chat.Component,java.util.function.Function<T, ? extends widget.BookWidget>)
+    public static <T> widget.DataGrid$GridColumn<T> ofText(net.minecraft.network.chat.Component,java.util.function.Function<T, net.minecraft.network.chat.Component>)
+
+public final class widget.EmptyHint extends widget.BookWidget
+    public int getContentWidth()
+    public int getMinWidth()
+    public widget.EmptyHint(java.util.function.Supplier<net.minecraft.network.chat.Component>,java.util.function.Supplier<net.minecraft.network.chat.Component>)
+    public widget.EmptyHint(Area,java.util.function.Supplier<net.minecraft.network.chat.Component>,java.util.function.Supplier<net.minecraft.network.chat.Component>)
+    public widget.EmptyHint(Area,net.minecraft.network.chat.Component,net.minecraft.network.chat.Component)
+    public widget.EmptyHint(net.minecraft.network.chat.Component,net.minecraft.network.chat.Component)
+    public void draw(Pen,float)
+
+public final class widget.EntryView<T> extends widget.Container
+    public T getSelected()
+    public boolean click(double,double,boolean)
+    public int getContentHeight(int)
+    public int getContentWidth()
+    public int getMinHeight(int)
+    public int getMinWidth()
+    public java.util.List<T> getEntries()
+    public java.util.List<widget.BookWidget> getChildren()
+    public Area getEntryArea(T)
+    public ScrollArea getScroll()
+    public widget.EntryView(int,java.util.function.Function<T, ? extends widget.BookWidget>,java.util.function.Consumer<T>)
+    public widget.EntryView(java.util.function.Function<T, widget.EntryView$Entry>,java.util.function.Consumer<T>)
+    public widget.EntryView(Area,int,java.util.function.Function<T, ? extends widget.BookWidget>,java.util.function.Consumer<T>)
+    public widget.EntryView(Area,java.util.function.Function<T, widget.EntryView$Entry>,java.util.function.Consumer<T>)
+    public widget.EntryView<T> setDoubleClick(java.util.function.Consumer<T>)
+    public widget.EntryView<T> setEntryHeight(int)
+    public widget.EntryView<T> setGap(int)
+    public widget.EntryView<T> setGroups(java.util.function.Function<T, ?>,java.util.function.Function<T, ? extends widget.BookWidget>)
+    public widget.EntryView<T> setPadding(int)
+    public widget.EntryView<T> setPanel(boolean)
+    public widget.EntryView<T> setTooltip(java.util.function.Function<T, java.util.List<net.minecraft.network.chat.Component>>)
+    public void draw(Pen,float)
+    public void setArea(Area)
+    public void setEntries(java.util.List<T>)
+    public void setHint(java.util.function.Supplier<net.minecraft.network.chat.Component>,java.util.function.Supplier<net.minecraft.network.chat.Component>)
+    public void setHint(net.minecraft.network.chat.Component,net.minecraft.network.chat.Component)
+    public void setQuery(SearchQuery)
+    public void setSelected(T)
+
+public static final class widget.EntryView$Entry extends java.lang.Object
+    public widget.EntryView$Entry withIcon(net.minecraft.world.item.ItemStack)
+    public widget.EntryView$Entry withIcon(net.minecraft.world.level.ItemLike)
+    public widget.EntryView$Entry withLine(net.minecraft.network.chat.Component)
+    public widget.EntryView$Entry withNumber(java.lang.String)
+    public widget.EntryView$Entry withTooltip(java.util.List<net.minecraft.network.chat.Component>)
+    public static widget.EntryView$Entry of(net.minecraft.network.chat.Component)
+
+public final class widget.IconButton extends widget.BookWidget
+    public boolean click(double,double,boolean)
+    public widget.BookOverlay getOverlay()
+    public widget.IconButton setEnabled(java.util.function.BooleanSupplier)
+    public widget.IconButton(int,int,BookIcon,java.util.function.Supplier<net.minecraft.network.chat.Component>,java.lang.Runnable)
+    public widget.IconButton(int,int,BookIcon,net.minecraft.network.chat.Component,java.lang.Runnable)
+    public widget.IconButton(BookIcon,java.util.function.Supplier<net.minecraft.network.chat.Component>,java.lang.Runnable)
+    public widget.IconButton(BookIcon,java.util.function.Supplier<net.minecraft.network.chat.Component>,widget.Popover)
+    public widget.IconButton(BookIcon,net.minecraft.network.chat.Component,java.lang.Runnable)
+    public widget.IconButton(BookIcon,net.minecraft.network.chat.Component,widget.Popover)
+    public static final int SIZE
+    public void draw(Pen,float)
+
+public final class widget.InputButton extends widget.BookWidget
+    public boolean click(double,double,boolean)
+    public widget.BookOverlay getOverlay()
+    public widget.InputButton setRemoves()
+    public widget.InputButton(BookIcon,java.util.function.Supplier<net.minecraft.network.chat.Component>,java.lang.Runnable)
+    public widget.InputButton(BookIcon,java.util.function.Supplier<net.minecraft.network.chat.Component>,widget.BookOverlay)
+    public void draw(Pen,float)
+
+public final class widget.ItemGrid extends widget.BookWidget
+    public boolean click(double,double,boolean)
+    public int getColumns()
+    public int getContentHeight(int)
+    public int getContentWidth()
+    public int getMinHeight(int)
+    public int getMinWidth()
+    public ScrollArea getScroll()
+    public widget.ItemGrid(java.util.function.IntConsumer)
+    public widget.ItemGrid(Area,java.util.function.IntConsumer)
+    public void draw(Pen,float)
+    public void setArea(Area)
+    public void setColumns(int)
+    public void setItems(java.util.List<widget.ItemGrid$Slot>)
+
+public static final class widget.ItemGrid$Slot extends java.lang.Object
+    public widget.ItemGrid$Slot withCount(java.lang.String)
+    public widget.ItemGrid$Slot withFade(boolean)
+    public widget.ItemGrid$Slot withHighlight(boolean)
+    public widget.ItemGrid$Slot withTooltip(java.util.List<net.minecraft.network.chat.Component>)
+    public static widget.ItemGrid$Slot of(net.minecraft.world.item.ItemStack)
+
+public final class widget.ItemIcon extends widget.BookWidget
+    public widget.ItemIcon(java.util.function.Supplier<net.minecraft.world.item.ItemStack>)
+    public widget.ItemIcon(java.util.function.Supplier<net.minecraft.world.item.ItemStack>,int)
+    public void draw(Pen,float)
+
+public final class widget.ItemPicker extends widget.Container
+    public boolean click(double,double,boolean)
+    public int getMinHeight(int)
+    public int getMinWidth()
+    public java.util.List<widget.BookWidget> getChildren()
+    public java.util.List<net.minecraft.world.item.Item> getFound()
+    public ScrollArea getScroll()
+    public widget.ItemPicker(java.util.function.Supplier<net.minecraft.world.item.Item>,java.util.function.Consumer<net.minecraft.world.item.Item>)
+    public void clear()
+    public void draw(Pen,float)
+    public void setArea(Area)
+
+public final class widget.ItemRow extends widget.SettingRow
+    public boolean click(double,double,boolean)
+    public widget.BookOverlay getOverlay()
+    public widget.ItemRow(int,int,net.minecraft.network.chat.Component,java.util.function.Supplier<net.minecraft.world.item.Item>,java.util.function.Consumer<net.minecraft.world.item.Item>)
+    public widget.ItemRow(net.minecraft.network.chat.Component,java.util.function.Supplier<net.minecraft.world.item.Item>,java.util.function.Consumer<net.minecraft.world.item.Item>)
+    public void draw(Pen,float)
+
+public final class widget.Leader extends widget.BookWidget
+    public widget.Leader()
+    public void draw(Pen,float)
+
+public final class widget.Length extends java.lang.Object
+    public boolean equals(java.lang.Object)
+    public int hashCode()
+    public java.lang.String toString()
+    public static final widget.Length CONTENT
+    public static final widget.Length FILL
+    public static widget.Length fill(int)
+    public static widget.Length fixed(int)
+    public static widget.Length parse(java.lang.String)
+    public static widget.Length share(int,int)
+
+public final class widget.Line extends widget.BookWidget
+    public widget.Line()
+    public void draw(Pen,float)
+
+public final record widget.NumberRange extends java.lang.Record
+    public double share(int)
+    public final boolean equals(java.lang.Object)
+    public final int hashCode()
+    public final java.lang.String toString()
+    public int at(double)
+    public int limit(long)
+    public int max()
+    public int min()
+    public int step()
+    public widget.NumberRange(int,int,int)
+
+public final class widget.NumberRow extends widget.SettingRow
+    public boolean click(double,double,boolean)
+    public boolean key(net.minecraft.client.input.KeyEvent)
+    public BookField getField()
+    public widget.NumberRow(int,int,net.minecraft.network.chat.Component,widget.NumberRange,java.util.function.IntFunction<net.minecraft.network.chat.Component>,java.util.function.IntSupplier,java.util.function.IntConsumer)
+    public widget.NumberRow(net.minecraft.network.chat.Component,widget.NumberRange,java.util.function.IntFunction<net.minecraft.network.chat.Component>,java.util.function.IntSupplier,java.util.function.IntConsumer)
+    public void draw(Pen,float)
+
+public final class widget.PageTurner extends widget.BookWidget
+    public boolean click(double,double,boolean)
+    public int getMinWidth()
+    public int getPage()
+    public widget.PageTurner(int,int,int,java.util.function.IntSupplier,java.util.function.IntConsumer)
+    public widget.PageTurner(java.util.function.IntSupplier,java.util.function.IntConsumer)
+    public void draw(Pen,float)
+    public void setPage(int)
+
+public final class widget.Paragraph extends widget.BookWidget
+    public int getContentHeight(int)
+    public int getContentWidth()
+    public int getMinWidth()
+    public widget.Paragraph setAlign(widget.Align)
+    public widget.Paragraph setMaxLines(int)
+    public widget.Paragraph setQuery(java.util.function.Supplier<SearchQuery>)
+    public widget.Paragraph setStyle(widget.TextStyle)
+    public widget.Paragraph(java.util.function.Supplier<net.minecraft.network.chat.Component>)
+    public widget.Paragraph(net.minecraft.network.chat.Component)
+    public void draw(Pen,float)
+
+public final class widget.Picture extends widget.BookWidget
+    public int getContentHeight(int)
+    public int getContentWidth()
+    public int getMinHeight(int)
+    public int getMinWidth()
+    public widget.Picture(Area,net.minecraft.resources.Identifier,int,int)
+    public widget.Picture(net.minecraft.resources.Identifier,int,int)
+    public void draw(Pen,float)
+
+public final class widget.Popover extends widget.BookOverlay
+    public boolean click(double,double,boolean)
+    public boolean dims()
+    public java.util.List<widget.BookWidget> getChildren()
+    public widget.BookWidget getContent()
+    public widget.Popover attachTo(widget.BookWidget)
+    public widget.Popover setAlign(widget.Align)
+    public widget.Popover setCentered()
+    public widget.Popover setPadding(int)
+    public widget.Popover setPrepare(java.lang.Runnable)
+    public widget.Popover(widget.BookWidget)
+    public void drag(double,double)
+    public void draw(Pen,float)
+    public void release()
+
+public final class widget.Row extends widget.Container
+    public int getContentHeight(int)
+    public int getContentWidth()
+    public int getMinHeight(int)
+    public int getMinWidth()
+    public java.util.List<widget.BookWidget> getChildren()
+    public widget.Row add(widget.BookWidget)
+    public widget.Row setAlign(widget.Align)
+    public widget.Row(int)
+    public widget.Row(Area,int)
+
+public final class widget.SearchField extends widget.TextInput
+    public boolean key(net.minecraft.client.input.KeyEvent)
+    public int getMinWidth()
+    public SearchQuery getQuery()
+    public widget.SearchField setSorting(java.util.List<widget.SortField>,java.util.function.Supplier<widget.SortOrder>,java.util.function.Consumer<widget.SortOrder>)
+    public widget.SearchField(Area,net.minecraft.network.chat.Component,java.util.function.Consumer<SearchQuery>)
+    public widget.SearchField(net.minecraft.network.chat.Component,java.util.function.Consumer<SearchQuery>)
+
+public abstract class widget.SettingRow extends widget.BookWidget
+    protected boolean isActive(Pen)
+    protected final int valueColor(Pen)
+    protected final int valueWidth(Pen,java.lang.String,int)
+    protected final void drawTitle(Pen,int,int)
+    protected final void drawValue(Pen,java.lang.String,int,int)
+    protected widget.SettingRow(int,int,int,net.minecraft.network.chat.Component)
+    public final net.minecraft.network.chat.Component getTitle()
+    public final void setHighlighted(java.util.function.BooleanSupplier)
+    public final void setQuery(SearchQuery)
+    public final void setTitle(java.util.function.Supplier<net.minecraft.network.chat.Component>)
+    public int getMinWidth()
+    public static final int HEIGHT
+    public static final int WIDTH
+
+public final class widget.SliderRow extends widget.SettingRow
+    public boolean click(double,double,boolean)
+    public widget.SliderRow(int,int,net.minecraft.network.chat.Component,widget.NumberRange,java.util.function.IntFunction<net.minecraft.network.chat.Component>,java.util.function.IntSupplier,java.util.function.IntConsumer)
+    public widget.SliderRow(net.minecraft.network.chat.Component,widget.NumberRange,java.util.function.IntFunction<net.minecraft.network.chat.Component>,java.util.function.IntSupplier,java.util.function.IntConsumer)
+    public static final int HEIGHT
+    public void drag(double,double)
+    public void draw(Pen,float)
+    public void release()
+
+public final class widget.SortField extends java.lang.Object
+    public widget.SortField withDescendingFirst()
+    public static widget.SortField of(net.minecraft.network.chat.Component)
+
+public final record widget.SortOrder extends java.lang.Record
+    public boolean descending()
+    public final boolean equals(java.lang.Object)
+    public final int hashCode()
+    public final java.lang.String toString()
+    public int field()
+    public widget.SortOrder(int,boolean)
+
+public final class widget.Spacer extends widget.BookWidget
+    public widget.Spacer()
+    public widget.Spacer(int)
+    public void draw(Pen,float)
+
+public final class widget.SwitchRow extends widget.SettingRow
+    public boolean click(double,double,boolean)
+    public widget.SwitchRow(int,int,net.minecraft.network.chat.Component,java.util.function.BooleanSupplier,java.util.function.Consumer<java.lang.Boolean>)
+    public widget.SwitchRow(net.minecraft.network.chat.Component,java.util.function.BooleanSupplier,java.util.function.Consumer<java.lang.Boolean>)
+    public void draw(Pen,float)
+
+public final class widget.TextArea extends widget.BookWidget
+    public int getContentHeight(int)
+    public int getContentWidth()
+    public int getMinHeight(int)
+    public int getMinWidth()
+    public BookField getField()
+    public ScrollArea getScroll()
+    public widget.TextArea setHint(java.util.function.Supplier<net.minecraft.network.chat.Component>)
+    public widget.TextArea setLines(int,int)
+    public widget.TextArea setMaxLength(int)
+    public widget.TextArea(net.minecraft.network.chat.Component,java.util.function.Supplier<java.lang.String>,java.util.function.Consumer<java.lang.String>)
+    public void draw(Pen,float)
+
+public final class widget.TextButton extends widget.BookWidget
+    public boolean click(double,double,boolean)
+    public int getContentWidth()
+    public widget.BookOverlay getOverlay()
+    public widget.TextButton setEnabled(java.util.function.BooleanSupplier)
+    public widget.TextButton(java.util.function.Supplier<net.minecraft.network.chat.Component>,ButtonStyle,java.lang.Runnable)
+    public widget.TextButton(java.util.function.Supplier<net.minecraft.network.chat.Component>,ButtonStyle,widget.Popover)
+    public widget.TextButton(Area,java.util.function.Supplier<net.minecraft.network.chat.Component>,ButtonStyle,java.lang.Runnable)
+    public widget.TextButton(Area,net.minecraft.network.chat.Component,ButtonStyle,java.lang.Runnable)
+    public widget.TextButton(net.minecraft.network.chat.Component,ButtonStyle,java.lang.Runnable)
+    public widget.TextButton(net.minecraft.network.chat.Component,ButtonStyle,widget.Popover)
+    public void draw(Pen,float)
+
+public class widget.TextInput extends widget.Container
+    public boolean key(net.minecraft.client.input.KeyEvent)
+    public final java.lang.String getText()
+    public final widget.TextInput addButton(widget.InputButton)
+    public final widget.TextInput setEnter(java.lang.Runnable)
+    public final widget.TextInput setHint(java.util.function.Supplier<net.minecraft.network.chat.Component>)
+    public final widget.TextInput setHome()
+    public final widget.TextInput setIcon(BookIcon)
+    public final widget.TextInput setMaxLength(int)
+    public final void setText(java.lang.String)
+    public int getMinWidth()
+    public java.util.List<widget.BookWidget> getChildren()
+    public BookField getField()
+    public widget.TextInput(Area,net.minecraft.network.chat.Component,java.util.function.Supplier<java.lang.String>,java.util.function.Consumer<java.lang.String>)
+    public widget.TextInput(net.minecraft.network.chat.Component,java.util.function.Supplier<java.lang.String>,java.util.function.Consumer<java.lang.String>)
+    public void draw(Pen,float)
+
+public final class widget.TextLine extends widget.BookWidget
+    public int getContentWidth()
+    public int getMinWidth()
+    public widget.TextLine setAlign(widget.Align)
+    public widget.TextLine setQuery(java.util.function.Supplier<SearchQuery>)
+    public widget.TextLine setStyle(widget.TextStyle)
+    public widget.TextLine(java.util.function.Supplier<net.minecraft.network.chat.Component>)
+    public widget.TextLine(net.minecraft.network.chat.Component)
+    public void draw(Pen,float)
+
+public final class widget.TextRow extends widget.SettingRow
+    public int getMinWidth()
+    public BookField getField()
+    public widget.TextRow setHint(java.util.function.Supplier<net.minecraft.network.chat.Component>)
+    public widget.TextRow setMaxLength(int)
+    public widget.TextRow(net.minecraft.network.chat.Component,java.util.function.Supplier<java.lang.String>,java.util.function.Consumer<java.lang.String>)
+    public void draw(Pen,float)
+
+public final enum widget.TextStyle extends java.lang.Enum<widget.TextStyle>
+    public static final widget.TextStyle HEADING
+    public static final widget.TextStyle MUTED
+    public static final widget.TextStyle NORMAL
+    public static final widget.TextStyle NUMBER
+    public static widget.TextStyle valueOf(java.lang.String)
+    public static widget.TextStyle[] values()
+
+public final class xml.Attribute extends java.lang.Object
+    public xml.Attribute atLeast(int)
+    public xml.Attribute fallback(java.lang.String)
+    public xml.Attribute passes(java.lang.Class<?>)
+    public xml.Attribute passesEntryOf(java.lang.String)
+    public xml.Attribute required()
+    public xml.Attribute writable()
+    public static <E extends java.lang.Enum<E>> xml.Attribute choice(java.lang.String,java.lang.Class<E>,java.lang.String)
+    public static xml.Attribute color(java.lang.String,java.lang.String)
+    public static xml.Attribute command(java.lang.String,java.lang.String)
+    public static xml.Attribute decimal(java.lang.String,java.lang.String)
+    public static xml.Attribute flag(java.lang.String,java.lang.String)
+    public static xml.Attribute item(java.lang.String,java.lang.String)
+    public static xml.Attribute list(java.lang.String,java.lang.String)
+    public static xml.Attribute number(java.lang.String,java.lang.String)
+    public static xml.Attribute rgb(java.lang.String,java.lang.String)
+    public static xml.Attribute string(java.lang.String,java.lang.String)
+    public static xml.Attribute text(java.lang.String,java.lang.String)
+    public static xml.Attribute value(java.lang.String,java.lang.String)
+
+public final class xml.Attributes extends java.lang.Object
+    public <E extends java.lang.Enum<E>> E choice(java.lang.String,java.lang.Class<E>)
+    public <R> java.util.function.Function<java.lang.Object, R> perEntry(java.lang.String,java.util.function.Function<xml.Attributes, java.util.function.Supplier<R>>)
+    public boolean has(java.lang.String)
+    public java.lang.Runnable command(java.lang.String)
+    public java.lang.String string(java.lang.String)
+    public java.util.List<widget.BookWidget> getWidgets()
+    public java.util.List<xml.Attributes> parts(java.lang.String)
+    public java.util.function.BooleanSupplier flag(java.lang.String)
+    public java.util.function.Consumer<java.lang.Boolean> changeFlag(java.lang.String)
+    public java.util.function.Consumer<java.lang.Object> action(java.lang.String)
+    public java.util.function.Consumer<java.lang.Object> changeValue(java.lang.String)
+    public java.util.function.Consumer<java.lang.String> changeText(java.lang.String)
+    public java.util.function.Consumer<net.minecraft.world.item.Item> changeItem(java.lang.String)
+    public java.util.function.DoubleSupplier decimal(java.lang.String)
+    public java.util.function.IntConsumer changeNumber(java.lang.String)
+    public java.util.function.IntConsumer changeRgb(java.lang.String)
+    public java.util.function.IntSupplier number(java.lang.String)
+    public java.util.function.IntSupplier rgb(java.lang.String)
+    public java.util.function.Supplier<java.lang.Object> value(java.lang.String)
+    public java.util.function.Supplier<java.util.List<java.lang.Object>> list(java.lang.String)
+    public java.util.function.Supplier<java.util.List<net.minecraft.network.chat.Component>> lines(java.lang.String)
+    public java.util.function.Supplier<BookColor> color(java.lang.String)
+    public java.util.function.Supplier<net.minecraft.network.chat.Component> text(java.lang.String)
+    public java.util.function.Supplier<net.minecraft.world.item.Item> item(java.lang.String)
+    public java.util.function.Supplier<net.minecraft.world.item.ItemStack> stack(java.lang.String)
+    public void onFrame(java.lang.Runnable)
+
+public final class xml.Element extends java.lang.Object
+    public xml.Element with(java.lang.String,java.lang.String,xml.Element)
+    public xml.Element with(java.lang.String,xml.Element)
+    public xml.Element with(xml.Attribute...)
+    public xml.Element withWidgets()
+    public static xml.Element part(java.lang.String)
+    public static xml.Element widget(java.lang.String,java.util.function.Function<xml.Attributes, ? extends widget.BookWidget>)
+
+public final class xml.Elements extends java.lang.Object
+    public static void register(net.minecraft.resources.Identifier,xml.Element)
+
+public final class xml.XmlException extends java.lang.RuntimeException
+    public java.lang.String getProblem()
+
+public final class xml.XmlPage extends java.lang.Object
+    public <W extends widget.BookWidget> java.util.Optional<W> find(java.lang.String,java.lang.Class<W>)
+    public java.util.List<widget.BookWidget> widgets()
+    public BookNote<?> getNote()
+    public xml.XmlPage onLoaded(java.util.function.Consumer<xml.XmlPage>)
+    public static xml.XmlPage left(net.minecraft.resources.Identifier,java.lang.Object)
+    public static xml.XmlPage right(net.minecraft.resources.Identifier,java.lang.Object)
+    public static void check(net.minecraft.resources.Identifier,java.lang.Class<?>)
+    public void draw(Pen,float)

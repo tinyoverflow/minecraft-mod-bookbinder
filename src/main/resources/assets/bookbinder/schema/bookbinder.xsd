@@ -89,6 +89,9 @@
       <xs:element name="ConfirmButton" type="ConfirmButton">
         <xs:annotation><xs:documentation>A button for something that cannot be undone. It asks first.</xs:documentation></xs:annotation>
       </xs:element>
+      <xs:element name="DataGrid" type="DataGrid">
+        <xs:annotation><xs:documentation>A table with a &lt;GridColumn&gt; for each column. The titles stay at the top while the rows scroll.</xs:documentation></xs:annotation>
+      </xs:element>
       <xs:element name="EmptyHint" type="EmptyHint">
         <xs:annotation><xs:documentation>Fills an empty page, so it does not look broken.</xs:documentation></xs:annotation>
       </xs:element>
@@ -353,6 +356,108 @@
     </xs:attribute>
     <xs:attribute name="Enabled" type="Flag">
       <xs:annotation><xs:documentation>Whether it can be clicked. Default: True.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="DataGrid">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="GridColumn">
+        <xs:annotation><xs:documentation>A column. Either give it a Text, or put any widgets inside. {Binding …} means the entry, {Binding $root.…} still the page.</xs:documentation></xs:annotation>
+        <xs:complexType>
+          <xs:choice minOccurs="0" maxOccurs="unbounded">
+            <xs:group ref="Widgets"/>
+          </xs:choice>
+          <xs:attribute name="Title" type="xs:string">
+            <xs:annotation><xs:documentation>Above the column, the same for all entries. If no column has one, there is no header.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="Text" type="xs:string">
+            <xs:annotation><xs:documentation>What is in the cells.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="Query" type="Binding">
+            <xs:annotation><xs:documentation>Highlights what was searched for in Text.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="Width" type="Length">
+            <xs:annotation><xs:documentation>Auto: as much as the title and the first rows need. 60: pixels. 2/3: a share. *: what is left. Default: *.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="Align">
+            <xs:annotation><xs:documentation>Where the title and the cells are, End for numbers.</xs:documentation></xs:annotation>
+            <xs:simpleType>
+              <xs:union memberTypes="Param">
+                <xs:simpleType>
+                  <xs:restriction base="xs:string">
+                    <xs:enumeration value="Start"/>
+                    <xs:enumeration value="Center"/>
+                    <xs:enumeration value="End"/>
+                  </xs:restriction>
+                </xs:simpleType>
+              </xs:union>
+            </xs:simpleType>
+          </xs:attribute>
+          <xs:attribute name="Sort" type="xs:string">
+            <xs:annotation><xs:documentation>Lets the player sort by this value, usually the one that is shown.</xs:documentation></xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="Sorted">
+            <xs:annotation><xs:documentation>Sorts by this column from the beginning.</xs:documentation></xs:annotation>
+            <xs:simpleType>
+              <xs:union memberTypes="Param">
+                <xs:simpleType>
+                  <xs:restriction base="xs:string">
+                    <xs:enumeration value="Ascending"/>
+                    <xs:enumeration value="Descending"/>
+                  </xs:restriction>
+                </xs:simpleType>
+              </xs:union>
+            </xs:simpleType>
+          </xs:attribute>
+          <xs:attribute name="DescendingFirst" type="Flag">
+            <xs:annotation><xs:documentation>Whether the first click on the title shows the largest at the top. Default: False.</xs:documentation></xs:annotation>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:choice>
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Items" use="required" type="Binding">
+      <xs:annotation><xs:documentation>The entries, one in each row.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Selected" type="Binding">
+      <xs:annotation><xs:documentation>The selected entry, or null. Without it and Select, rows cannot be selected.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Select" type="Binding">
+      <xs:annotation><xs:documentation>Called when the player clicks a row.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Frame" type="Flag">
+      <xs:annotation><xs:documentation>Whether there is a line around the table. Default: False.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="HeaderLine" type="Flag">
+      <xs:annotation><xs:documentation>Whether there is a line below the titles. Default: True.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="RowLines" type="Flag">
+      <xs:annotation><xs:documentation>Whether there are lines between the rows. Default: False.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="ColumnLines" type="Flag">
+      <xs:annotation><xs:documentation>Whether there are lines between the columns. Default: False.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="LineColor" type="Color">
+      <xs:annotation><xs:documentation>Without it, lines look like all others in the book.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="RowHeight" type="Number">
+      <xs:annotation><xs:documentation>Height of a row. Without it, all are as high as the first one needs.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="EmptyTitle" type="xs:string">
+      <xs:annotation><xs:documentation>Shown if there are no entries.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="EmptyText" type="xs:string">
+      <xs:annotation><xs:documentation>What the player can do.</xs:documentation></xs:annotation>
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="EmptyHint">

@@ -17,7 +17,9 @@ import me.tinyoverflow.bookbinder.api.BookColor;
 import me.tinyoverflow.bookbinder.api.widget.Align;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.api.widget.Column;
+import me.tinyoverflow.bookbinder.api.widget.DataGrid;
 import me.tinyoverflow.bookbinder.api.widget.Popover;
+import me.tinyoverflow.bookbinder.api.widget.SortOrder;
 import me.tinyoverflow.bookbinder.api.widget.Spacer;
 import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.BeforeEach;
@@ -281,6 +283,63 @@ class XmlBuilderTest {
         fails("<EntryView Items=\"{Binding chests}\"><Entry><TextLine Text=\"{Binding nme}\"/></Entry></EntryView>", "Chest has no public part \"nme\"");
         fails("<EntryView Items=\"{Binding chests}\" Query=\"{Binding text}\"><Entry><Spacer Size=\"1\"/></Entry></EntryView>", "Query belongs to the text");
         fails("<EntryView Items=\"{Binding chests}\" Columns=\"2\"><Entry Title=\"{Binding name}\"/></EntryView>", "Several columns need widgets");
+    }
+
+    private static final String CELL = "<t:probe Text=\"{Binding name}\"/></GridColumn>";
+
+    @Test void tablesSortAndSelect() {
+        model.chests.add(new Chest("anvil", 3));
+        var page = builder();
+        files.put("bookbinder/page.xml", "<Page xmlns=\"bookbinder\" xmlns:t=\"test\"><DataGrid Items=\"{Binding chests}\" Selected=\"{Binding selected}\" RowHeight=\"19\">"
+            + "<GridColumn Sort=\"{Binding name}\" Sorted=\"Ascending\">" + CELL + "<GridColumn Sort=\"{Binding amount}\" Width=\"30\"><Spacer Size=\"1\"/></GridColumn></DataGrid></Page>");
+        BookWidget grid = page.page(PAGE, Value.of(Model.class, () -> model)).content();
+        grid.setArea(new Area(0, 0, 100, 90));
+        page.updates.forEach(Runnable::run);
+        assertEquals(6, grid.getChildren().size());
+        assertTrue(grid.click(20, 5, false));
+        assertEquals("anvil", model.selected.name());
+        assertTrue(grid.click(20, 25, false));
+        assertEquals("Barrel", model.selected.name());
+
+        @SuppressWarnings("unchecked") var table = (DataGrid<Object>) grid;
+        table.setOrder(new SortOrder(1, true));
+        assertEquals("Barrel", ((Chest) table.getSelected()).name(), "Sorting keeps the selection");
+        grid.click(20, 5, false);
+        assertEquals("Chest", model.selected.name());
+
+        model.chests.add(new Chest("Crate", 100));
+        page.updates.forEach(Runnable::run);
+        grid.click(20, 5, false);
+        assertEquals("Crate", model.selected.name(), "New entries are sorted too");
+    }
+
+    @Test void tablesBuildOnlyVisibleRows() {
+        for (int i = 0; i < 1000; i++) model.chests.add(new Chest("Chest " + i, i));
+        var page = builder();
+        files.put("bookbinder/page.xml", "<Page xmlns=\"bookbinder\" xmlns:t=\"test\"><DataGrid Items=\"{Binding chests}\" RowHeight=\"19\" Frame=\"True\"><GridColumn>" + CELL + "</DataGrid></Page>");
+        BookWidget grid = page.page(PAGE, Value.of(Model.class, () -> model)).content();
+        grid.setArea(new Area(0, 0, 100, 61));
+        page.updates.forEach(Runnable::run);
+        assertTrue(PROBES.size() <= 4, "Built: " + PROBES.size());
+        assertEquals(1002 * 20 - 1 - 59, grid.getScroll().getMax());
+        assertFalse(grid.click(20, 10, false), "Without Selected and Select it only shows something");
+    }
+
+    @Test void findsMistakesInTables() {
+        fails("<DataGrid Items=\"{Binding chests}\"/>", "It needs a <GridColumn>");
+        fails("<DataGrid Items=\"{Binding chests}\"><GridColumn Title=\"a\"/></DataGrid>", "either a Text or widgets");
+        fails("<DataGrid Items=\"{Binding chests}\"><GridColumn Text=\"a\"><Spacer/></GridColumn></DataGrid>", "either a Text or widgets");
+        fails("<DataGrid Items=\"{Binding chests}\"><GridColumn Text=\"{Binding nme}\"/></DataGrid>", "Chest has no public part \"nme\"");
+        fails("<DataGrid Items=\"{Binding chests}\"><GridColumn Text=\"a\" Sorted=\"Ascending\"/></DataGrid>", "Sorted needs Sort");
+        fails("<DataGrid Items=\"{Binding chests}\"><GridColumn Text=\"a\" Sort=\"{Binding name}\" Sorted=\"Ascending\"/><GridColumn Text=\"a\" Sort=\"{Binding name}\" Sorted=\"Descending\"/></DataGrid>", "Only one column");
+    }
+
+    @Test void sortsAnyValues() {
+        assertTrue(SortValues.compare(2, 10L) < 0);
+        assertTrue(SortValues.compare("anvil", "Barrel") < 0);
+        assertTrue(SortValues.compare(null, "a") < 0);
+        assertTrue(SortValues.compare(Align.START, Align.END) < 0);
+        assertEquals(0, SortValues.compare(null, null));
     }
 
     @Test void buildsControlsFromFiles() {

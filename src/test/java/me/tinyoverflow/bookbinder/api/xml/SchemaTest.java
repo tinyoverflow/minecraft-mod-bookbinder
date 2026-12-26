@@ -45,6 +45,7 @@ class SchemaTest {
         valid("<Column Gap=\"4\" Scroll=\"True\" Height=\"*\"><Row Width=\"2/3\"><TextLine Text=\"a\" Style=\"Muted\"/><t:own thing=\"a\"/></Row></Column>");
         valid("<SwitchRow Title=\"{Text a.b}\" Value=\"{Binding open}\"/><Bar Value=\"{Binding a}\" Color=\"#ff00ff\"/><Bar Value=\"0.5\" Color=\"Gold\"/>");
         valid("<EntryView Items=\"{Binding chests}\"><Entry Title=\"{Binding name}\"/></EntryView>");
+        valid("<DataGrid Items=\"{Binding chests}\" RowLines=\"True\"><GridColumn Title=\"a\" Text=\"{Binding name}\" Sorted=\"Descending\"/><GridColumn Width=\"40\"><Spacer/></GridColumn></DataGrid>");
         assertDoesNotThrow(() -> validate("<Control xmlns=\"bookbinder\"><Parameter Name=\"a\"/><TextLine Text=\"{Param a}\" Style=\"{Param b}\"/><Slot/></Control>"));
     }
 

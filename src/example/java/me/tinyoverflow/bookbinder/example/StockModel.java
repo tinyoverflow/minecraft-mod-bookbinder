@@ -25,6 +25,13 @@ public class StockModel {
     public Place place;
     public Place marked;
 
+    // For table.xml
+    public boolean frame;
+    public boolean headerLine = true;
+    public boolean rowLines;
+    public boolean columnLines;
+    public Found selectedRow;
+
     public StockModel() {
         var items = BuiltInRegistries.ITEM.stream().filter(it -> it != Items.AIR).limit(1000).toList();
         all = IntStream.range(0, items.size()).mapToObj(i -> found(items.get(i), 40_000 / (i + 1))).toList();
@@ -50,6 +57,7 @@ public class StockModel {
         place = selected == null ? null : selected.worlds().getFirst().places().getFirst();
     }
 
+    public List<Found> getRows() { return all.subList(0, 100); }
     public List<Found> getFound() { return found; }
     public boolean isSearching() { return !query.isEmpty(); }
     public boolean hasPlace() { return place != null; }

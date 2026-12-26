@@ -311,9 +311,19 @@ public final class Attributes {
 
     /** The part that describes every entry of a list, with bindings that keep reading this entry. For widgets that are there at the same time. */
     Attributes partFor(Object entry, String name) {
+        return partsFor(entry, name).getFirst();
+    }
+
+    /** Like {@link #partFor}, if there are several with that name. */
+    List<Attributes> partsFor(Object entry, String name) {
         Element.Part part = element.parts.get(name);
-        Node found = node.children().stream().filter(it -> it.mod().isEmpty() && it.name().equals(name)).findFirst().orElseThrow();
-        return new Attributes(found, part.element(), scope.withModel(Value.of(entryType(part.list()), () -> entry)), builder.forEntry());
+        Scope inside = scope.withModel(Value.of(entryType(part.list()), () -> entry));
+        return node.children().stream().filter(it -> it.mod().isEmpty() && it.name().equals(name)).map(it -> new Attributes(it, part.element(), inside, builder.forEntry())).toList();
+    }
+
+    /** Whatever the attribute is bound to. */
+    Object get(String name) {
+        return value(name).get();
     }
 
     void update() {

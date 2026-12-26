@@ -1,5 +1,6 @@
 package me.tinyoverflow.bookbinder.api.xml;
 
+import static me.tinyoverflow.bookbinder.api.xml.Attribute.length;
 import static me.tinyoverflow.bookbinder.api.xml.Attribute.choice;
 import static me.tinyoverflow.bookbinder.api.xml.Attribute.color;
 import static me.tinyoverflow.bookbinder.api.xml.Attribute.command;
@@ -283,6 +284,23 @@ public final class Elements {
                 text("EmptyTitle", "Shown if there are no entries."), text("EmptyText", "What the player can do."))
             .with("Entry", "Items", Element.part("How an entry looks. Either give it a Title and the other attributes, or put any widgets inside, below each other. {Binding …} means the entry, {Binding $root.…} still the page.").with(text("Title", "What it is called."), item("Icon", "An item at the left."), text("Line", "A second line."), text("Number", "At the right edge, for example an amount."), text("Tooltip", "Shown next to the mouse.")).withWidgets())
             .checking(Elements::checkEntry));
+        OWN.put("DataGrid", Element.widget("A table with a <GridColumn> for each column. The titles stay at the top while the rows scroll.", Elements::dataGrid)
+            .with(list("Items", "The entries, one in each row.").required(),
+                value("Selected", "The selected entry, or null. Without it and Select, rows cannot be selected.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks a row.").passesEntryOf("Items"),
+                flag("Frame", "Whether there is a line around the table.").fallback("False"), flag("HeaderLine", "Whether there is a line below the titles.").fallback("True"),
+                flag("RowLines", "Whether there are lines between the rows.").fallback("False"), flag("ColumnLines", "Whether there are lines between the columns.").fallback("False"),
+                color("LineColor", "Without it, lines look like all others in the book."),
+                number("RowHeight", "Height of a row. Without it, all are as high as the first one needs.").atLeast(1),
+                text("EmptyTitle", "Shown if there are no entries."), text("EmptyText", "What the player can do."))
+            .withEach("GridColumn", "Items", Element.part("A column. Either give it a Text, or put any widgets inside. {Binding …} means the entry, {Binding $root.…} still the page.")
+                .with(text("Title", "Above the column, the same for all entries. If no column has one, there is no header."), text("Text", "What is in the cells."),
+                    query("Query", "Highlights what was searched for in Text."),
+                    length("Width", "Auto: as much as the title and the first rows need. 60: pixels. 2/3: a share. *: what is left.").fallback("*"),
+                    choice("Align", Align.class, "Where the title and the cells are, End for numbers."),
+                    value("Sort", "Lets the player sort by this value, usually the one that is shown."),
+                    choice("Sorted", SortDirection.class, "Sorts by this column from the beginning."),
+                    flag("DescendingFirst", "Whether the first click on the title shows the largest at the top.").fallback("False")).withWidgets().checking(Elements::checkGridColumn))
+            .checking(Elements::checkDataGrid));
         OWN.put("ItemGrid", Element.widget("Items in slots. <ItemSlot> says how an entry looks, without it the entries have to be items.", Elements::itemGrid)
             .with(list("Items", "The entries.").required(), command("Select", "Called when the player clicks an item.").passesEntryOf("Items"), number("Columns", "How many are next to each other.").atLeast(1).fallback("9"))
             .with("ItemSlot", "Items", Element.part("How an entry looks.").with(item("Item", "An Item, an ItemStack or an id.").required(), text("Count", "Shown instead of the size of the stack."), flag("Highlighted", "Whether it has a golden frame."), flag("Faded", "Whether it steps back behind the others."), text("Tooltip", "Shown instead of the usual one."))));
@@ -396,14 +414,18 @@ public final class Elements {
         return list;
     }
 
-    /** What stands in {@code <Entry>} for one entry. */
+    /** What stands in {@code <Entry>} or {@code <GridColumn>} for one entry. */
     private static final class EntryWidgets extends Composite {
         private final Attributes part;
 
         private EntryWidgets(Attributes part) {
             this.part = part;
-            var widgets = part.getWidgets();
-            setContent(widgets.size() == 1 ? widgets.getFirst() : new Column(0).setWidgets(widgets));
+            var widgets = part.hasChildren() ? part.getWidgets() : List.<BookWidget>of(new TextLine(part.text("Text")).setQuery(queryOf(part)));
+            var content = widgets.size() == 1 ? widgets.getFirst() : new Column(0).setWidgets(widgets);
+            setContent(content);
+            // So a cell of a table can align it.
+            setWidth(content.getWidth());
+            setHeight(content.getHeight());
             part.update();
         }
     }
@@ -445,6 +467,65 @@ public final class Elements {
             case String text -> parsed[0] = SearchQuery.of(last[0] = text);
             case null, default -> SearchQuery.EMPTY;
         };
+    }
+
+    enum SortDirection { ASCENDING, DESCENDING }
+
+    private static void checkDataGrid(Attributes a) {
+        var columns = a.parts("GridColumn");
+        if (columns.isEmpty()) throw new IllegalArgumentException("It needs a <GridColumn> for each column");
+        if (columns.stream().filter(it -> it.has("Sorted")).count() > 1) throw new IllegalArgumentException("Only one column can be Sorted from the beginning");
+    }
+
+    private static void checkGridColumn(Attributes a) {
+        if (a.has("Text") == a.hasChildren()) throw new IllegalArgumentException("It needs either a Text or widgets inside");
+        if (a.has("Query") && !a.has("Text")) throw new IllegalArgumentException("Query belongs to the text inside, for example <TextLine Query=\"…\"/>");
+        if (a.has("Sorted") && !a.has("Sort")) throw new IllegalArgumentException("Sorted needs Sort, the value to sort by");
+    }
+
+    private static DataGrid<Object> dataGrid(Attributes a) {
+        // Cells are built while drawing, where nobody expects a mistake. The next update reports it.
+        RuntimeException[] mistake = new RuntimeException[1];
+        var parts = a.partsFor(null, "GridColumn");
+        var columns = new ArrayList<DataGrid.GridColumn<Object>>();
+        SortOrder order = null;
+        for (int i = 0; i < parts.size(); i++) {
+            int index = i;
+            var part = parts.get(i);
+            var column = DataGrid.GridColumn.<Object>of(part.text("Title"), entry -> {
+                try {
+                    return new EntryWidgets(a.partsFor(entry, "GridColumn").get(index));
+                } catch (RuntimeException e) {
+                    mistake[0] = e;
+                    return new Spacer(1);
+                }
+            }).withWidth(part.length("Width")).withAlign(choose(part, "Align", Align.class, Align.START));
+            if (part.has("Sort")) column = column.withSort(SortValues.by(entry -> a.partsFor(entry, "GridColumn").get(index).get("Sort")));
+            if (part.flag("DescendingFirst").getAsBoolean()) column = column.withDescendingFirst();
+            if (part.has("Sorted")) order = new SortOrder(i, part.choice("Sorted", SortDirection.class) == SortDirection.DESCENDING);
+            columns.add(column);
+        }
+        var select = a.action("Select");
+        var changeSelected = a.changeValue("Selected");
+        var grid = new DataGrid<Object>(columns, !a.has("Select") && !a.has("Selected") ? null : it -> {
+            changeSelected.accept(it);
+            select.accept(it);
+        }).setFrame(a.flag("Frame")).setHeaderLine(a.flag("HeaderLine")).setRowLines(a.flag("RowLines")).setColumnLines(a.flag("ColumnLines")).setOrder(order);
+        if (a.has("LineColor")) grid.setLineColor(a.color("LineColor"));
+        if (a.has("RowHeight")) grid.setRowHeight(a.number("RowHeight").getAsInt());
+        if (a.has("EmptyTitle")) grid.setHint(a.text("EmptyTitle"), a.text("EmptyText"));
+        var items = a.list("Items");
+        var selected = a.value("Selected");
+        boolean hasSelected = a.has("Selected");
+        // Sorts again from time to time too, because values can change.
+        var refresh = new Refresh(grid::setEntries);
+        a.onFrame(() -> {
+            refresh.show(items.get());
+            if (hasSelected) grid.setSelected(selected.get());
+            for (var cell : grid.getChildren()) if (cell instanceof EntryWidgets it) it.part.update();
+            if (mistake[0] != null) throw mistake[0];
+        });
+        return grid;
     }
 
     private static ItemGrid itemGrid(Attributes a) {

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Page xmlns="bookbinder" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="bookbinder ../../../../../main/resources/assets/bookbinder/schema/bookbinder.xsd"
+      Title="Table">
+    <DataGrid Items="{Binding rows}" Selected="{Binding selectedRow}" Frame="{Binding frame}" HeaderLine="{Binding headerLine}"
+              RowLines="{Binding rowLines}" ColumnLines="{Binding columnLines}">
+        <GridColumn Width="24"><ItemIcon Item="{Binding item}"/></GridColumn>
+        <GridColumn Title="Item" Text="{Binding name}" Sort="{Binding name}"/>
+        <GridColumn Title="Amount" Text="{Binding amount}" Sort="{Binding amount}" Sorted="Descending" DescendingFirst="True" Width="Auto" Align="End"/>
+    </DataGrid>
+</Page>

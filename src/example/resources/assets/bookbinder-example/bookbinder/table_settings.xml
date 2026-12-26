@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Page xmlns="bookbinder" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="bookbinder ../../../../../main/resources/assets/bookbinder/schema/bookbinder.xsd"
+      Title="Lines">
+    <Column>
+        <SwitchRow Title="Frame" Value="{Binding frame}"/>
+        <SwitchRow Title="Below the titles" Value="{Binding headerLine}"/>
+        <SwitchRow Title="Between rows" Value="{Binding rowLines}"/>
+        <SwitchRow Title="Between columns" Value="{Binding columnLines}"/>
+        <Paragraph Text="Click a title to sort by it, and again to turn it around." Style="Muted"/>
+    </Column>
+</Page>

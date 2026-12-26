@@ -62,6 +62,12 @@ public final class Element {
         return this;
     }
 
+    /** Any number of parts, and each describes something of every entry of a list, see {@link Attributes#partsFor}. */
+    Element withEach(String name, String list, Element part) {
+        parts.put(name, new Part(part, list, true));
+        return this;
+    }
+
     /** Other widgets can stand inside, see {@link Attributes#getWidgets}. */
     public Element withWidgets() {
         children = Children.WIDGETS;

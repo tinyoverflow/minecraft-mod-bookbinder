@@ -75,6 +75,7 @@ BookPage left = BookPage.left(Component.literal("Settings"), new Column(4).setSc
 | `TextInput`, `TextArea` | text with one line or several, without a title |
 | `SearchField` | typing right away, a cross to clear it, and an optional symbol for sorting |
 | `EntryView` | entries to select from, as a list or a grid. With icon, second line and number, or made of any widgets |
+| `DataGrid` | a table with titles that sort, any widgets in its cells, and lines and a frame if you want them |
 | `ItemGrid` | items in slots, nine in a row even next to a scroll bar |
 | `ColorPicker`, `ItemPicker` | what `ColorRow` and `ItemRow` open, directly on the page |
 | `TextButton`, `IconButton`, `PageTurner` | actions |
@@ -140,6 +141,7 @@ BookPage left = XmlPage.left(Identifier.fromNamespaceAndPath("my-mod", "settings
 - **Lists** describe one entry: `<EntryView Items="{Binding chests}"><Entry Title="{Binding name}"/></EntryView>`. Inside, `{Binding …}` means the entry and `{Binding $root.…}` still the page. `<Repeat>` does the same without scrolling and selecting.
 - **Your own look for entries:** instead of a `Title`, put any widgets into `<Entry>`, for example a `<Row>` with an `<ItemIcon>` and two texts. `EntryHeight="32"` sets the height of all entries, and `Query` belongs to the texts then.
 - **Grids** are the same with `Columns="6"`, for example with an `<ItemIcon>` above a `<TextLine>`. Only the visible entries are created, so there can be thousands. [`stock.xml`](src/example/resources/assets/bookbinder-example/bookbinder/stock.xml) shows a grid and a list.
+- **Tables** have a part for each column: `<DataGrid Items="{Binding chests}" RowLines="True"><GridColumn Title="Items" Text="{Binding amount}" Sort="{Binding amount}" Width="Auto" Align="End"/></DataGrid>`. Instead of a `Text`, any widgets can stand inside of `<GridColumn>`. Turn `Frame`, `HeaderLine`, `RowLines` and `ColumnLines` on or off, only `HeaderLine` is on by default. See [`table.xml`](src/example/resources/assets/bookbinder-example/bookbinder/table.xml).
 - **Notes** stand inside of their button: `<TextButton Text="More"><Popover>…</Popover></TextButton>`.
 - **Widgets of your own** only need a file with `<Control>`. See [`fill_level.xml`](src/example/resources/assets/bookbinder-example/bookbinder/fill_level.xml), which [`chests.xml`](src/example/resources/assets/bookbinder-example/bookbinder/chests.xml) uses as `<my:fill_level chest="…"/>`. A widget written in Java is added with `Elements.register`.
 - **`Name="…"`** lets your code find a widget: `page.onLoaded(it -> it.find("list", EntryView.class).ifPresent(…))`. It runs again whenever the file was loaded again.

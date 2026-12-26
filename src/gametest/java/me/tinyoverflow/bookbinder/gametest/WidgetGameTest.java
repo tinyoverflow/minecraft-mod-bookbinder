@@ -664,6 +664,19 @@ public class WidgetGameTest implements FabricClientGameTest {
             context.waitTicks(2);
             check(model.getSelected() == null, "Still selected: " + model.getSelected());
             context.takeScreenshot("tiles-empty-" + name);
+            tab(1);
+            context.waitTicks(2);
+            context.takeScreenshot("table-" + name);
+            // Turned on in the order of the page, all of them but the line below the titles are off.
+            for (int row : new int[] {0, 2, 3}) click(300, 38 + row * 24);
+            check(model.frame && model.headerLine && model.rowLines && model.columnLines, "Lines: " + model.frame + model.headerLine + model.rowLines + model.columnLines);
+            // The title of the names, then the first row.
+            click(80, 37);
+            click(80, 60);
+            var first = model.getRows().stream().map(it -> it.name()).min(String.CASE_INSENSITIVE_ORDER).orElseThrow();
+            check(model.selectedRow != null && model.selectedRow.name().equals(first), "Selected in the table: " + model.selectedRow + " instead of " + first);
+            context.waitTicks(ANIMATION);
+            context.takeScreenshot("table-lines-" + name);
         }
         context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
     }

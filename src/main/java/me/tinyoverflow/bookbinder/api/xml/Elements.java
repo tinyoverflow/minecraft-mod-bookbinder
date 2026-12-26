@@ -1,6 +1,7 @@
 package me.tinyoverflow.bookbinder.api.xml;
 
 import static me.tinyoverflow.bookbinder.api.xml.Attribute.length;
+import static me.tinyoverflow.bookbinder.api.xml.Attribute.block;
 import static me.tinyoverflow.bookbinder.api.xml.Attribute.choice;
 import static me.tinyoverflow.bookbinder.api.xml.Attribute.color;
 import static me.tinyoverflow.bookbinder.api.xml.Attribute.command;
@@ -163,11 +164,16 @@ public final class Elements {
         OWN.put("ItemIcon", Element.widget("An item without a frame.", a -> new ItemIcon(a.stack("Item"), a.number("Scale").getAsInt())).with(item("Item", "For example minecraft:chest, or a bound Item or ItemStack.").required(), number("Scale", "2 for twice the size.").atLeast(1).fallback("1")));
         Attribute entity = entity("Entity", "The id of a mob, minecraft:player for whoever is playing, the UUID of any player, or bound to one of these, an EntityType, an Entity or a BookEntity.").required();
         Attribute outerLayer = flag("OuterLayer", "Whether players have the second layer of their skin, for example hats and jackets.").fallback("True");
+        Attribute motion = choice("Motion", ModelMotion.class, "Follow looks at the mouse, Spin turns by itself, Drag lets the player turn and zoom.");
         OWN.put("EntityFace", Element.widget("The flat face of a mob or a player, for example for lists.", a -> new EntityFace(a.entity("Entity"), a.number("Size").getAsInt()).setOuterLayer(a.flag("OuterLayer")))
             .with(entity, outerLayer, number("Size", "Width and height. Multiples of 8 are the sharpest.").atLeast(8).fallback("16")));
         OWN.put("EntityView", Element.widget("A mob or a player in 3D. It fits into the space, 60 x 80 without Width and Height.", a -> new EntityView(a.entity("Entity"))
-            .setCrop(choose(a, "Crop", EntityCrop.class, EntityCrop.BODY)).setMotion(choose(a, "Motion", EntityMotion.class, EntityMotion.STILL)).setOuterLayer(a.flag("OuterLayer")))
-            .with(entity, outerLayer, choice("Crop", EntityCrop.class, "The whole body or only the head."), choice("Motion", EntityMotion.class, "Follow looks at the mouse, Spin turns by itself, Drag lets the player turn and zoom.")));
+            .setCrop(choose(a, "Crop", EntityCrop.class, EntityCrop.BODY)).setMotion(choose(a, "Motion", ModelMotion.class, ModelMotion.STILL)).setOuterLayer(a.flag("OuterLayer")))
+            .with(entity, outerLayer, choice("Crop", EntityCrop.class, "The whole body or only the head."), motion));
+        OWN.put("BlockView", Element.widget("A block in 3D. It fits into the space, 60 x 60 without Width and Height.", a -> new BlockView(a.block("Block")).setMotion(choose(a, "Motion", ModelMotion.class, ModelMotion.STILL)))
+            .with(block("Block", "For example minecraft:furnace or minecraft:furnace[lit=true], or a bound Block or BlockState.").required(), motion));
+        OWN.put("ItemView", Element.widget("An item in 3D. It fits into the space, 60 x 60 without Width and Height.", a -> new ItemView(a.stack("Item")).setMotion(choose(a, "Motion", ModelMotion.class, ModelMotion.STILL)))
+            .with(item("Item", "For example minecraft:diamond_sword, or a bound Item or ItemStack.").required(), motion));
         OWN.put("Picture", Element.widget("A picture with a thin frame. What is too much is cut off.", a -> new Picture(Identifier.parse(a.string("Texture")), a.number("TextureWidth").getAsInt(), a.number("TextureHeight").getAsInt()))
             .with(string("Texture", "The file, for example my-mod:textures/gui/picture.png.").required(), number("TextureWidth", "Size of the file.").atLeast(1).required(), number("TextureHeight", "Size of the file.").atLeast(1).required())
             .checking(a -> {

@@ -106,7 +106,7 @@ final class Schema {
     private static String typeOf(Attribute attribute) {
         if (attribute.writable) return "Binding";
         return switch (attribute.kind) {
-            case TEXT, STRING, VALUE, ANY, CHOICE -> "xs:string";
+            case TEXT, STRING, BLOCK, VALUE, ANY, CHOICE -> "xs:string";
             case NUMBER -> "Number";
             case DECIMAL -> "Decimal";
             case FLAG -> "Flag";

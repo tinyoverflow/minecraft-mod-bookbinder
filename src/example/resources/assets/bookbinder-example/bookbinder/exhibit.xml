@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A block has states, an item has not. So a burning furnace is only possible as a block. -->
+<Page xmlns="bookbinder" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="bookbinder ../../../../../main/resources/assets/bookbinder/schema/bookbinder.xsd"
+      Title="{Binding selected.name}">
+    <Column Gap="4">
+        <BlockView Name="block" Block="{Binding selected.block}" Motion="Drag" Width="*" Height="*" Visible="{Binding selected.placeable}"/>
+        <ItemView Name="item" Item="{Binding selected.item}" Motion="Drag" Width="*" Height="*" Visible="{Binding !selected.placeable}"/>
+        <Line/>
+        <Row Gap="6">
+            <ItemView Item="{Binding selected.item}" Motion="Spin" Width="*" Height="44"/>
+            <ItemView Item="{Binding selected.item}" Motion="Follow" Width="*" Height="44"/>
+            <BlockView Block="minecraft:furnace[facing=west, lit=true]" Width="*" Height="44"/>
+        </Row>
+    </Column>
+</Page>

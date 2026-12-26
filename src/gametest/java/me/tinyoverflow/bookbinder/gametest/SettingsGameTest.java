@@ -260,7 +260,7 @@ public class SettingsGameTest implements FabricClientGameTest {
             check(client.gui.screen() == before, "Another screen: " + client.gui.screen());
             check(((NoteBook) before).getTab().id().getPath().equals("note"), "Another page");
         });
-        context.runOnClient(client -> Config.get().setTabOrder("bookbinder-example:notes", new TabOrder(List.of(), Set.of("bookbinder-example:note", "bookbinder-example:plain", "bookbinder-example:figures"))));
+        context.runOnClient(client -> Config.get().setTabOrder("bookbinder-example:notes", new TabOrder(List.of(), Set.of("bookbinder-example:note", "bookbinder-example:plain", "bookbinder-example:figures", "bookbinder-example:exhibits"))));
         driver.click(context.computeOnClient(client -> ((NoteBook) client.gui.screen()).getSettingsTabArea()));
         key(InputConstants.KEY_ESCAPE);
         context.waitTicks(2);

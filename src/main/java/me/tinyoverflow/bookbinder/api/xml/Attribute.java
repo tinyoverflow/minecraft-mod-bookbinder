@@ -19,16 +19,19 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** An attribute of an {@link Element}. The descriptions end up in the schema, so the IDE shows them. */
 public final class Attribute {
-    enum Kind { TEXT, STRING, NUMBER, DECIMAL, FLAG, LENGTH, COLOR, RGB, ITEM, ENTITY, CHOICE, COMMAND, LIST, VALUE, QUERY, ANY }
+    enum Kind { TEXT, STRING, NUMBER, DECIMAL, FLAG, LENGTH, COLOR, RGB, ITEM, BLOCK, ENTITY, CHOICE, COMMAND, LIST, VALUE, QUERY, ANY }
 
     static final Map<String, BookColor> COLORS = Map.of("Gold", BookColor.GOLD, "Green", BookColor.GREEN, "Red", BookColor.RED,
         "Blue", BookColor.BLUE, "Purple", BookColor.PURPLE, "Orange", BookColor.ORANGE, "Gray", BookColor.GRAY);
     static final String ITEM_PATTERN = "([a-z0-9_.\\-]+:)?[a-z0-9_.\\-/]+";
 
     static final String ENTITY_PATTERN = ITEM_PATTERN;
+    static final String BLOCK_PATTERN = ITEM_PATTERN + "(\\[[a-z0-9_=, ]*])?";
 
     final String name;
     final Kind kind;
@@ -62,6 +65,8 @@ public final class Attribute {
     /** A color as a number, {@code #RRGGBB}. */
     public static Attribute rgb(String name, String doc) { return new Attribute(name, Kind.RGB, doc, List.of()); }
     public static Attribute item(String name, String doc) { return new Attribute(name, Kind.ITEM, doc, List.of()); }
+    /** The id of a block, with its properties if they matter: {@code minecraft:furnace[lit=true]}. */
+    public static Attribute block(String name, String doc) { return new Attribute(name, Kind.BLOCK, doc, List.of()); }
     /** The id of a mob, {@code minecraft:player} for whoever is playing, or the UUID of any player. */
     public static Attribute entity(String name, String doc) { return new Attribute(name, Kind.ENTITY, doc, List.of()); }
     /** One of the values of an enum. It cannot be bound. */
@@ -152,6 +157,7 @@ public final class Attribute {
             case FLAG -> type == Boolean.class;
             case COLOR -> type == BookColor.class || type == Integer.class;
             case ITEM -> Item.class.isAssignableFrom(type) || type == ItemStack.class || type == String.class || type == Identifier.class;
+            case BLOCK -> Block.class.isAssignableFrom(type) || List.of(BlockState.class, String.class, Identifier.class).contains(type);
             case ENTITY -> List.of(BookEntity.class, UUID.class, String.class, Identifier.class).contains(type) || EntityType.class.isAssignableFrom(type) || Entity.class.isAssignableFrom(type);
             case LIST -> Iterable.class.isAssignableFrom(type) || type.isArray();
             case QUERY -> type == String.class || type == SearchQuery.class;
@@ -175,6 +181,7 @@ public final class Attribute {
             case FLAG -> "true or false";
             case COLOR, RGB -> "a color";
             case ITEM -> "an item";
+            case BLOCK -> "a Block, a BlockState or an id";
             case ENTITY -> "a BookEntity, an EntityType, an Entity, an id or a UUID";
             case LIST -> "a list";
             case QUERY -> "a String or a SearchQuery";
@@ -191,6 +198,7 @@ public final class Attribute {
             case COLOR -> isColor(text) || COLORS.keySet().stream().anyMatch(text::equalsIgnoreCase) ? null : "is not a color. Use #RRGGBB or one of " + String.join(", ", new java.util.TreeSet<>(COLORS.keySet()));
             case RGB -> isColor(text) ? null : "is not a color, use #RRGGBB";
             case ITEM -> matches(ITEM_PATTERN, text) ? null : "is not the id of an item";
+            case BLOCK -> matches(BLOCK_PATTERN, text) ? null : "is not the id of a block";
             case ENTITY -> matches(ENTITY_PATTERN, text) ? null : "is neither the id of an entity nor a UUID";
             case CHOICE -> choices.stream().anyMatch(text::equalsIgnoreCase) ? null : "is unknown" + Names.suggest(text, choices);
             case COMMAND, LIST, QUERY -> "has to be a binding like {Binding name}";

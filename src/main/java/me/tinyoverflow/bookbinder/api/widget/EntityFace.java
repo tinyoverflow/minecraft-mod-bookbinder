@@ -67,7 +67,7 @@ public final class EntityFace extends BookWidget {
         }
         if (figure.show(who)) pieces = flatten();
         shown = !pieces.isEmpty();
-        if (!shown) EntityView.drawUnknown(pen, new Area(getArea().x(), getArea().y(), size, size));
+        if (!shown) ModelView.drawUnknown(pen, new Area(getArea().x(), getArea().y(), size, size));
         pen.clip(new Area(getArea().x(), getArea().y(), size, size), () -> pieces.forEach(piece -> draw(pen, piece)));
     }
 

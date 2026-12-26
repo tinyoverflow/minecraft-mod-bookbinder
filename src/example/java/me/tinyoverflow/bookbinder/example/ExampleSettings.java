@@ -60,6 +60,7 @@ public final class ExampleSettings implements BookbinderMod {
             .withTab(NoteBook.id("mobs"), Component.literal("Mobs"))
             .withTab(NoteBook.id("note"), Component.literal("One note"))
             .withTab(NoteBook.id("plain"), Component.literal("No note"))
-            .withTab(NoteBook.id("figures"), Component.literal("Figures")));
+            .withTab(NoteBook.id("figures"), Component.literal("Figures"))
+            .withTab(NoteBook.id("exhibits"), Component.literal("Blocks and items")));
     }
 }

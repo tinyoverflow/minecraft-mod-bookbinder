@@ -2,6 +2,7 @@ package me.tinyoverflow.bookbinder.api.widget;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.io.IOException;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
@@ -14,14 +15,21 @@ import me.tinyoverflow.bookbinder.internal.Errors;
 import me.tinyoverflow.bookbinder.internal.mixin.RenderSetupAccessor;
 import me.tinyoverflow.bookbinder.internal.mixin.RenderTypeAccessor;
 import me.tinyoverflow.bookbinder.internal.mixin.TextureBindingAccessor;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.MeshView;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.entity.state.DisplayEntityRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.UvMapping;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.geometry.ItemQuads;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -34,10 +42,11 @@ import org.slf4j.LoggerFactory;
  */
 final class ModelReader {
     private static final Logger LOGGER = LoggerFactory.getLogger("bookbinder");
+    private static final boolean HAS_MESHES = FabricLoader.getInstance().isModLoaded("fabric-renderer-api-v1");
     /** The usual names, also below other parts. */
     private static final Pattern HEAD = Pattern.compile("(^|/)(center_)?head(_parts)?(/|$)");
 
-    /** One side of a cube, or everything of a block or an item, then without a texture. x goes to the right, y up and z to the viewer. */
+    /** One side of a cube, or of a block or an item, then without a texture. x goes to the right, y up and z to the viewer. */
     record Side(Vector3f[] corners, float[] u, float[] v, Vector3f normal, Identifier texture, int color, boolean head) {}
 
     /** Middle and half the size. */
@@ -55,11 +64,18 @@ final class ModelReader {
         // Has a lot of methods for all kinds of things, and only one matters here.
         var collector = (SubmitNodeCollector) Proxy.newProxyInstance(ModelReader.class.getClassLoader(), new Class<?>[] {SubmitNodeCollector.class}, (proxy, method, args) -> handler[0].invoke(proxy, method, args));
         handler[0] = (proxy, method, args) -> {
+            // Blocks, items, mushrooms, the pumpkin of a snow golem, and what a mob holds. The Fabric API has its own variants with more arguments.
+            if (method.getName().equals("submitBlockModel") || method.getName().equals("submitItem")) {
+                for (Object arg : args) reader.addQuadsOf((PoseStack) args[0], arg);
+                return null;
+            }
             if (method.isDefault()) return InvocationHandler.invokeDefault(proxy, method, args);
+            // Portals to the end. Mobs draw their beams and leashes that way, which do not count.
+            if (method.getName().equals("submitCustomGeometry") && state instanceof DisplayEntityRenderState) {
+                ((SubmitNodeCollector.CustomGeometryRenderer) args[2]).render(((PoseStack) args[0]).last(), reader.corners());
+            }
             if (method.getName().equals("submitModel")) reader.add((Model<?>) args[0], args[1], (PoseStack) args[2], (RenderType) args[3], (int) args[6], (UvMapping) args[7]);
-            // Mushrooms, the pumpkin of a snow golem, and what a mob holds.
-            if (method.getName().equals("submitBlockModel") || method.getName().equals("submitMovingBlock")) reader.addBox((PoseStack) args[0], 0, 1);
-            if (method.getName().equals("submitItem")) reader.addBox((PoseStack) args[0], -.5f, .5f);
+            if (method.getName().equals("submitMovingBlock")) reader.addBox((PoseStack) args[0]);
             if (method.getName().equals("toString")) return "ModelReader";
             return method.getName().equals("order") ? proxy : null;
         };
@@ -149,9 +165,58 @@ final class ModelReader {
         return true;
     }
 
-    private void addBox(PoseStack poses, float from, float to) {
+    private void addQuadsOf(PoseStack poses, Object model) {
+        switch (model) {
+            case ItemQuads quads -> addQuads(poses, quads.all());
+            case List<?> parts -> {
+                for (Object part : parts) if (part instanceof BlockStateModelPart quads) {
+                    addQuads(poses, quads.getQuads(null));
+                    for (Direction direction : Direction.values()) addQuads(poses, quads.getQuads(direction));
+                }
+            }
+            case null -> {}
+            default -> {
+                if (HAS_MESHES) Meshes.add(this, poses, model);
+            }
+        }
+    }
+
+    /** On its own, because this part of the Fabric API is optional. */
+    private static final class Meshes {
+        static void add(ModelReader reader, PoseStack poses, Object model) {
+            if (!(model instanceof MeshView mesh)) return;
+            mesh.forEach(quad -> {
+                var corners = new Vector3f[BakedQuad.VERTEX_COUNT];
+                for (int i = 0; i < corners.length; i++) corners[i] = poses.last().pose().transformPosition(quad.copyPos(i, new Vector3f()));
+                reader.addPlain(corners);
+            });
+        }
+    }
+
+    private void addQuads(PoseStack poses, List<BakedQuad> quads) {
+        for (BakedQuad quad : quads) {
+            var corners = new Vector3f[BakedQuad.VERTEX_COUNT];
+            for (int i = 0; i < corners.length; i++) corners[i] = poses.last().pose().transformPosition(quad.position(i), new Vector3f());
+            addPlain(corners);
+        }
+    }
+
+    private void addBox(PoseStack poses) {
         var corners = new Vector3f[8];
-        for (int i = 0; i < 8; i++) corners[i] = poses.last().pose().transformPosition((i & 1) == 0 ? from : to, (i & 2) == 0 ? from : to, (i & 4) == 0 ? from : to, new Vector3f());
+        for (int i = 0; i < 8; i++) corners[i] = poses.last().pose().transformPosition(i & 1, i >> 1 & 1, i >> 2, new Vector3f());
+        addPlain(corners);
+    }
+
+    /** Takes only the positions, which arrive transformed. */
+    private VertexConsumer corners() {
+        return (VertexConsumer) Proxy.newProxyInstance(ModelReader.class.getClassLoader(), new Class<?>[] {VertexConsumer.class}, (proxy, method, args) -> {
+            if (method.isDefault()) return InvocationHandler.invokeDefault(proxy, method, args);
+            if (method.getName().equals("addVertex")) addPlain(new Vector3f[] {new Vector3f((float) args[0], (float) args[1], (float) args[2])});
+            return method.getReturnType().isInstance(proxy) ? proxy : null;
+        });
+    }
+
+    private void addPlain(Vector3f[] corners) {
         sides.add(new Side(corners, new float[0], new float[0], new Vector3f(), null, -1, false));
     }
 

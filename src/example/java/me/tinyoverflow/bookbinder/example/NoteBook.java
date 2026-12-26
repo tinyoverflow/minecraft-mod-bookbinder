@@ -25,6 +25,7 @@ public class NoteBook extends BookbinderScreen {
 
     public final MobModel model = new MobModel();
     public final FigureModel figures = new FigureModel();
+    public final ExhibitModel exhibits = new ExhibitModel();
     public String written = "";
     public int clicks;
 
@@ -60,7 +61,8 @@ public class NoteBook extends BookbinderScreen {
             new BookTab(id("mobs"), Component.literal("Mobs"), () -> new ItemStack(Items.BONE), XmlPage.left(id("mobs"), model), right),
             new BookTab(id("note"), Component.literal("One note"), () -> new ItemStack(Items.PAPER), noted, BookPage.EMPTY),
             new BookTab(id("plain"), Component.literal("No note"), () -> new ItemStack(Items.BOOK), plain, BookPage.EMPTY),
-            new BookTab(id("figures"), Component.literal("Figures"), () -> new ItemStack(Items.ARMOR_STAND), XmlPage.left(id("figures"), figures), XmlPage.right(id("figure"), figures)));
+            new BookTab(id("figures"), Component.literal("Figures"), () -> new ItemStack(Items.ARMOR_STAND), XmlPage.left(id("figures"), figures), XmlPage.right(id("figure"), figures)),
+            new BookTab(id("exhibits"), Component.literal("Blocks and items"), () -> new ItemStack(Items.FURNACE), XmlPage.left(id("exhibits"), exhibits), XmlPage.right(id("exhibit"), exhibits)));
     }
 
     static Identifier id(String path) {

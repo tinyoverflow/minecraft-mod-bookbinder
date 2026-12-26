@@ -1,9 +1,9 @@
 package me.tinyoverflow.bookbinder.api.widget;
 
-/** How the figure of an {@link EntityView} moves. */
-public enum EntityMotion {
+/** How the figure of a {@link ModelView} moves. */
+public enum ModelMotion {
     STILL,
-    /** Looks at the mouse, like the player in the inventory. */
+    /** Looks at the mouse, like the player in the inventory. Blocks and items turn towards it. */
     FOLLOW,
     /** Turns slowly by itself. It stands still if the player turned animations off. */
     SPIN,

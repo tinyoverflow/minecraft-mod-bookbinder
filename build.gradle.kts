@@ -98,6 +98,8 @@ dependencies {
     }
 
     // For the keys that open the books.
+    // Only used if it is there, to measure models of mods that build on it.
+    compileOnly(fabricApi.module("fabric-renderer-api-v1", prop("fabric_api_version")))
     "exampleImplementation"("net.fabricmc.fabric-api:fabric-api:${prop("fabric_api_version")}")
     "gametestImplementation"("net.fabricmc.fabric-api:fabric-api:${prop("fabric_api_version")}")
     testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")

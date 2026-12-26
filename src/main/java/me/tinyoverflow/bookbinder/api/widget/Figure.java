@@ -9,6 +9,7 @@ import net.minecraft.client.entity.ClientAvatarEntity;
 import net.minecraft.client.entity.ClientMannequin;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.BlockDisplayEntityRenderState;
 import net.minecraft.client.renderer.entity.state.EnderDragonRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -101,8 +102,9 @@ final class Figure {
         }
     }
 
-    /** The dragon is built the other way round and has its own idea of where it looks. */
+    /** The dragon is built the other way round and has its own idea of where it looks. The front of blocks is in the north. */
     static Quaternionf front(EntityRenderState state) {
+        if (state instanceof BlockDisplayEntityRenderState) return new Quaternionf().rotateY((float) Math.PI);
         return new Quaternionf().rotateY(state instanceof EnderDragonRenderState dragon ? (float) Math.toRadians(180 + dragon.getHistoricalPos(7).yRot()) : 0);
     }
 

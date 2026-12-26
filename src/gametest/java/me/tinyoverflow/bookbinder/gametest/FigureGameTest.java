@@ -13,7 +13,7 @@ import me.tinyoverflow.bookbinder.api.widget.BookEntity;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.api.widget.EntityCrop;
 import me.tinyoverflow.bookbinder.api.widget.EntityFace;
-import me.tinyoverflow.bookbinder.api.widget.EntityMotion;
+import me.tinyoverflow.bookbinder.api.widget.ModelMotion;
 import me.tinyoverflow.bookbinder.api.widget.EntityView;
 import me.tinyoverflow.bookbinder.example.FigureModel;
 import me.tinyoverflow.bookbinder.example.NoteBook;
@@ -150,7 +150,7 @@ public class FigureGameTest implements FabricClientGameTest {
                 int place = i - from;
                 if (!flat && place >= 45) break;
                 var area = new Area(6 + place % columns * (size + 4), 4 + place / columns * (size + 4), size, size);
-                BookWidget widget = flat ? new EntityFace(() -> who, size) : new EntityView(() -> who).setCrop(body == null ? EntityCrop.HEAD : EntityCrop.BODY).setMotion(EntityMotion.STILL);
+                BookWidget widget = flat ? new EntityFace(() -> who, size) : new EntityView(() -> who).setCrop(body == null ? EntityCrop.HEAD : EntityCrop.BODY).setMotion(ModelMotion.STILL);
                 widget.setArea(area);
                 widgets.add(widget);
             }

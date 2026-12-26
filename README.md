@@ -75,6 +75,7 @@ BookPage left = BookPage.left(Component.literal("Settings"), new Column(4).setSc
 | `TextLine`, `Paragraph`, `Badge`, `ItemIcon`, `Picture`, `Bar`, `EmptyHint` | show something |
 | `EntityView` | a mob or a player in 3D, the whole body or the head. It can look at the mouse, turn by itself, or be turned and zoomed by the player |
 | `EntityFace` | the flat face of a mob or a player, for lists |
+| `BlockView`, `ItemView` | a block in any of its states, or an item, in 3D with the same movements |
 | `Line`, `Leader` | a thin line, and dots between a name and a number |
 | `SwitchRow`, `ChoiceRow`, `SliderRow`, `NumberRow`, `TextRow`, `ColorRow`, `ItemRow` | one value each, with a title |
 | `TextInput`, `TextArea` | text with one line or several, without a title |
@@ -167,7 +168,7 @@ BookPage left = XmlPage.left(Identifier.fromNamespaceAndPath("my-mod", "settings
 `EntityView` shows a figure in 3D and `EntityFace` a flat face. Both take a `BookEntity`:
 
 ```java
-new EntityView(() -> BookEntity.of(EntityTypes.CREEPER)).setMotion(EntityMotion.DRAG)
+new EntityView(() -> BookEntity.of(EntityTypes.CREEPER)).setMotion(ModelMotion.DRAG)
 new EntityFace(() -> BookEntity.player(uuid))
 ```
 
@@ -180,11 +181,32 @@ new EntityFace(() -> BookEntity.player(uuid))
 - `BookEntity.player(uuid)` is any player, also one who is not on the server. The game asks Mojang for the skin in the background and shows one of the usual ones until then.
 - Players have both layers of their skin. `setOuterLayer(() -> false)`, or `OuterLayer="False"`, hides the second one with hats and jackets. It can also be bound to a setting.
 - Sizes, heads and faces are read from the models. So mobs of other mods and resource packs work without any preparation.
-- `EntityMotion` is `STILL`, `FOLLOW` for looking at the mouse, `SPIN` for turning, or `DRAG`: then the player turns the figure with the mouse, zooms with the wheel, and puts it back with a double click.
+- `ModelMotion` is `STILL`, `FOLLOW` for looking at the mouse, `SPIN` for turning, or `DRAG`: then the player turns the figure with the mouse, zooms with the wheel, and puts it back with a double click.
 - Mobs need a world. Before that there is a question mark.
 - Every `EntityView` draws its model with every frame. Use `EntityFace` in lists.
 
-See [`figure.xml`](src/example/resources/assets/bookbinder-example/bookbinder/figure.xml). In the example mod, press M and open the last tab.
+See [`figure.xml`](src/example/resources/assets/bookbinder-example/bookbinder/figure.xml). In the example mod, press M and open the tab with the armor stand.
+
+## Blocks and items
+
+`BlockView` and `ItemView` work the same way, for example for a handbook. They move like an `EntityView`:
+
+```java
+new BlockView(() -> Blocks.FURNACE.defaultBlockState().setValue(BlockStateProperties.LIT, true)).setMotion(ModelMotion.DRAG)
+new ItemView(() -> stack).setMotion(ModelMotion.SPIN)
+```
+
+```xml
+<BlockView Block="minecraft:furnace[lit=true]" Motion="Drag" Width="*" Height="*"/>
+<ItemView Item="minecraft:diamond_sword" Motion="Spin"/>
+```
+
+- `BlockView` takes a `Block`, a `BlockState` or an id with properties. You start at its north side. Chests, heads and signs work too.
+- It shows one block. Of doors, beds and tall plants that is one half, and water and lava have no model. `ItemView` shows a whole bed.
+- `ItemView` takes an `Item` or an `ItemStack` with everything that changes its look. Flat items have the thickness they have in the hand.
+- Blocks also work without a world. The game knows its items only after the first world was joined, before that the area stays empty.
+
+See [`exhibit.xml`](src/example/resources/assets/bookbinder-example/bookbinder/exhibit.xml), it is the last tab of the example.
 
 ## Notes next to the book
 

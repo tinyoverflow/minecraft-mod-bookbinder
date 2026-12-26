@@ -74,6 +74,9 @@
       <xs:element name="Bar" type="Bar">
         <xs:annotation><xs:documentation>A bar that moves softly to its value.</xs:documentation></xs:annotation>
       </xs:element>
+      <xs:element name="BlockView" type="BlockView">
+        <xs:annotation><xs:documentation>A block in 3D. It fits into the space, 60 x 60 without Width and Height.</xs:documentation></xs:annotation>
+      </xs:element>
       <xs:element name="ChoiceRow" type="ChoiceRow">
         <xs:annotation><xs:documentation>One of several values, from a list or written down with &lt;Choice&gt;.</xs:documentation></xs:annotation>
       </xs:element>
@@ -118,6 +121,9 @@
       </xs:element>
       <xs:element name="ItemRow" type="ItemRow">
         <xs:annotation><xs:documentation>An item, chosen from all of them.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="ItemView" type="ItemView">
+        <xs:annotation><xs:documentation>An item in 3D. It fits into the space, 60 x 60 without Width and Height.</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="Leader" type="Leader">
         <xs:annotation><xs:documentation>Dots between a name and a number in a &lt;Row&gt;, as in a table of contents. They take the space that is left.</xs:documentation></xs:annotation>
@@ -215,6 +221,38 @@
     </xs:attribute>
     <xs:attribute name="ShowsLoss" type="Flag">
       <xs:annotation><xs:documentation>Whether a lost part turns white before it goes, for example for health.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="BlockView">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Block" use="required" type="xs:string">
+      <xs:annotation><xs:documentation>For example minecraft:furnace or minecraft:furnace[lit=true], or a bound Block or BlockState.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Motion">
+      <xs:annotation><xs:documentation>Follow looks at the mouse, Spin turns by itself, Drag lets the player turn and zoom.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:union memberTypes="Param">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Still"/>
+              <xs:enumeration value="Follow"/>
+              <xs:enumeration value="Spin"/>
+              <xs:enumeration value="Drag"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:union>
+      </xs:simpleType>
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="ChoiceRow">
@@ -844,6 +882,38 @@
     </xs:attribute>
     <xs:attribute name="Value" use="required" type="Binding">
       <xs:annotation><xs:documentation>The setting: an Item, or its id as String or Identifier.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="ItemView">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Item" use="required" type="Item">
+      <xs:annotation><xs:documentation>For example minecraft:diamond_sword, or a bound Item or ItemStack.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Motion">
+      <xs:annotation><xs:documentation>Follow looks at the mouse, Spin turns by itself, Drag lets the player turn and zoom.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:union memberTypes="Param">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Still"/>
+              <xs:enumeration value="Follow"/>
+              <xs:enumeration value="Spin"/>
+              <xs:enumeration value="Drag"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:union>
+      </xs:simpleType>
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="Leader">

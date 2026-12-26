@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Blocks and items to look at from all sides. -->
+<Page xmlns="bookbinder" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="bookbinder ../../../../../main/resources/assets/bookbinder/schema/bookbinder.xsd"
+      Title="Blocks and items">
+    <EntryView Name="items" Items="{Binding exhibits}" Selected="{Binding selected}" Columns="6">
+        <Entry Tooltip="{Binding name}">
+            <ItemIcon Item="{Binding item}"/>
+        </Entry>
+    </EntryView>
+</Page>

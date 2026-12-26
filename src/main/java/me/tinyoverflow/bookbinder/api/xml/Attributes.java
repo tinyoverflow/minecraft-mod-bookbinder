@@ -1,5 +1,6 @@
 package me.tinyoverflow.bookbinder.api.xml;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.lang.reflect.Type;
 import java.lang.reflect.Array;
 import java.util.Arrays;
@@ -22,6 +23,7 @@ import me.tinyoverflow.bookbinder.api.widget.BookEntity;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.api.widget.Length;
 import me.tinyoverflow.bookbinder.internal.Stacks;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -30,6 +32,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * What stands in the file for one widget. Suppliers always give the newest value of a binding, so pass them on to the widget.
@@ -203,6 +207,33 @@ public final class Attributes {
         Item item = itemOf(constant);
         if (item == null) throw new XmlException(node.place(), "There is no item " + constant);
         return () -> item;
+    }
+
+    static BlockState blockOf(Object value) {
+        return switch (value) {
+            case BlockState state -> state;
+            case Block block -> block.defaultBlockState();
+            case Identifier id -> BuiltInRegistries.BLOCK.getOptional(id).map(Block::defaultBlockState).orElse(null);
+            case String text -> {
+                try {
+                    yield BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, text.strip(), false).blockState();
+                } catch (CommandSyntaxException e) {
+                    yield null;
+                }
+            }
+            case null, default -> null;
+        };
+    }
+
+    /** Null without a block. */
+    public Supplier<BlockState> block(String name) {
+        Value value = bound(name);
+        if (value != null) return () -> blockOf(value.get());
+        String constant = constant(name);
+        if (constant == null) return () -> null;
+        BlockState block = blockOf(constant);
+        if (block == null) throw new XmlException(node.place(), "There is no block " + constant);
+        return () -> block;
     }
 
     static BookEntity entityOf(Object value) {

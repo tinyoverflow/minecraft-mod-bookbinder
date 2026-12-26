@@ -3,11 +3,14 @@ package me.tinyoverflow.bookbinder.api.widget;
 import me.tinyoverflow.bookbinder.api.Animations;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.internal.BookClock;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Something that opens above the pages. Until it closes it gets all input, a click next to it or Escape closes it.
- * The widget that opens it returns it from {@link BookWidget#getOverlay}.
+ * The widget that opens it returns it from {@link BookWidget#getOverlay}. Put your own widgets into a {@link Popover}, only
+ * there they get the keyboard and can open something themselves.
  */
+@ApiStatus.NonExtendable
 public abstract class BookOverlay extends BookWidget {
     private static final double DURATION = 165;
     /** Minecraft's limit. */

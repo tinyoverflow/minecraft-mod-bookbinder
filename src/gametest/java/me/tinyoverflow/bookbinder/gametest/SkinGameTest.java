@@ -3,6 +3,7 @@ package me.tinyoverflow.bookbinder.gametest;
 import me.tinyoverflow.bookbinder.api.BookColor;
 import me.tinyoverflow.bookbinder.api.Design;
 import me.tinyoverflow.bookbinder.api.Skins;
+import me.tinyoverflow.bookbinder.internal.Config;
 import me.tinyoverflow.bookbinder.internal.PackSkin;
 import me.tinyoverflow.bookbinder.internal.PaperSkin;
 import me.tinyoverflow.bookbinder.internal.SkinManager;
@@ -37,16 +38,16 @@ public class SkinGameTest implements FabricClientGameTest {
             hasEveryDesign();
             ignoresServerPacks(client.getResourceManager());
             survivesBrokenPacks(client.getResourceManager());
-            Skins.setDesign(Design.LIGHT);
+            Config.get().setDesign(Design.LIGHT);
             hasPaperForEveryNumber(client.getResourceManager());
         });
         for (Design design : Design.values()) {
-            context.runOnClient(client -> Skins.setDesign(design));
+            context.runOnClient(client -> Config.get().setDesign(design));
             context.setScreen(Notes::new);
             context.waitTick();
             context.takeScreenshot("note-" + design.name().toLowerCase(Locale.ROOT));
         }
-        context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
+        context.runOnClient(client -> Config.get().setDesign(Design.LIGHT));
         context.setScreen(TitleScreen::new);
     }
 
@@ -83,7 +84,7 @@ public class SkinGameTest implements FabricClientGameTest {
 
     private static void adoptsOnlyOnce() {
         check(Skins.getDesign() == Design.DARK, "The design of the example mod was not adopted");
-        Skins.setDesign(Design.LIGHT);
+        Config.get().setDesign(Design.LIGHT);
         Skins.adoptDesign(Design.DARK);
         check(Skins.getDesign() == Design.LIGHT, "The choice of the player was replaced");
     }
@@ -91,9 +92,9 @@ public class SkinGameTest implements FabricClientGameTest {
     private static void hasEveryDesign() {
         check(Skins.active() instanceof PaperSkin, "No light book");
         var light = Skins.active();
-        Skins.setDesign(Design.DARK);
+        Config.get().setDesign(Design.DARK);
         check(Skins.active() instanceof PaperSkin && Skins.active() != light, "No dark book");
-        Skins.setDesign(Design.PACK);
+        Config.get().setDesign(Design.PACK);
         check(Skins.active() instanceof PackSkin, "No book from the resource pack");
     }
 

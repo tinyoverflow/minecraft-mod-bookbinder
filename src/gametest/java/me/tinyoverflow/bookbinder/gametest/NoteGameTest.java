@@ -6,7 +6,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Locale;
 import java.util.function.Consumer;
 import me.tinyoverflow.bookbinder.api.Design;
-import me.tinyoverflow.bookbinder.api.Skins;
+import me.tinyoverflow.bookbinder.internal.Config;
 import me.tinyoverflow.bookbinder.example.NoteBook;
 import me.tinyoverflow.bookbinder.internal.BookClock;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -100,13 +100,13 @@ public class NoteGameTest implements FabricClientGameTest {
     private void screenshots() {
         for (Design design : Design.values()) {
             String name = design.name().toLowerCase(Locale.ROOT);
-            context.runOnClient(client -> Skins.setDesign(design));
+            context.runOnClient(client -> Config.get().setDesign(design));
             open();
             context.waitTicks(3);
             context.takeScreenshot("note-" + name);
             halfway("note-turning-" + name, 70);
         }
-        context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
+        context.runOnClient(client -> Config.get().setDesign(Design.LIGHT));
         window(854, 480, 2);
         open();
         click(403, 30);

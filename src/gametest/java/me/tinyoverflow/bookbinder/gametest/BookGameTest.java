@@ -10,7 +10,7 @@ import me.tinyoverflow.bookbinder.api.BookPage;
 import me.tinyoverflow.bookbinder.api.BookTab;
 import me.tinyoverflow.bookbinder.api.BookbinderScreen;
 import me.tinyoverflow.bookbinder.api.Design;
-import me.tinyoverflow.bookbinder.api.Skins;
+import me.tinyoverflow.bookbinder.internal.Config;
 import me.tinyoverflow.bookbinder.example.ExampleBook;
 import me.tinyoverflow.bookbinder.internal.ToastOverlay;
 import java.util.ArrayList;
@@ -263,7 +263,7 @@ public class BookGameTest implements FabricClientGameTest {
 
     private void screenshots() {
         for (Design design : Design.values()) {
-            context.runOnClient(client -> Skins.setDesign(design));
+            context.runOnClient(client -> Config.get().setDesign(design));
             String name = design.name().toLowerCase(Locale.ROOT);
             open();
             click(60, 48 + 11 + 5);
@@ -274,7 +274,7 @@ public class BookGameTest implements FabricClientGameTest {
             context.waitTick();
             context.takeScreenshot("plain-" + name + "-notes");
         }
-        context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
+        context.runOnClient(client -> Config.get().setDesign(Design.LIGHT));
     }
 
     private void open() {

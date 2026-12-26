@@ -11,7 +11,6 @@ import me.tinyoverflow.bookbinder.api.BookPage;
 import me.tinyoverflow.bookbinder.api.BookTab;
 import me.tinyoverflow.bookbinder.api.BookbinderScreen;
 import me.tinyoverflow.bookbinder.api.Design;
-import me.tinyoverflow.bookbinder.api.Skins;
 import me.tinyoverflow.bookbinder.api.TabSide;
 import me.tinyoverflow.bookbinder.example.NoteBook;
 import me.tinyoverflow.bookbinder.internal.BookLayout;
@@ -104,12 +103,12 @@ public class TabGameTest implements FabricClientGameTest {
     private void screenshots() {
         for (TabSide side : TabSide.values()) for (Design design : Design.values()) {
             config(config -> config.setTabSide(side));
-            context.runOnClient(client -> Skins.setDesign(design));
+            context.runOnClient(client -> Config.get().setDesign(design));
             context.setScreen(NoteBook::new);
             context.waitTicks(20);
             context.takeScreenshot("tabs-" + side.name().toLowerCase(Locale.ROOT) + "-" + design.name().toLowerCase(Locale.ROOT));
         }
-        context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
+        context.runOnClient(client -> Config.get().setDesign(Design.LIGHT));
         driver.window(854, 480, 2);
         config(config -> config.setTabSide(TabSide.RIGHT));
         context.setScreen(NoteBook::new);

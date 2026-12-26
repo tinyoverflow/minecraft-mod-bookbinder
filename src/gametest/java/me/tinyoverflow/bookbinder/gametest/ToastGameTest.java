@@ -7,7 +7,6 @@ import java.util.Locale;
 import java.util.function.LongSupplier;
 import me.tinyoverflow.bookbinder.api.BookToast;
 import me.tinyoverflow.bookbinder.api.Design;
-import me.tinyoverflow.bookbinder.api.Skins;
 import me.tinyoverflow.bookbinder.api.Toasts;
 import me.tinyoverflow.bookbinder.example.ExampleBook;
 import me.tinyoverflow.bookbinder.internal.Config;
@@ -249,7 +248,7 @@ public class ToastGameTest implements FabricClientGameTest {
         String title = "Einige Behälter konnten nicht gespeichert werden";
         String text = "Drei Truhen am Hafen sind inzwischen verschwunden. Öffne die übrigen Behälter noch einmal, damit das Buch ihren Inhalt kennt. Betroffen: Fischereihafenlagerhallenverwaltung";
         for (Design design : Design.values()) {
-            context.runOnClient(client -> Skins.setDesign(design));
+            context.runOnClient(client -> Config.get().setDesign(design));
             Toasts.show(toast(title).text(Component.literal(text)).icon(Items.WRITABLE_BOOK));
             Toasts.show(toast("Loading").text(Component.literal("385 of 1284")).icon(Items.KNOWLEDGE_BOOK).progress(.3));
             advance(1000);
@@ -258,7 +257,7 @@ public class ToastGameTest implements FabricClientGameTest {
             context.takeScreenshot("toast-long-" + design.name().toLowerCase(Locale.ROOT));
             clear();
         }
-        context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
+        context.runOnClient(client -> Config.get().setDesign(Design.LIGHT));
     }
 
     private static BookToast toast(String title) {

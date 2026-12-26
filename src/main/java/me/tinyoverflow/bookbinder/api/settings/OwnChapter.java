@@ -32,7 +32,7 @@ final class OwnChapter {
         var config = Config.get();
         var chapter = new SettingsChapter();
         chapter.addCategory("look", tr("look")).setGroup(GENERAL).setDescription(tr("look.description")).add(
-            Setting.choice(tr("design"), List.of(Design.values()), it -> name("design", it), SettingValue.of(Design.LIGHT, Skins::getDesign, Skins::setDesign))
+            Setting.choice(tr("design"), List.of(Design.values()), it -> name("design", it), SettingValue.of(Design.LIGHT, Skins::getDesign, config::setDesign))
                 .setDescription(it -> it == Design.PACK && Skins.isServerOverride() ? tr("design.server") : tr("design." + it.name().toLowerCase(Locale.ROOT) + ".description")),
             Setting.toggle(tr("animations"), SettingValue.of(true, config::animations, config::setAnimations)).setDescription(tr("animations.description")),
             Setting.choice(tr("all_mods"), List.of(AllMods.values()), it -> name("all_mods", it), SettingValue.of(AllMods.AUTOMATIC, config::allMods, config::setAllMods))

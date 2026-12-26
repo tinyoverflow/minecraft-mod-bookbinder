@@ -18,7 +18,6 @@ import me.tinyoverflow.bookbinder.api.BookPage;
 import me.tinyoverflow.bookbinder.api.BookTab;
 import me.tinyoverflow.bookbinder.api.BookbinderScreen;
 import me.tinyoverflow.bookbinder.api.Design;
-import me.tinyoverflow.bookbinder.api.Skins;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.api.widget.ColorPicker;
 import me.tinyoverflow.bookbinder.api.widget.ItemGrid;
@@ -659,7 +658,7 @@ public class WidgetGameTest implements FabricClientGameTest {
     /** Tiles and lists made of small widgets, like the search page of a storage book. */
     private void tiles() {
         for (Design design : Design.values()) {
-            context.runOnClient(client -> Skins.setDesign(design));
+            context.runOnClient(client -> Config.get().setDesign(design));
             String name = design.name().toLowerCase(Locale.ROOT);
             context.setScreen(() -> null);
             context.waitTick();
@@ -701,7 +700,7 @@ public class WidgetGameTest implements FabricClientGameTest {
             context.waitTicks(ANIMATION);
             context.takeScreenshot("table-lines-" + name);
         }
-        context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
+        context.runOnClient(client -> Config.get().setDesign(Design.LIGHT));
     }
 
     private int widthOf(XmlPage page, String name) {
@@ -770,7 +769,7 @@ public class WidgetGameTest implements FabricClientGameTest {
 
     private void screenshots() {
         for (Design design : Design.values()) {
-            context.runOnClient(client -> Skins.setDesign(design));
+            context.runOnClient(client -> Config.get().setDesign(design));
             String name = design.name().toLowerCase(Locale.ROOT);
             context.setScreen(ExampleBook::new);
             point(100, 148);
@@ -809,7 +808,7 @@ public class WidgetGameTest implements FabricClientGameTest {
             context.waitTicks(2);
             context.takeScreenshot("text-" + name);
         }
-        context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
+        context.runOnClient(client -> Config.get().setDesign(Design.LIGHT));
     }
 
     private void open(int tab) {

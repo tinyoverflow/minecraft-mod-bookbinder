@@ -251,13 +251,13 @@ public class SettingsGameTest implements FabricClientGameTest {
     private void screenshots() {
         Design before = context.computeOnClient(client -> Skins.getDesign());
         for (Design design : Design.values()) {
-            context.runOnClient(client -> Skins.setDesign(design));
+            context.runOnClient(client -> Config.get().setDesign(design));
             open(EXAMPLE);
             driver.point(290, 32 + ROW + 10);
             context.waitTicks(15);
             context.takeScreenshot("settings-" + design.name().toLowerCase(Locale.ROOT));
         }
-        context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
+        context.runOnClient(client -> Config.get().setDesign(Design.LIGHT));
         driver.window(854, 480, 2);
         open(EXAMPLE);
         driver.point(290, 32 + ROW + 10);
@@ -265,6 +265,6 @@ public class SettingsGameTest implements FabricClientGameTest {
         context.waitTicks(20);
         context.takeScreenshot("settings-small");
         driver.window(1920, 1080, 3);
-        context.runOnClient(client -> Skins.setDesign(before));
+        context.runOnClient(client -> Config.get().setDesign(before));
     }
 }

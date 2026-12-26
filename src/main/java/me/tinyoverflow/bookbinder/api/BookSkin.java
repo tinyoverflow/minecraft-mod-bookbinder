@@ -1,11 +1,13 @@
 package me.tinyoverflow.bookbinder.api;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Look of the book. Layout and behavior are the same in every design.
  * Only Bookbinder implements this, new versions add methods.
  */
+@ApiStatus.NonExtendable
 public interface BookSkin {
     /** Colors directly on the page. */
     SkinColors getPage();

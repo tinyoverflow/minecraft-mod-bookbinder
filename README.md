@@ -11,7 +11,7 @@ Players do not install Bookbinder. Every mod that uses it carries it inside its 
 
 ## Using it in your mod
 
-Bookbinder is not published yet. For now, build it yourself with `./gradlew publishToMavenLocal` and embed it:
+Bookbinder is not in a public Maven repository yet. For now, check out the [tag](https://github.com/tinyoverflow/minecraft-mod-bookbinder/tags) of the version you want, run `./gradlew publishToMavenLocal`, and embed it:
 
 ```kotlin
 repositories {
@@ -28,7 +28,7 @@ In your `fabric.mod.json`, require at least the version you build against:
 
 ```json
 "depends": {
-  "bookbinder": ">=0.0.0"
+  "bookbinder": ">=0.1.0"
 }
 ```
 

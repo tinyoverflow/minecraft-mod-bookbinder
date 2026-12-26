@@ -2,6 +2,7 @@ package me.tinyoverflow.bookbinder.api;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -13,8 +14,8 @@ public final class BookInfo {
         private final Component title;
 
         private Tab(Identifier id, Component title) {
-            this.id = id;
-            this.title = title;
+            this.id = Objects.requireNonNull(id, "The tab needs an id");
+            this.title = Objects.requireNonNull(title, "The tab needs a title");
         }
 
         public Identifier getId() { return id; }
@@ -27,8 +28,8 @@ public final class BookInfo {
     private final List<Tab> tabs;
 
     private BookInfo(Identifier id, Component title, List<Tab> tabs) {
-        this.id = id;
-        this.title = title;
+        this.id = Objects.requireNonNull(id, "The book needs an id");
+        this.title = Objects.requireNonNull(title, "The book needs a title");
         this.tabs = tabs;
     }
 

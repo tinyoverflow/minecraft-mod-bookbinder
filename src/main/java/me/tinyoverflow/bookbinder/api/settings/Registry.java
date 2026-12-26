@@ -2,13 +2,16 @@ package me.tinyoverflow.bookbinder.api.settings;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import me.tinyoverflow.bookbinder.api.BookInfo;
 import me.tinyoverflow.bookbinder.api.BookbinderMod;
+import me.tinyoverflow.bookbinder.internal.Errors;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resources.Identifier;
 import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,10 +48,15 @@ final class Registry {
     /** Only books with something to arrange. Leaves out mods that fail. */
     static List<BookInfo> books() {
         var all = new ArrayList<BookInfo>();
+        var known = new HashSet<Identifier>();
         for (String id : ids()) {
             try {
-                MODS.get(id).getEntrypoint().getBooks().stream().filter(it -> it.getTabs().size() > 1).forEach(all::add);
-            } catch (RuntimeException | LinkageError e) {
+                for (BookInfo book : List.copyOf(MODS.get(id).getEntrypoint().getBooks())) {
+                    if (!known.add(book.getId())) LOGGER.error("{} names the book {} a second time", id, book.getId());
+                    else if (book.getTabs().size() > 1) all.add(book);
+                }
+            } catch (Throwable e) {
+                if (Errors.isFatal(e)) throw e;
                 LOGGER.error("{} could not name its books", id, e);
             }
         }

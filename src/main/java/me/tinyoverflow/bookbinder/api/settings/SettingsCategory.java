@@ -47,7 +47,7 @@ public final class SettingsCategory {
     }
 
     /**
-     * Shows a page of your own instead of settings, with its own heading. Use {@link BookPage#right} or an XML page for the right side.
+     * Shows a page of your own instead of settings, with its own heading and, if you like, its own note. Use {@link BookPage#right} or an XML page for the right side.
      *
      * @param page called when the category is opened for the first time and is available
      * @param words what the search can find it by, apart from its title and description
@@ -73,7 +73,11 @@ public final class SettingsCategory {
 
     boolean hasPage() { return page != null; }
 
-    BookPage createPage() { return page.get(); }
+    BookPage createPage() {
+        BookPage created = page.get();
+        if (created == null) throw new IllegalStateException("setPage has returned no page");
+        return created;
+    }
 
     List<Component> getWords() { return words; }
 }

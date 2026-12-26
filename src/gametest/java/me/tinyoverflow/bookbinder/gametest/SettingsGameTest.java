@@ -22,6 +22,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
 
 /** The book with the settings of all mods, in the main menu and in a world. */
 public class SettingsGameTest implements FabricClientGameTest {
@@ -49,6 +50,9 @@ public class SettingsGameTest implements FabricClientGameTest {
         needsAWorld();
         ownChapter();
         for (var failure : BrokenSettings.Failure.values()) survives(failure);
+        // It names the same book twice, but the chapter for all mods still works.
+        open("bookbinder");
+        context.runOnClient(client -> check(client.gui.screen() instanceof BookbinderScreen, "Books with the same name"));
         try (var game = context.worldBuilder().create()) {
             context.setScreen(() -> new PauseScreen(true));
             context.waitTicks(5);
@@ -120,7 +124,8 @@ public class SettingsGameTest implements FabricClientGameTest {
         context.takeScreenshot("settings-foreign");
         driver.click(294, 195);
         context.runOnClient(client -> {
-            check(client.gui.screen() instanceof ForeignMenu.ForeignScreen, "Not the settings of the other mod: " + client.gui.screen());
+            // Mod Menu has its own screen for the game, and which one wins depends on the order of the mods.
+            check(client.gui.screen() instanceof ForeignMenu.ForeignScreen || FabricLoader.getInstance().isModLoaded("modmenu") && client.gui.screen() instanceof OptionsScreen, "Not the settings of the other mod: " + client.gui.screen());
             client.gui.screen().onClose();
             check(client.gui.screen() == book, "Not back in the book");
         });
@@ -135,6 +140,16 @@ public class SettingsGameTest implements FabricClientGameTest {
         context.takeScreenshot("settings-foreign-broken");
         context.runOnClient(client -> {
             check(client.gui.screen() == book, "The broken settings closed the book");
+            ForeignMenu.failsLater = true;
+        });
+        open(null);
+        Screen again = context.computeOnClient(client -> client.gui.screen());
+        type("fabric loader");
+        driver.click(294, 195);
+        context.waitTicks(5);
+        context.runOnClient(client -> {
+            check(client.gui.screen() == again, "The failing screen closed the book");
+            ForeignMenu.failsLater = false;
             Config.get().setAllMods(AllMods.NEVER);
         });
         open(null);
@@ -214,6 +229,14 @@ public class SettingsGameTest implements FabricClientGameTest {
         context.runOnClient(client -> check(client.gui.screen() instanceof BookbinderScreen, failure + " closed the book"));
         driver.click(22, 16);
         context.runOnClient(client -> check(client.gui.screen() == null || !(client.gui.screen() instanceof BookbinderScreen), failure + ": no way back"));
+        // The same through the table of contents.
+        open(null);
+        type("Bookbinder GameTest");
+        driver.click(294, 195);
+        context.waitTicks(2);
+        driver.click(22, 16);
+        context.waitTicks(2);
+        context.runOnClient(client -> check(client.gui.screen() instanceof BookbinderScreen, failure + ": not in the table of contents"));
     }
 
     private void comesBackToTheBook() {

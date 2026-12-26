@@ -11,7 +11,9 @@ import me.tinyoverflow.bookbinder.api.Pen;
 import me.tinyoverflow.bookbinder.api.ScrollArea;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.internal.Config;
+import me.tinyoverflow.bookbinder.internal.Errors;
 import me.tinyoverflow.bookbinder.internal.ForeignSettings;
+import me.tinyoverflow.bookbinder.internal.JsonFile;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -65,7 +67,13 @@ final class SettingsBook extends BookbinderScreen {
         if (start == null) openContents();
         else open(ModEntry.of(start));
         return List.of(new BookTab(Identifier.fromNamespaceAndPath("bookbinder", "settings"), getTitle(), () -> ItemStack.EMPTY,
-            new Current(() -> pages.getLeft(), () -> note), new Current(() -> pages.getRight(), () -> null)));
+            new Current(() -> pages.getLeft(), this::currentNote), new Current(() -> pages.getRight(), () -> null)));
+    }
+
+    /** A page of a mod can bring its own. */
+    private BookNote<?> currentNote() {
+        BookNote<?> own = pages.getRight().getNote();
+        return own == null ? note : own;
     }
 
     private void openContents() {
@@ -78,8 +86,16 @@ final class SettingsBook extends BookbinderScreen {
 
     private boolean openForeign(ModEntry mod) {
         Screen screen = ForeignSettings.create(mod.id(), this);
-        if (screen != null) minecraft.gui.setScreen(screen);
-        return screen != null;
+        if (screen == null) return false;
+        try {
+            minecraft.gui.setScreen(screen);
+            return true;
+        } catch (Throwable e) {
+            if (Errors.isFatal(e)) throw e;
+            LOGGER.error("The settings of {} could not be shown", mod.id(), e);
+            minecraft.gui.setScreen(this);
+            return false;
+        }
     }
 
     private void back() {
@@ -94,9 +110,24 @@ final class SettingsBook extends BookbinderScreen {
         guard(() -> {
             var chapter = mod.id().equals(ModEntry.OWN) ? OwnChapter.create() : Registry.create(mod.id());
             var opened = new ChapterPages(mod, chapter, this::back, start == null ? null : this::openContents);
+            // The first time a screen opens there is nothing around it to catch an error, so it has to happen here.
+            for (BookPage page : List.of(opened.getLeft(), opened.getRight())) {
+                page.scrolls();
+                page.widgets().forEach(SettingsBook::touch);
+                page.getNote();
+            }
             pages = opened;
             return true;
         });
+    }
+
+    /** Asks a widget for everything that the book needs to know when it opens. */
+    private static void touch(BookWidget widget) {
+        if (!widget.isVisible()) return;
+        if (widget.getField() != null) widget.getField().visible().getAsBoolean();
+        widget.getScroll();
+        widget.getOverlay();
+        widget.getChildren().forEach(SettingsBook::touch);
     }
 
     /** Runs something that can reach the code of a mod. */
@@ -104,12 +135,14 @@ final class SettingsBook extends BookbinderScreen {
         ModEntry before = mod;
         try {
             return action.getAsBoolean();
-        } catch (RuntimeException | LinkageError e) {
+        } catch (Throwable e) {
+            // A click can have opened the chapter just now.
+            ModEntry cause = mod != null ? mod : before;
             // The library itself has no excuse.
-            if (before == null || before.id().equals(ModEntry.OWN)) throw e;
-            LOGGER.error("The settings of {} have failed", before.id(), e);
+            if (Errors.isFatal(e) || cause == null || cause.id().equals(ModEntry.OWN)) throw e;
+            LOGGER.error("The settings of {} have failed", cause.id(), e);
             failed = pages;
-            pages = new BrokenPages(before, this::back);
+            pages = new BrokenPages(cause, this::back);
             return true;
         }
     }
@@ -169,6 +202,7 @@ final class SettingsBook extends BookbinderScreen {
             super.removed();
             return true;
         });
+        JsonFile.flush();
     }
 
     @Override

@@ -6,7 +6,7 @@ import com.terraformersmc.modmenu.api.ModMenuApi;
 import com.terraformersmc.modmenu.util.NullScreenFactory;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import net.fabricmc.loader.api.FabricLoader;
@@ -33,9 +33,13 @@ public final class ForeignSettings {
     private static boolean addInterface() {
         try (var stream = ForeignSettings.class.getResourceAsStream(INTERFACE)) {
             if (stream == null) throw new IOException(INTERFACE + " is missing");
-            var file = Files.createTempFile("bookbinder-modmenu-api", ".jar");
-            file.toFile().deleteOnExit();
-            Files.copy(stream, file, StandardCopyOption.REPLACE_EXISTING);
+            byte[] content = stream.readAllBytes();
+            // Always the same file, because Windows cannot delete it while the game is running, and another game may be using it.
+            var file = FabricLoader.getInstance().getGameDir().resolve(".cache/bookbinder/modmenu-api.jar");
+            if (!Files.exists(file) || !Arrays.equals(Files.readAllBytes(file), content)) {
+                Files.createDirectories(file.getParent());
+                Files.write(file, content);
+            }
             FabricLauncherBase.getLauncher().addToClassPath(file, "com.terraformersmc.modmenu.");
             Class.forName("com.terraformersmc.modmenu.api.ModMenuApi", false, ForeignSettings.class.getClassLoader());
             return true;
@@ -58,7 +62,8 @@ public final class ForeignSettings {
                     ConfigScreenFactory<?> own = api.getModConfigScreenFactory();
                     if (own != null && !(own instanceof NullScreenFactory<?>)) OWN.put(id, own);
                     api.getProvidedConfigScreenFactories().forEach(PROVIDED::putIfAbsent);
-                } catch (RuntimeException | LinkageError e) {
+                } catch (Throwable e) {
+                    if (Errors.isFatal(e)) throw e;
                     BookbinderClient.LOGGER.warn("The settings of {} are not available", id, e);
                 }
             }
@@ -78,7 +83,8 @@ public final class ForeignSettings {
     public static boolean has(String modId) {
         try {
             return isAvailable() && (INSTALLED ? Installed.has(modId) : Screens.of(modId) != null);
-        } catch (RuntimeException | LinkageError e) {
+        } catch (Throwable e) {
+            if (Errors.isFatal(e)) throw e;
             BookbinderClient.LOGGER.error("The settings of {} are not available", modId, e);
             return false;
         }
@@ -94,7 +100,8 @@ public final class ForeignSettings {
     public static Screen create(String modId, Screen parent) {
         try {
             return INSTALLED ? Installed.create(modId, parent) : Screens.of(modId).create(parent);
-        } catch (RuntimeException | LinkageError e) {
+        } catch (Throwable e) {
+            if (Errors.isFatal(e)) throw e;
             BookbinderClient.LOGGER.error("The settings of {} have failed", modId, e);
             return null;
         }

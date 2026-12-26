@@ -22,8 +22,24 @@ public final class ForeignMenu implements ModMenuApi {
         }
     }
 
+    static boolean failsLater;
+
+    private static final class FailingScreen extends Screen {
+        private FailingScreen() {
+            super(Component.literal("Failing settings"));
+        }
+
+        @Override
+        protected void init() {
+            throw new NoClassDefFoundError("Broken on purpose: foreign screen");
+        }
+    }
+
     @Override
     public Map<String, ConfigScreenFactory<?>> getProvidedConfigScreenFactories() {
-        return Map.of("minecraft", ForeignScreen::new, "fabricloader", parent -> { throw new IllegalStateException("Broken on purpose: foreign"); });
+        return Map.of("minecraft", ForeignScreen::new, "fabricloader", parent -> {
+            if (failsLater) return new FailingScreen();
+            throw new IllegalStateException("Broken on purpose: foreign");
+        });
     }
 }

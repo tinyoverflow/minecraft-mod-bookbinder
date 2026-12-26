@@ -1,6 +1,7 @@
 package me.tinyoverflow.bookbinder.api;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import me.tinyoverflow.bookbinder.api.settings.BookbinderSettings;
 import me.tinyoverflow.bookbinder.internal.AreaBox;
 import me.tinyoverflow.bookbinder.internal.BookLayout;
 import me.tinyoverflow.bookbinder.internal.BookPlace;
@@ -77,7 +78,8 @@ public abstract class BookbinderScreen extends Screen {
     protected void initBook() {}
 
     /**
-     * Name of this book, its namespace is the id of your mod. With it, players can hide tabs and change their order.
+     * Name of this book, its namespace is the id of your mod. With it, players can hide tabs and change their order,
+     * if {@link BookbinderMod#getBooks} names the book too. If your mod has settings, a tab at the end leads to them.
      * Null if you do not want that.
      */
     protected Identifier getBookId() {
@@ -130,7 +132,11 @@ public abstract class BookbinderScreen extends Screen {
 
     private void arrangeTabs() {
         Identifier id = getBookId();
-        strip.arrange(Config.get().tabOrder(id == null ? null : id.toString()), Config.get().tabSide(), false);
+        strip.arrange(Config.get().tabOrder(id == null ? null : id.toString()), Config.get().tabSide(), hasSettings());
+    }
+
+    private boolean hasSettings() {
+        return getBookId() != null && BookbinderSettings.has(getBookId().getNamespace());
     }
 
     /** Called for every tab that opens, including the first one. The fields exist, but are not visible yet. */
@@ -160,6 +166,12 @@ public abstract class BookbinderScreen extends Screen {
 
     protected final void clickSound() {
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
+    }
+
+    /** Where the tab for the settings can be clicked. Null if the book has none. */
+    public final Area getSettingsTabArea() {
+        loadTabs();
+        return strip.getSettingsArea();
     }
 
     /** Where a tab can be clicked. Null if the player has hidden it, or if it is on another page of the tabs. */
@@ -261,13 +273,16 @@ public abstract class BookbinderScreen extends Screen {
             removeWidget(box);
             widgetBoxes.remove(box);
         }
+        boolean added = false;
         for (AbstractWidget box : boxes) {
             if (widgetBoxes.contains(box)) continue;
+            added = true;
             addWidget(box);
             widgetBoxes.add(box);
         }
         if (!changed) {
-            if (lost) focusHome();
+            // Something new to type into, for example because the page has changed.
+            if (lost || added && getFocused() == null) focusHome();
             return;
         }
         if (now.size() == same && usableFields().stream().anyMatch(it -> it.box() == back && it.box().visible)) setFocused(back);
@@ -438,17 +453,19 @@ public abstract class BookbinderScreen extends Screen {
             clickSound();
             return true;
         }
-        if (strip.click(x, y) != TabStrip.Hit.NOTHING) {
+        TabStrip.Hit hit = strip.click(x, y);
+        if (hit != TabStrip.Hit.NOTHING) {
             clickSound();
+            if (hit == TabStrip.Hit.SETTINGS) minecraft.gui.setScreen(BookbinderSettings.createScreen(this, getBookId().getNamespace()));
             return true;
         }
         if (clickFields(usableFields(), x, y, event, doubleClick)) return true;
         for (ScrollArea scroll : scrolls()) if (scroll.grab(x, y)) return true;
         focusHome();
-        boolean hit = clickWidgets(tab.right(), x, y, doubleClick) || clickWidgets(tab.left(), x, y, doubleClick) || clickPages(x, y, doubleClick);
+        boolean used = clickWidgets(tab.right(), x, y, doubleClick) || clickWidgets(tab.left(), x, y, doubleClick) || clickPages(x, y, doubleClick);
         updateFields();
-        if (hit) clickSound();
-        return hit;
+        if (used) clickSound();
+        return used;
     }
 
     /** If it lies on the page, a click next to everything on it puts it away. */

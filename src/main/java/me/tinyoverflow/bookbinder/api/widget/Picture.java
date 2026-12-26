@@ -12,7 +12,7 @@ public final class Picture extends BookWidget {
     private final int textureHeight;
 
     public Picture(Identifier texture, int textureWidth, int textureHeight) {
-        this(new Area(0, 0, 0, 40), texture, textureWidth, textureHeight);
+        this(new Area(0, 0, 0, 0), texture, textureWidth, textureHeight);
         setWidth(Length.FILL);
         setHeight(Length.FILL);
     }
@@ -31,8 +31,19 @@ public final class Picture extends BookWidget {
         return own > 0 ? own : Math.min(textureWidth + 2, 100);
     }
 
+    /** With {@link Length#CONTENT} as height nothing is cut off. */
+    @Override
+    public int getContentHeight(int width) {
+        int own = super.getContentHeight(width);
+        return own > 0 ? own : Math.round((float) (width - 2) * textureHeight / textureWidth) + 2;
+    }
+
     @Override
     public int getMinWidth() { return 20; }
+
+    /** Usually it takes the space that is left, so it can become very low. */
+    @Override
+    public int getMinHeight(int width) { return Math.min(40, getContentHeight(width)); }
 
     @Override
     public void draw(Pen pen, float delta) {

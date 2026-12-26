@@ -4,6 +4,12 @@
   "version": "1.0.0",
   "name": "Bookbinder Example",
   "environment": "client",
-  "entrypoints": { "client": ["me.tinyoverflow.bookbinder.example.ExampleMod"] },
+  "description": "Shows what books can do.",
+  "authors": ["tinyoverflow"],
+  "license": "LGPL-3.0-only",
+  "entrypoints": {
+    "client": ["me.tinyoverflow.bookbinder.example.ExampleMod"],
+    "bookbinder": ["me.tinyoverflow.bookbinder.example.ExampleSettings"]
+  },
   "depends": { "bookbinder": "*" }
 }

@@ -42,7 +42,7 @@ public class TabGameTest implements FabricClientGameTest {
     private Driver driver;
 
     private static Identifier id(String path) {
-        return Identifier.fromNamespaceAndPath("bookbinder-gametest", path);
+        return Identifier.fromNamespaceAndPath("many-tabs", path);
     }
 
     @Override
@@ -86,7 +86,7 @@ public class TabGameTest implements FabricClientGameTest {
     private void canBeArranged() {
         config(config -> {
             config.setTabSide(TabSide.LEFT);
-            config.setTabOrder(id("many").toString(), new TabOrder(List.of("bookbinder-gametest:tab3"), Set.of("bookbinder-gametest:tab0")));
+            config.setTabOrder(id("many").toString(), new TabOrder(List.of("many-tabs:tab3"), Set.of("many-tabs:tab0")));
         });
         context.setScreen(ManyTabs::new);
         context.waitTick();
@@ -95,7 +95,7 @@ public class TabGameTest implements FabricClientGameTest {
             check(book.getTabArea(id("tab0")) == null, "It is not hidden");
             check(book.getTabArea(id("tab1")).equals(BookLayout.tab(TabSide.LEFT, 1)), "Wrong order");
             // The open one can be hidden while the book is not on the screen.
-            Config.get().setTabOrder(id("many").toString(), new TabOrder(List.of(), Set.of("bookbinder-gametest:tab3")));
+            Config.get().setTabOrder(id("many").toString(), new TabOrder(List.of(), Set.of("many-tabs:tab3")));
         });
         driver.window(1900, 1080, 3);
         book(book -> check(book.getTab().id().equals(id("tab0")), "Still open: " + book.getTab().id()));

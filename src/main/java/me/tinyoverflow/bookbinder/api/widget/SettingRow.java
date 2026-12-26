@@ -1,6 +1,7 @@
 package me.tinyoverflow.bookbinder.api.widget;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.Pen;
@@ -16,6 +17,7 @@ public abstract class SettingRow extends BookWidget {
 
     private Supplier<Component> title;
     private SearchQuery query = SearchQuery.EMPTY;
+    private BooleanSupplier highlighted = () -> false;
 
     protected SettingRow(int x, int y, int height, Component title) {
         super(new Area(x, y, WIDTH, height));
@@ -37,7 +39,12 @@ public abstract class SettingRow extends BookWidget {
         this.title = title;
     }
 
-    /** Highlights in the title what was searched for. */
+    /** Keeps its frame without the mouse, for example while something else explains this setting. */
+    public final void setHighlighted(BooleanSupplier highlighted) {
+        this.highlighted = highlighted;
+    }
+
+    /** Highlights in the title and the value what was searched for. */
     public final void setQuery(SearchQuery query) {
         this.query = query;
     }
@@ -50,7 +57,7 @@ public abstract class SettingRow extends BookWidget {
     /** Draws the frame and the title. {@code valueWidth} is the space at the right that is needed for the value. */
     protected final void drawTitle(Pen pen, int y, int valueWidth) {
         Area area = getArea();
-        if (isActive(pen)) pen.getSkin().selection(pen.getGraphics(), area.x(), area.y(), area.w(), area.h(), false);
+        if (isActive(pen) || highlighted.getAsBoolean()) pen.getSkin().selection(pen.getGraphics(), area.x(), area.y(), area.w(), area.h(), false);
         SkinColors colors = pen.getSkin().getPage();
         String full = getTitle().getString();
         String fitted = TextLayout.fit(full, area.w() - valueWidth - 12, pen::measure);
@@ -75,6 +82,6 @@ public abstract class SettingRow extends BookWidget {
     /** Draws a value that ends {@code right} before the right edge. */
     protected final void drawValue(Pen pen, String value, int right, int y) {
         String fitted = fitValue(pen, value);
-        pen.textRight(fitted, getArea().x() + getArea().w() - right, getArea().y() + y, valueColor(pen), pen.getSkin().getPage().shadow());
+        pen.marked(fitted, getArea().x() + getArea().w() - right - pen.measure(fitted) + 1, getArea().y() + y, valueColor(pen), pen.getSkin().getPage().shadow(), query);
     }
 }

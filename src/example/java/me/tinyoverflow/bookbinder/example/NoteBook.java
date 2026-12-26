@@ -21,12 +21,20 @@ import net.minecraft.world.item.Items;
 
 /** A book with notes next to it: one for each entry of a list, one that never changes, and a page without. */
 public class NoteBook extends BookbinderScreen {
+    static final Identifier ID = id("notes");
+
     public final MobModel model = new MobModel();
     public String written = "";
     public int clicks;
 
     public NoteBook() {
         super(Component.literal("Notes"));
+    }
+
+    /** With an id, players can arrange the tabs and get a tab that leads to the settings. */
+    @Override
+    protected Identifier getBookId() {
+        return ID;
     }
 
     @Override
@@ -53,7 +61,7 @@ public class NoteBook extends BookbinderScreen {
             new BookTab(id("plain"), Component.literal("No note"), () -> new ItemStack(Items.BOOK), plain, BookPage.EMPTY));
     }
 
-    private static Identifier id(String path) {
+    static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath("bookbinder-example", path);
     }
 }

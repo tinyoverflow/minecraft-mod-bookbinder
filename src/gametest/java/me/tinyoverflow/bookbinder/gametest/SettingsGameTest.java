@@ -1,0 +1,214 @@
+package me.tinyoverflow.bookbinder.gametest;
+
+import static me.tinyoverflow.bookbinder.gametest.SkinGameTest.check;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import me.tinyoverflow.bookbinder.api.BookbinderScreen;
+import me.tinyoverflow.bookbinder.api.Design;
+import me.tinyoverflow.bookbinder.api.Skins;
+import me.tinyoverflow.bookbinder.api.settings.BookbinderSettings;
+import me.tinyoverflow.bookbinder.example.ExampleSettings;
+import me.tinyoverflow.bookbinder.example.NoteBook;
+import me.tinyoverflow.bookbinder.internal.Config;
+import me.tinyoverflow.bookbinder.internal.TabOrder;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+
+/** The book with the settings of all mods, in the main menu and in a world. */
+public class SettingsGameTest implements FabricClientGameTest {
+    private static final String EXAMPLE = "bookbinder-example";
+    private static final int ROW = 24;
+
+    private ClientGameTestContext context;
+    private Driver driver;
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        this.context = context;
+        driver = new Driver(context);
+        driver.window(1920, 1080, 3);
+        contents();
+        changesValues();
+        searches();
+        needsAWorld();
+        ownChapter();
+        for (var failure : BrokenSettings.Failure.values()) survives(failure);
+        try (var game = context.worldBuilder().create()) {
+            comesBackToTheBook();
+            screenshots();
+        }
+        context.setScreen(TitleScreen::new);
+    }
+
+    private void open(String mod) {
+        context.setScreen(() -> mod == null ? BookbinderSettings.createScreen(null) : BookbinderSettings.createScreen(null, mod));
+        context.waitTicks(2);
+    }
+
+    /** Row on the right page, slider rows count a little more. */
+    private void row(int index) {
+        driver.click(290, 32 + index * ROW + 10);
+    }
+
+    private void category(int index) {
+        driver.click(60, 51 + index * 19 + 8);
+    }
+
+    private void key(int key) {
+        context.getInput().pressKey(key);
+        context.waitTick();
+    }
+
+    private void type(String text) {
+        context.getInput().typeChars(text);
+        context.waitTicks(2);
+    }
+
+    private void contents() {
+        open(null);
+        context.takeScreenshot("settings-contents-own");
+        driver.click(80, 34 + 2 * ROW + 8);
+        context.waitTicks(15);
+        context.takeScreenshot("settings-contents");
+        driver.click(294, 195);
+        context.waitTicks(15);
+        context.takeScreenshot("settings-chapter");
+        // The arrow leads back.
+        driver.click(22, 16);
+        context.waitTicks(15);
+        driver.click(294, 195);
+        key(InputConstants.KEY_ESCAPE);
+        context.runOnClient(client -> check(!(client.gui.screen() instanceof BookbinderScreen), "Escape did not leave the book"));
+    }
+
+    private void changesValues() {
+        ExampleSettings.THROUGH_WALLS.set(true);
+        ExampleSettings.MODE.set(ExampleSettings.Mode.BEST);
+        open(EXAMPLE);
+        row(0);
+        check(!ExampleSettings.THROUGH_WALLS.get(), "The switch did not turn off");
+        row(1);
+        context.waitTicks(15);
+        driver.point(330, 32 + ROW + 30);
+        context.waitTicks(15);
+        context.takeScreenshot("settings-peek");
+        driver.click(330, 32 + ROW + 30);
+        check(ExampleSettings.MODE.get() == ExampleSettings.Mode.ALL, "The choice is " + ExampleSettings.MODE.get());
+        ExampleSettings.THROUGH_WALLS.set(true);
+    }
+
+    private void searches() {
+        open(EXAMPLE);
+        type("chest");
+        context.waitTicks(15);
+        context.takeScreenshot("settings-search");
+        for (int i = 0; i < 5; i++) key(InputConstants.KEY_BACKSPACE);
+        type("delete");
+        context.waitTicks(15);
+        context.takeScreenshot("settings-search-other");
+        type("x");
+        context.waitTicks(15);
+        context.takeScreenshot("settings-search-nothing");
+        key(InputConstants.KEY_ESCAPE);
+        context.runOnClient(client -> check(client.gui.screen() instanceof BookbinderScreen, "The first Escape left the book"));
+        key(InputConstants.KEY_ESCAPE);
+        context.runOnClient(client -> check(!(client.gui.screen() instanceof BookbinderScreen), "The second Escape did not leave the book"));
+    }
+
+    private void needsAWorld() {
+        open(EXAMPLE);
+        category(2);
+        context.waitTicks(15);
+        context.takeScreenshot("settings-unavailable");
+    }
+
+    private void ownChapter() {
+        open("bookbinder");
+        // Not a mod with a chapter of its own, so it is the table of contents.
+        driver.click(294, 195);
+        context.waitTicks(15);
+        context.takeScreenshot("settings-own");
+        for (int i = 1; i < 4; i++) {
+            driver.click(60, 51 + 13 + 2 + i * 19 + 8 + (i == 3 ? 21 : 0));
+            context.waitTicks(15);
+            context.takeScreenshot("settings-own-" + i);
+        }
+        // The last category is the book with notes.
+        row(0);
+        driver.click(382 - 34 + 6, 32 + ROW + 10);
+        TabOrder order = Config.get().tabOrder("bookbinder-example:notes");
+        check(order.hidden().contains("bookbinder-example:mobs"), "Hidden: " + order);
+        check(order.order().getLast().equals("bookbinder-example:note"), "Order: " + order);
+        context.takeScreenshot("settings-own-arranged");
+        driver.click(294, 195);
+        check(Config.get().tabOrder("bookbinder-example:notes").equals(TabOrder.NONE), "Not reset");
+    }
+
+    private void survives(BrokenSettings.Failure failure) {
+        BrokenSettings.failure = failure;
+        open("bookbinder-gametest");
+        row(0);
+        category(1);
+        context.waitTicks(2);
+        if (failure == BrokenSettings.Failure.EXPLAIN) context.takeScreenshot("settings-broken");
+        context.runOnClient(client -> check(client.gui.screen() instanceof BookbinderScreen, failure + " closed the book"));
+        driver.click(22, 16);
+        context.runOnClient(client -> check(client.gui.screen() == null || !(client.gui.screen() instanceof BookbinderScreen), failure + ": no way back"));
+    }
+
+    private void comesBackToTheBook() {
+        context.setScreen(NoteBook::new);
+        context.waitTicks(2);
+        Screen before = context.computeOnClient(client -> client.gui.screen());
+        driver.click(-12, 16 + 30 + 13);
+        driver.click(context.computeOnClient(client -> ((NoteBook) client.gui.screen()).getSettingsTabArea()));
+        context.waitTicks(15);
+        context.takeScreenshot("settings-from-book");
+        category(2);
+        context.waitTicks(15);
+        context.takeScreenshot("settings-page");
+        // To the table of contents and from there into another chapter. Escape still leads back to the book.
+        driver.click(100, 195);
+        context.waitTicks(5);
+        driver.click(294, 195);
+        key(InputConstants.KEY_ESCAPE);
+        context.runOnClient(client -> {
+            check(client.gui.screen() == before, "Another screen: " + client.gui.screen());
+            check(((NoteBook) before).getTab().id().getPath().equals("note"), "Another page");
+        });
+        context.runOnClient(client -> Config.get().setTabOrder("bookbinder-example:notes", new TabOrder(List.of(), Set.of("bookbinder-example:note", "bookbinder-example:plain"))));
+        driver.click(context.computeOnClient(client -> ((NoteBook) client.gui.screen()).getSettingsTabArea()));
+        key(InputConstants.KEY_ESCAPE);
+        context.waitTicks(2);
+        context.takeScreenshot("settings-one-tab-left");
+        context.runOnClient(client -> {
+            check(((NoteBook) before).getTab().id().getPath().equals("mobs"), "A hidden page is open");
+            Config.get().setTabOrder("bookbinder-example:notes", TabOrder.NONE);
+        });
+    }
+
+    private void screenshots() {
+        Design before = context.computeOnClient(client -> Skins.getDesign());
+        for (Design design : Design.values()) {
+            context.runOnClient(client -> Skins.setDesign(design));
+            open(EXAMPLE);
+            driver.point(290, 32 + ROW + 10);
+            context.waitTicks(15);
+            context.takeScreenshot("settings-" + design.name().toLowerCase(Locale.ROOT));
+        }
+        context.runOnClient(client -> Skins.setDesign(Design.LIGHT));
+        driver.window(854, 480, 2);
+        open(EXAMPLE);
+        driver.point(290, 32 + ROW + 10);
+        driver.click(401, 30);
+        context.waitTicks(20);
+        context.takeScreenshot("settings-small");
+        driver.window(1920, 1080, 3);
+        context.runOnClient(client -> Skins.setDesign(before));
+    }
+}

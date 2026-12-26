@@ -6,8 +6,10 @@
   "environment": "client",
   "entrypoints": {
     "client": ["me.tinyoverflow.bookbinder.gametest.StartGameTest"],
+    "bookbinder": ["me.tinyoverflow.bookbinder.gametest.BrokenSettings"],
     "fabric-client-gametest": [
       "me.tinyoverflow.bookbinder.gametest.StartGameTest",
+      "me.tinyoverflow.bookbinder.gametest.SettingsGameTest",
       "me.tinyoverflow.bookbinder.gametest.SkinGameTest",
       "me.tinyoverflow.bookbinder.gametest.BookGameTest",
       "me.tinyoverflow.bookbinder.gametest.WidgetGameTest",

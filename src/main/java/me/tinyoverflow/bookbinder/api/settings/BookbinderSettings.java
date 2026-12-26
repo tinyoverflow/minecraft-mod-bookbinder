@@ -1,14 +1,21 @@
 package me.tinyoverflow.bookbinder.api.settings;
 
+import java.util.Collections;
+import java.util.Set;
 import net.minecraft.client.gui.screens.Screen;
 
 /** Opens the book with the settings of all mods. */
 public final class BookbinderSettings {
     private BookbinderSettings() {}
 
-    /** Whether the mod has a chapter in the book. */
+    /** Whether the mod has a chapter in the book. The library has one too, {@code "bookbinder"}. */
     public static boolean has(String modId) {
-        return Registry.has(modId);
+        return modId.equals(ModEntry.OWN) || Registry.has(modId);
+    }
+
+    /** Ids of all mods with a chapter, without the library. */
+    public static Set<String> getMods() {
+        return Collections.unmodifiableSet(Registry.ids());
     }
 
     /** The table of contents.

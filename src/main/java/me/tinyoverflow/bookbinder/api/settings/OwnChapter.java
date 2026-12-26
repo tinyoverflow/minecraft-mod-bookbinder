@@ -8,6 +8,7 @@ import me.tinyoverflow.bookbinder.api.Design;
 import me.tinyoverflow.bookbinder.api.Skins;
 import me.tinyoverflow.bookbinder.api.TabSide;
 import me.tinyoverflow.bookbinder.api.widget.NumberRange;
+import me.tinyoverflow.bookbinder.internal.AllMods;
 import me.tinyoverflow.bookbinder.internal.Config;
 import me.tinyoverflow.bookbinder.internal.ToastPosition;
 import net.minecraft.network.chat.Component;
@@ -33,7 +34,9 @@ final class OwnChapter {
         chapter.addCategory("look", tr("look")).setGroup(GENERAL).setDescription(tr("look.description")).add(
             Setting.choice(tr("design"), List.of(Design.values()), it -> name("design", it), SettingValue.of(Design.LIGHT, Skins::getDesign, Skins::setDesign))
                 .setDescription(it -> it == Design.PACK && Skins.isServerOverride() ? tr("design.server") : tr("design." + it.name().toLowerCase(Locale.ROOT) + ".description")),
-            Setting.toggle(tr("animations"), SettingValue.of(true, config::animations, config::setAnimations)).setDescription(tr("animations.description")));
+            Setting.toggle(tr("animations"), SettingValue.of(true, config::animations, config::setAnimations)).setDescription(tr("animations.description")),
+            Setting.choice(tr("all_mods"), List.of(AllMods.values()), it -> name("all_mods", it), SettingValue.of(AllMods.AUTOMATIC, config::allMods, config::setAllMods))
+                .setDescription(it -> tr("all_mods." + it.name().toLowerCase(Locale.ROOT) + ".description")));
         chapter.addCategory("tabs", tr("tabs")).setGroup(GENERAL).setDescription(tr("tabs.description")).add(
             Setting.choice(tr("tabs.side"), List.of(TabSide.values()), it -> name("tabs.side", it), SettingValue.of(TabSide.LEFT, config::tabSide, config::setTabSide))
                 .setDescription(tr("tabs.side.description")));

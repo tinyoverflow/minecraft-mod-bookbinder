@@ -205,11 +205,46 @@ Toasts.show(toast.progress(1));
 - Titles and texts are never cut off. They are broken into lines and the toast grows.
 - You can call `Toasts` from any thread and at any time, even while the game is starting. Minecraft only knows its items once a world was joined, before that `icon(Items.…)` is left out and a `new ItemStack(…)` throws. A sprite always works.
 - At most 20 toasts of each mod wait, more are dropped.
-- Position, time and turning off the toasts of single mods are up to the player and shared by all mods. For now they are only in `config/bookbinder.json`, with 1 to 60 seconds and the positions `TOP_LEFT`, `TOP`, `TOP_RIGHT`, `BOTTOM_LEFT`, `BOTTOM` and `BOTTOM_RIGHT`:
+- Position, time and turning off the toasts of single mods are up to the player and shared by all mods. They are in the first chapter of the [settings](#settings).
+
+## Settings
+
+All mods that use Bookbinder share one book with settings. It has a table of contents, and every mod is a chapter with categories, a search and a note for explanations. Players reach it from a tab in your book, from Mod Menu, from a button in the menus, or with a key they choose.
+
+Name your chapter in `fabric.mod.json`:
 
 ```json
-{ "toasts": { "position": "TOP_RIGHT", "seconds": 5, "disabled": ["some-mod"] } }
+"entrypoints": { "bookbinder": ["my.mod.MySettings"] }
 ```
+
+```java
+public final class MySettings implements BookbinderMod {
+    private static final SettingsFile FILE = SettingsFile.of("my-mod"); // config/my-mod.json
+    public static final SettingValue<Boolean> THROUGH_WALLS = FILE.toggle("throughWalls", true);
+
+    @Override
+    public SettingsChapter createSettings() {
+        var chapter = new SettingsChapter();
+        chapter.addCategory("marking", Component.translatable("my-mod.marking")).add(
+            Setting.toggle(Component.translatable("my-mod.through_walls"), THROUGH_WALLS)
+                .setDescription(Component.translatable("my-mod.through_walls.description")));
+        return chapter;
+    }
+}
+```
+
+- There are switches, choices, sliders, numbers, texts, colors and buttons that ask first. If you keep your values somewhere else, describe them with `SettingValue.of(standard, get, set)`.
+- Changes apply and are stored right away.
+- Descriptions and pictures can depend on the value. The note already shows them while the mouse is on another value of a choice.
+- A category can be a page of your own with `setPage`, and `setUnavailable` says why it cannot be used right now, for example outside of a world.
+- The chapter is created whenever it is opened, also in the main menu. If your code fails, only your chapter is replaced by a hint.
+- `BookbinderSettings.createScreen(parent, "my-mod")` opens your chapter from anywhere.
+
+To let players arrange the tabs of your book, return an id from `getBookId()` in your screen and describe the book in `getBooks()`. Its namespace is the id of your mod, then the book also gets a tab for the settings.
+
+You do not need an entrypoint for Mod Menu, Bookbinder adds the button there. Without Mod Menu, the table of contents lists all installed mods and opens the settings that they describe for Mod Menu.
+
+See [`ExampleSettings`](src/example/java/me/tinyoverflow/bookbinder/example/ExampleSettings.java).
 
 ## Building
 
@@ -219,8 +254,11 @@ You need JDK 25.
 ./gradlew build                 # jar in build/libs
 ./gradlew runExample            # the game with the example books
 ./gradlew runClientGameTest     # tests in a real client, needs a display
+./gradlew runClientGameTest -PwithModMenu   # the same next to Mod Menu
 ```
 
 ## License
 
 [LGPL-3.0-only](COPYING.LESSER). Your mod can have any license as long as it only uses Bookbinder. If you change Bookbinder itself, you have to share these changes under the same license.
+
+The jar contains the interface of [Mod Menu](https://github.com/TerraformersMC/ModMenu), which is under the MIT license. It is only used if Mod Menu is not installed.

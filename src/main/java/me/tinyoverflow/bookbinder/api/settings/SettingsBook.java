@@ -10,6 +10,8 @@ import me.tinyoverflow.bookbinder.api.BookbinderScreen;
 import me.tinyoverflow.bookbinder.api.Pen;
 import me.tinyoverflow.bookbinder.api.ScrollArea;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
+import me.tinyoverflow.bookbinder.internal.Config;
+import me.tinyoverflow.bookbinder.internal.ForeignSettings;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -69,8 +71,15 @@ final class SettingsBook extends BookbinderScreen {
     private void openContents() {
         start = null;
         mod = null;
-        if (contents == null) contents = new ContentsPages(this::open);
+        boolean all = Config.get().allMods().isActive();
+        if (contents == null || contents.isAll() != all) contents = new ContentsPages(all, this::open, this::openForeign);
         pages = contents;
+    }
+
+    private boolean openForeign(ModEntry mod) {
+        Screen screen = ForeignSettings.create(mod.id(), this);
+        if (screen != null) minecraft.gui.setScreen(screen);
+        return screen != null;
     }
 
     private void back() {

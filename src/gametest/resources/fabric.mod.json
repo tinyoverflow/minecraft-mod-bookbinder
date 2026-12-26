@@ -7,6 +7,7 @@
   "entrypoints": {
     "client": ["me.tinyoverflow.bookbinder.gametest.StartGameTest"],
     "bookbinder": ["me.tinyoverflow.bookbinder.gametest.BrokenSettings"],
+    "modmenu": ["me.tinyoverflow.bookbinder.gametest.ForeignMenu"],
     "fabric-client-gametest": [
       "me.tinyoverflow.bookbinder.gametest.StartGameTest",
       "me.tinyoverflow.bookbinder.gametest.SettingsGameTest",

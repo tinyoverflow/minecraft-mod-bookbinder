@@ -22,6 +22,7 @@ public final class BookbinderClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         BookClock.animated = () -> Config.get().animations();
+        Menus.register();
         ResourceLoader.get(PackType.CLIENT_RESOURCES)
             .registerReloadListener(id("skins"), (ResourceManagerReloadListener) SkinManager::reload);
         ResourceLoader.get(PackType.CLIENT_RESOURCES)

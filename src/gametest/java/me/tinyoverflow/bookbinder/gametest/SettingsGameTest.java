@@ -3,6 +3,7 @@ package me.tinyoverflow.bookbinder.gametest;
 import static me.tinyoverflow.bookbinder.gametest.SkinGameTest.check;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.terraformersmc.modmenu.ModMenu;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -12,10 +13,13 @@ import me.tinyoverflow.bookbinder.api.Skins;
 import me.tinyoverflow.bookbinder.api.settings.BookbinderSettings;
 import me.tinyoverflow.bookbinder.example.ExampleSettings;
 import me.tinyoverflow.bookbinder.example.NoteBook;
+import me.tinyoverflow.bookbinder.internal.AllMods;
 import me.tinyoverflow.bookbinder.internal.Config;
 import me.tinyoverflow.bookbinder.internal.TabOrder;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 
@@ -33,12 +37,22 @@ public class SettingsGameTest implements FabricClientGameTest {
         driver = new Driver(context);
         driver.window(1920, 1080, 3);
         contents();
+        foreignSettings();
+        if (FabricLoader.getInstance().isModLoaded("modmenu")) context.runOnClient(client -> {
+            var screen = ModMenu.getConfigScreen(EXAMPLE, new TitleScreen());
+            check(screen instanceof BookbinderScreen, "Mod Menu does not know the chapter: " + screen);
+            check(ModMenu.getConfigScreen("bookbinder", new TitleScreen()) instanceof BookbinderScreen, "Mod Menu does not know the library");
+            check(!Config.get().allMods().isActive(), "Two lists of mods");
+        });
         changesValues();
         searches();
         needsAWorld();
         ownChapter();
         for (var failure : BrokenSettings.Failure.values()) survives(failure);
         try (var game = context.worldBuilder().create()) {
+            context.setScreen(() -> new PauseScreen(true));
+            context.waitTicks(5);
+            context.takeScreenshot("settings-pause");
             comesBackToTheBook();
             screenshots();
         }
@@ -69,10 +83,19 @@ public class SettingsGameTest implements FabricClientGameTest {
         context.waitTicks(2);
     }
 
+    private void clear() {
+        key(InputConstants.KEY_ESCAPE);
+    }
+
     private void contents() {
+        // With Mod Menu it would be a shorter list.
+        context.runOnClient(client -> Config.get().setAllMods(AllMods.ALWAYS));
+        context.setScreen(TitleScreen::new);
+        context.waitTicks(30);
+        context.takeScreenshot("settings-menu");
         open(null);
         context.takeScreenshot("settings-contents-own");
-        driver.click(80, 34 + 2 * ROW + 8);
+        type("bookbinder ex");
         context.waitTicks(15);
         context.takeScreenshot("settings-contents");
         driver.click(294, 195);
@@ -84,6 +107,40 @@ public class SettingsGameTest implements FabricClientGameTest {
         driver.click(294, 195);
         key(InputConstants.KEY_ESCAPE);
         context.runOnClient(client -> check(!(client.gui.screen() instanceof BookbinderScreen), "Escape did not leave the book"));
+        context.runOnClient(client -> Config.get().setAllMods(AllMods.AUTOMATIC));
+    }
+
+    /** With and without Mod Menu, whose interface is embedded. */
+    private void foreignSettings() {
+        context.runOnClient(client -> Config.get().setAllMods(AllMods.ALWAYS));
+        open(null);
+        Screen book = context.computeOnClient(client -> client.gui.screen());
+        type("minecraft");
+        context.waitTicks(15);
+        context.takeScreenshot("settings-foreign");
+        driver.click(294, 195);
+        context.runOnClient(client -> {
+            check(client.gui.screen() instanceof ForeignMenu.ForeignScreen, "Not the settings of the other mod: " + client.gui.screen());
+            client.gui.screen().onClose();
+            check(client.gui.screen() == book, "Not back in the book");
+        });
+        clear();
+        // The switch for libraries.
+        driver.click(100, 194);
+        context.waitTicks(15);
+        context.takeScreenshot("settings-libraries");
+        type("fabric loader");
+        driver.click(294, 195);
+        context.waitTicks(15);
+        context.takeScreenshot("settings-foreign-broken");
+        context.runOnClient(client -> {
+            check(client.gui.screen() == book, "The broken settings closed the book");
+            Config.get().setAllMods(AllMods.NEVER);
+        });
+        open(null);
+        context.waitTicks(15);
+        context.takeScreenshot("settings-contents-few");
+        context.runOnClient(client -> Config.get().setAllMods(AllMods.AUTOMATIC));
     }
 
     private void changesValues() {
@@ -129,8 +186,6 @@ public class SettingsGameTest implements FabricClientGameTest {
 
     private void ownChapter() {
         open("bookbinder");
-        // Not a mod with a chapter of its own, so it is the table of contents.
-        driver.click(294, 195);
         context.waitTicks(15);
         context.takeScreenshot("settings-own");
         for (int i = 1; i < 4; i++) {
@@ -176,6 +231,7 @@ public class SettingsGameTest implements FabricClientGameTest {
         driver.click(100, 195);
         context.waitTicks(5);
         driver.click(294, 195);
+        context.waitTicks(5);
         key(InputConstants.KEY_ESCAPE);
         context.runOnClient(client -> {
             check(client.gui.screen() == before, "Another screen: " + client.gui.screen());

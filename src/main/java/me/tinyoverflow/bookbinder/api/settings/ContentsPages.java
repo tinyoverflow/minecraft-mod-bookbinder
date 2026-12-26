@@ -1,11 +1,14 @@
 package me.tinyoverflow.bookbinder.api.settings;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import me.tinyoverflow.bookbinder.api.BookPage;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
-import me.tinyoverflow.bookbinder.api.widget.TextStyle;
+import me.tinyoverflow.bookbinder.api.SearchQuery;
 import me.tinyoverflow.bookbinder.api.widget.Align;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.api.widget.Column;
@@ -13,37 +16,76 @@ import me.tinyoverflow.bookbinder.api.widget.EntryView;
 import me.tinyoverflow.bookbinder.api.widget.Length;
 import me.tinyoverflow.bookbinder.api.widget.Paragraph;
 import me.tinyoverflow.bookbinder.api.widget.Row;
+import me.tinyoverflow.bookbinder.api.widget.SearchField;
 import me.tinyoverflow.bookbinder.api.widget.Spacer;
+import me.tinyoverflow.bookbinder.api.widget.SwitchRow;
 import me.tinyoverflow.bookbinder.api.widget.TextButton;
 import me.tinyoverflow.bookbinder.api.widget.TextLine;
+import me.tinyoverflow.bookbinder.api.widget.TextStyle;
+import me.tinyoverflow.bookbinder.internal.ForeignSettings;
 import me.tinyoverflow.bookbinder.internal.ModIcon;
 import net.minecraft.network.chat.Component;
 
 /** The table of contents: the mods at the left, and more about the chosen one at the right. */
 final class ContentsPages implements Pages {
     private final Consumer<ModEntry> open;
+    private final Predicate<ModEntry> openForeign;
+    /** Whether mods without a chapter are there too. */
+    private final boolean all;
     private final List<ModEntry> mods;
     private final EntryView<ModEntry> list;
     private final BookPage left;
     private final Column about = new Column(6).setAlign(Align.CENTER);
-    private final BookPage right = BookPage.right(() -> Component.literal(getMod().name()), about);
+    private final BookPage right = BookPage.right(() -> Component.literal(getMod() == null ? "" : getMod().name()), about);
+    private final Set<ModEntry> failed = new HashSet<>();
+    private SearchQuery query = SearchQuery.EMPTY;
+    private List<ModEntry> found = List.of();
+    private boolean libraries;
 
-    ContentsPages(Consumer<ModEntry> open) {
+    /** @param openForeign opens the settings of a mod without a chapter, false if that fails */
+    ContentsPages(boolean all, Consumer<ModEntry> open, Predicate<ModEntry> openForeign) {
+        this.all = all;
         this.open = open;
-        var all = new ArrayList<ModEntry>();
-        all.add(ModEntry.own());
-        for (String id : Registry.ids()) all.add(ModEntry.of(id));
-        mods = ModEntry.sort(all);
-        list = new EntryView<ModEntry>(1, it -> new Row(6)
-            .add(new ModIcon(16, it.id(), it.name()))
-            .add(new TextLine(Component.literal(it.name())).setWidth(Length.FILL)), it -> refresh())
+        this.openForeign = openForeign;
+        mods = ModEntry.list(all);
+        list = new EntryView<ModEntry>(1, this::createEntry, it -> refresh())
             .setGap(2).setPadding(3).setDoubleClick(it -> { if (it.hasChapter()) open.accept(it); });
-        list.setEntries(mods);
-        list.setSelected(mods.getFirst());
-        left = BookPage.left(Component.translatable("bookbinder.settings.contents"), list);
+        var column = new Column(4);
+        if (all) {
+            column.add(new SearchField(Component.translatable("bookbinder.settings.search_mods"), this::search));
+            list.setGroups(ModEntry::hasChapter, it -> new TextLine(Component.translatable(it.hasChapter() ? "bookbinder.settings.with_chapter" : "bookbinder.settings.others")).setStyle(TextStyle.MUTED).setHeight(Length.fixed(13)));
+        }
+        column.add(list);
+        if (all) column.add(new SwitchRow(Component.translatable("bookbinder.settings.libraries"), () -> libraries, value -> {
+            libraries = value;
+            fill();
+        }));
+        left = BookPage.left(Component.translatable("bookbinder.settings.contents"), column);
+        fill();
+    }
+
+    private BookWidget createEntry(ModEntry mod) {
+        return new Row(6)
+            .add(new ModIcon(16, mod.id(), mod.name()))
+            .add(new TextLine(Component.literal(mod.name())).setQuery(() -> query).setWidth(Length.FILL));
+    }
+
+    private void search(SearchQuery query) {
+        this.query = query;
+        fill();
+    }
+
+    private void fill() {
+        ModEntry before = getMod();
+        found = mods.stream().filter(it -> libraries || !it.isLibrary()).filter(it -> query.matches(it.name(), it.id(), it.description())).toList();
+        list.setEntries(found);
+        // Whoever types a name wants that mod, and not one that only mentions it.
+        ModEntry named = query.isEmpty() ? null : found.stream().filter(it -> query.matches(it.name())).findFirst().orElse(null);
+        list.setSelected(named != null ? named : found.contains(before) ? before : found.isEmpty() ? null : found.getFirst());
         refresh();
     }
 
+    /** Null if nothing was found. */
     private ModEntry getMod() {
         return list.getSelected();
     }
@@ -51,13 +93,37 @@ final class ContentsPages implements Pages {
     private void refresh() {
         ModEntry mod = getMod();
         var widgets = new ArrayList<BookWidget>();
-        widgets.add(new Spacer(0));
-        widgets.add(new ModIcon(32, mod.id(), mod.name()));
-        if (!mod.version().isEmpty()) widgets.add(new TextLine(Component.literal(mod.version())).setStyle(TextStyle.MUTED));
-        widgets.add(new Column(0).setScrolling().add(new Paragraph(Component.literal(mod.description())).setAlign(Align.CENTER)));
-        if (mod.hasChapter()) widgets.add(new TextButton(Component.translatable("bookbinder.settings.open"), ButtonStyle.PRIMARY, () -> open.accept(getMod())).setWidth(Length.fixed(86)));
+        if (mod != null) {
+            widgets.add(new Spacer(0));
+            widgets.add(new ModIcon(32, mod.id(), mod.name()));
+            if (!mod.version().isEmpty()) widgets.add(new TextLine(Component.literal(mod.version())).setStyle(TextStyle.MUTED));
+            widgets.add(new Column(0).setScrolling().add(new Paragraph(Component.literal(mod.description())).setAlign(Align.CENTER).setQuery(() -> query)));
+            if (mod.hasChapter()) {
+                widgets.add(createButton("bookbinder.settings.open", () -> open.accept(mod)));
+            } else if (failed.contains(mod)) {
+                widgets.add(createHint("bookbinder.settings.foreign.broken"));
+            } else if (ForeignSettings.has(mod.id())) {
+                widgets.add(createButton("bookbinder.settings.foreign", () -> {
+                    if (openForeign.test(mod)) return;
+                    failed.add(mod);
+                    refresh();
+                }));
+            } else if (ForeignSettings.needsModMenu(mod.id())) {
+                widgets.add(createHint("bookbinder.settings.foreign.mod_menu"));
+            }
+        }
         about.setWidgets(widgets);
     }
+
+    private static BookWidget createButton(String text, Runnable action) {
+        return new TextButton(Component.translatable(text), ButtonStyle.PRIMARY, action).setWidth(Length.fixed(86));
+    }
+
+    private static BookWidget createHint(String text) {
+        return new Paragraph(Component.translatable(text)).setAlign(Align.CENTER).setStyle(TextStyle.MUTED);
+    }
+
+    boolean isAll() { return all; }
 
     /** Without anything to say there is no note. */
     private static boolean isExplained(ModEntry mod) {
@@ -66,7 +132,13 @@ final class ContentsPages implements Pages {
 
     @Override public BookPage getLeft() { return left; }
     @Override public BookPage getRight() { return right; }
-    @Override public List<Sheet> getSheets() { return !isExplained(getMod()) ? List.of() : mods.stream().filter(ContentsPages::isExplained).map(it -> new Sheet(this, it, null, null)).toList(); }
+
+    @Override
+    public List<Sheet> getSheets() {
+        if (getMod() == null || !isExplained(getMod())) return List.of();
+        return found.stream().filter(ContentsPages::isExplained).map(it -> new Sheet(this, it, null, null)).toList();
+    }
+
     @Override public Sheet getSelected() { return new Sheet(this, getMod(), null, null); }
     @Override public int getPosition(Sheet sheet) { return mods.indexOf(sheet.mod()); }
 

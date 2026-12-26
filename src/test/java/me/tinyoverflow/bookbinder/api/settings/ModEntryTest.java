@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 class ModEntryTest {
     private static ModEntry mod(String id, String name, boolean chapter) {
-        return new ModEntry(id, name, "1", "", "", "", chapter);
+        return new ModEntry(id, name, "1", "", "", "", chapter, false);
     }
 
     @Test void chaptersComeFirst() {

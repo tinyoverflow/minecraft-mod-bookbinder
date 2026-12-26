@@ -1,3 +1,5 @@
+import org.gradle.kotlin.dsl.support.serviceOf
+
 plugins {
     id("net.fabricmc.fabric-loom") version "1.20.2"
     `maven-publish`
@@ -7,6 +9,12 @@ plugins {
 val example: SourceSet by sourceSets.creating {
     compileClasspath += sourceSets["main"].output + sourceSets["main"].compileClasspath
     runtimeClasspath += sourceSets["main"].output + sourceSets["main"].runtimeClasspath
+}
+
+// Two classes that the interface of Mod Menu needs to load, for when Mod Menu is missing. See modMenuInterface below.
+val standIn: SourceSet by sourceSets.creating {
+    java.setSrcDirs(listOf("src/modmenu/java"))
+    compileClasspath += sourceSets["main"].output.classesDirs + sourceSets["main"].compileClasspath
 }
 
 loom {
@@ -61,14 +69,32 @@ if (releaseTag != null) {
     }
 }
 
+repositories {
+    maven("https://maven.terraformersmc.com/releases") {
+        name = "Mod Menu"
+        content { includeGroup("com.terraformersmc") }
+    }
+}
+
+val modMenu: Configuration by configurations.creating { isTransitive = false }
+
 dependencies {
     minecraft("com.mojang:minecraft:${prop("minecraft_version")}")
     implementation("net.fabricmc:fabric-loader:${prop("loader_version")}")
     // Only the parts of Fabric API that are needed, embedded, so mods need nothing else.
-    for (module in listOf("fabric-api-base", "fabric-resource-loader-v1")) {
+    for (module in listOf("fabric-api-base", "fabric-key-mapping-api-v1", "fabric-lifecycle-events-v1", "fabric-resource-loader-v1", "fabric-screen-api-v1")) {
         val dependency = fabricApi.module(module, prop("fabric_api_version"))
         implementation(dependency)
         include(dependency)
+    }
+
+    // The game also starts without Mod Menu, only its interface is embedded, see below.
+    modMenu("com.terraformersmc:modmenu:${prop("modmenu_version")}")
+    compileOnly("com.terraformersmc:modmenu:${prop("modmenu_version")}") { isTransitive = false }
+    "gametestCompileOnly"("com.terraformersmc:modmenu:${prop("modmenu_version")}") { isTransitive = false }
+    // Try or test everything next to the real one with -PwithModMenu.
+    if (providers.gradleProperty("withModMenu").isPresent) {
+        "gametestRuntimeOnly"("com.terraformersmc:modmenu:${prop("modmenu_version")}") { isTransitive = false }
     }
 
     // For the keys that open the books.
@@ -91,7 +117,24 @@ tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
 }
 
+// Not inside of the jar as a mod of its own, so it can never get in the way of the real one.
+/** What other mods need to describe their settings, used if Mod Menu is not installed. Its license, MIT, is in it. */
+val modMenuInterface by tasks.registering(Jar::class) {
+    archiveFileName = "modmenu-api.jar"
+    destinationDirectory = layout.buildDirectory.dir("modmenu")
+    val archives = serviceOf<ArchiveOperations>()
+    val jars: FileCollection = modMenu
+    from({ jars.map(archives::zipTree) }) {
+        include("com/terraformersmc/modmenu/api/**", "com/terraformersmc/modmenu/util/NullScreenFactory.class", "LICENSE_modmenu")
+    }
+    from(standIn.output.classesDirs)
+    includeEmptyDirs = false
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+}
+
 tasks.processResources {
+    from(modMenuInterface) { into("META-INF/bookbinder") }
     val version = project.version.toString()
     inputs.property("version", version)
     filesMatching("fabric.mod.json") { expand("version" to version) }

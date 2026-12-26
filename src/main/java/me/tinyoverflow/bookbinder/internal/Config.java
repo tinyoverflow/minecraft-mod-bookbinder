@@ -28,6 +28,7 @@ public final class Config {
     private ToastPosition toastPosition;
     private int toastSeconds;
     private boolean animations;
+    private AllMods allMods;
     private TabSide tabSide;
     private final Map<String, TabOrder> tabOrders = new HashMap<>();
     private final Set<String> toastsDisabled = new TreeSet<>();
@@ -48,6 +49,8 @@ public final class Config {
     private void read(JsonObject stored) {
         design = stored.has("design") ? parse(Design.values(), stored.get("design").getAsString()) : null;
         animations = !stored.has("animations") || stored.get("animations").getAsBoolean();
+        AllMods all = stored.has("allMods") ? parse(AllMods.values(), stored.get("allMods").getAsString()) : null;
+        allMods = all == null ? AllMods.AUTOMATIC : all;
         TabSide side = stored.has("tabs") ? parse(TabSide.values(), stored.get("tabs").getAsString()) : null;
         tabSide = side == null ? TabSide.LEFT : side;
         tabOrders.clear();
@@ -106,6 +109,17 @@ public final class Config {
     public void setAnimations(boolean animations) {
         this.animations = animations;
         file.get().addProperty("animations", animations);
+        file.save();
+    }
+
+    /** Whether mods without a chapter are in the table of contents too. */
+    public AllMods allMods() {
+        return allMods;
+    }
+
+    public void setAllMods(AllMods allMods) {
+        this.allMods = allMods;
+        file.get().addProperty("allMods", allMods.name());
         file.save();
     }
 

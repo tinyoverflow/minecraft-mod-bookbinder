@@ -94,6 +94,12 @@ final class Member {
         return null;
     }
 
+    /** Whether it is not clear which of several methods is meant. */
+    static boolean isAmbiguous(Class<?> owner, String name) {
+        return Arrays.stream(owner.getMethods()).filter(it -> it.getName().equals(name) && it.getParameterCount() == 1 && !it.isBridge() && !isFromObject(it))
+            .map(it -> it.getParameterTypes()[0]).distinct().count() > 1;
+    }
+
     private static boolean isFromObject(Method method) {
         return Arrays.stream(Object.class.getDeclaredMethods()).anyMatch(it -> it.getName().equals(method.getName()) && it.getParameterCount() == method.getParameterCount());
     }

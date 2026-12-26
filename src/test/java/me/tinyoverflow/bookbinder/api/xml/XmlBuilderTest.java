@@ -73,6 +73,9 @@ class XmlBuilderTest {
         public boolean isClosed() { return closed; }
         public void setClosed(boolean closed) { this.closed = closed; }
         public int getBroken() { throw new IllegalStateException("Broken on purpose"); }
+        public final int[] numbers = {3, 4};
+        public void twice(String value) {}
+        public void twice(Integer value) {}
         public void save() { done += "saved"; }
         public void delete(Chest chest) { done += chest == null ? "nothing" : chest.name(); }
         public void fail() { throw new IllegalStateException("Broken on purpose"); }
@@ -435,6 +438,8 @@ class XmlBuilderTest {
         fails("<SwitchRow Title=\"a\" Value=\"True\"/>", "needs a binding");
         fails("<SwitchRow Title=\"a\" Value=\"{Binding amount}\"/>", "Value needs true or false, but \"amount\" is Integer");
         fails("<NumberRow Title=\"a\" Min=\"0\" Max=\"5\" Value=\"{Binding fixed}\"/>", "can only be read");
+        fails("<NumberRow Title=\"a\" Min=\"0\" Max=\"5\" Value=\"{Binding amount, Format=%s}\"/>", "cannot have a Format");
+        fails("<TextButton Text=\"a\" Click=\"{Binding twice, Parameter=text}\"/>", "several methods twice");
         fails("<TextButton Text=\"a\" Click=\"{Binding sav}\"/>", "Did you mean \"save\"?");
         fails("<TextButton Text=\"a\" Click=\"{Binding delete}\"/>", "Parameter=");
         fails("<TextButton Text=\"a\" Click=\"{Binding getClass}\"/>", "no method");
@@ -497,6 +502,14 @@ class XmlBuilderTest {
         fails("<t:one title=\"a\"/>", "one.xml, line 2: The control has no <Parameter Name=\"titel\"/>. Did you mean \"title\"?");
         control("closed", "<Spacer/>");
         fails("<t:closed><Spacer/></t:closed>", "no <Slot/>");
+    }
+
+    @Test void readsArraysOfNumbers() {
+        assertEquals(List.of(3, 4), probe("Items=\"{Binding numbers}\"").list("Items").get());
+    }
+
+    @Test void readsFilesWithAByteOrderMark() {
+        assertEquals("Page", Node.parse("page.xml", "\uFEFF<Page xmlns=\"bookbinder\"/>").name());
     }
 
     @Test void readsNothingOutsideOfTheFile() {

@@ -130,6 +130,7 @@ public final class Attribute {
                 if (expression.negated && kind != Kind.FLAG) throw new XmlException(place, "Only true and false can be turned around with !, but " + name + " needs " + describe());
                 if (type != Object.class && !reads(type)) throw new XmlException(place, name + " needs " + describe() + ", but \"" + expression.text + "\" is " + type.getSimpleName());
                 if (!writable) return;
+                if (expression.format != null) throw new XmlException(place, name + " changes its value, so it cannot have a Format");
                 if (!value.isWritable()) throw new XmlException(place, name + " changes its value, but \"" + expression.text + "\" can only be read. Make the field not final or add a setter");
                 if (Member.isOpen(value.type())) throw new XmlException(place, "The code does not say which type \"" + expression.text + "\" has, so " + name + " cannot change it");
                 if (type != Object.class && !writes(type, passed)) throw new XmlException(place, name + " cannot store its value in \"" + expression.text + "\", which is " + type.getSimpleName());

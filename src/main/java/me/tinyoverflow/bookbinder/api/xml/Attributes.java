@@ -1,6 +1,7 @@
 package me.tinyoverflow.bookbinder.api.xml;
 
 import java.lang.reflect.Type;
+import java.lang.reflect.Array;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -12,6 +13,7 @@ import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import java.util.stream.StreamSupport;
 import me.tinyoverflow.bookbinder.api.BookColor;
 import me.tinyoverflow.bookbinder.api.SearchQuery;
@@ -241,6 +243,7 @@ public final class Attributes {
             case Collection<?> all -> all.stream().filter(Objects::nonNull).map(it -> (Object) it).toList();
             case Iterable<?> all -> StreamSupport.stream(all.spliterator(), false).filter(Objects::nonNull).map(it -> (Object) it).toList();
             case Object[] all -> Arrays.stream(all).filter(Objects::nonNull).toList();
+            case Object all when all.getClass().isArray() -> IntStream.range(0, Array.getLength(all)).mapToObj(it -> Array.get(all, it)).toList();
             case null, default -> List.of();
         };
     }

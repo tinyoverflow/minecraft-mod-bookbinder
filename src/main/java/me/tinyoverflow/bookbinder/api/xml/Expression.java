@@ -19,7 +19,7 @@ final class Expression {
     /** The constant, the key or the path. */
     final String text;
     final boolean negated;
-    private final String format;
+    final String format;
     private final String parameter;
     private final Scope scope;
     /** The parameter can stand in another file than the path, if a control adds it. */

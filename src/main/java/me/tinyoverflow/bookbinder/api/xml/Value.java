@@ -86,6 +86,7 @@ interface Value extends Supplier<Object> {
         if (method == null && argument == null) method = Member.method(type, name, 0);
         if (method != null) {
             if (method.getParameterCount() == 1) {
+                if (Member.isAmbiguous(type, name)) throw new XmlException(place, type.getSimpleName() + " has several methods " + name + " with one value, give them different names");
                 Class<?> wanted = Member.boxed(Member.classOf(Member.resolve(owner.type(), method.getGenericParameterTypes()[0])));
                 Class<?> has = Member.boxed(Member.classOf(given));
                 if (has != Object.class && !wanted.isAssignableFrom(has)) throw new XmlException(place, name + " needs " + wanted.getSimpleName() + ", but gets " + has.getSimpleName());

@@ -24,7 +24,7 @@ record Node(String mod, String name, Map<String, String> attributes, List<Node> 
         var open = new ArrayDeque<Node>();
         Node root = null;
         try {
-            XMLStreamReader reader = factory.createXMLStreamReader(new StringReader(text));
+            XMLStreamReader reader = factory.createXMLStreamReader(new StringReader(text.startsWith("\uFEFF") ? text.substring(1) : text));
             while (reader.hasNext()) {
                 var place = new Place(file, reader.getLocation().getLineNumber());
                 switch (reader.next()) {

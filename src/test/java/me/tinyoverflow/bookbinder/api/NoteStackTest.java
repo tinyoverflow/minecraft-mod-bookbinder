@@ -25,7 +25,7 @@ class NoteStackTest {
 
     @BeforeEach void setUp() {
         BookClock.millis = () -> now;
-        stack.place(140, 4);
+        stack.place(140, false, 4);
         stack.update(note, 0);
     }
 
@@ -136,7 +136,7 @@ class NoteStackTest {
     }
 
     @Test void theCornerOpensAndCloses() {
-        stack.place(0, 2);
+        stack.place(0, false, 2);
         assertTrue(stack.widgets().isEmpty());
         assertTrue(stack.onCorner(400, 30));
         assertFalse(stack.covers(100, 100));
@@ -151,9 +151,9 @@ class NoteStackTest {
     }
 
     @Test void moreSpaceMovesItNextToTheBookAgain() {
-        stack.place(0, 2);
+        stack.place(0, false, 2);
         stack.toggle();
-        stack.place(140, 4);
+        stack.place(140, false, 4);
         assertFalse(stack.isOpen() || stack.covers(100, 100));
     }
 
@@ -164,5 +164,14 @@ class NoteStackTest {
         visible = false;
         stack.update(note, 0);
         assertEquals(0, stack.getSlide());
+    }
+
+    @Test void canBeAtTheLeft() {
+        stack.place(140, true, 4);
+        assertTrue(stack.covers(-100, 100));
+        assertFalse(stack.covers(450, 100));
+        stack.place(0, true, 2);
+        assertTrue(stack.onCorner(-5, 30));
+        assertFalse(stack.onCorner(400, 30));
     }
 }

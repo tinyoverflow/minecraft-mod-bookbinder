@@ -9,6 +9,7 @@ import me.tinyoverflow.bookbinder.api.ButtonState;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
 import me.tinyoverflow.bookbinder.api.Ink;
 import me.tinyoverflow.bookbinder.api.SkinColors;
+import me.tinyoverflow.bookbinder.api.TabSide;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
@@ -87,8 +88,9 @@ public final class PaperSkin implements BookSkin {
     public void listPanel(GuiGraphicsExtractor g, int x, int y, int w, int h) {}
 
     @Override
-    public void tab(GuiGraphicsExtractor g, int x, int y, boolean active) {
-        draw(g, active ? tabActive : tab, x - 1, y - 1, 27, 28);
+    public void tab(GuiGraphicsExtractor g, int x, int y, TabSide side, boolean active) {
+        // One edge of it disappears under the book.
+        draw(g, active ? tabActive : tab, x - (side == TabSide.RIGHT ? 2 : 1), y - (side == TabSide.BOTTOM ? 2 : 1), 28, 28);
     }
 
     @Override

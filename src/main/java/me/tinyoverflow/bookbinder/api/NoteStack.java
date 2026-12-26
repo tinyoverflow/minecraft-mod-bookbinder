@@ -24,10 +24,11 @@ final class NoteStack {
     private static final int TAB = 1_000_000;
 
     private static final Area OPEN = new Area(14, TOP, 178, HEIGHT);
-    private static final Area CORNER = new Area(BookLayout.WIDTH, 10, BookPlace.CORNER + 2, 46);
 
     private final Spring slide = new Spring(0);
     private int width;
+    /** At the left of the book instead of the right. */
+    private boolean left;
     private float pixel = 1;
     private Sheet shown;
     /** What was on top before, only while turning over. */
@@ -40,10 +41,12 @@ final class NoteStack {
 
     /**
      * @param width how much is visible next to the book, 0 for only a corner
+     * @param left whether it is at the left of the book
      * @param pixel pixels of the window for one of the book
      */
-    void place(int width, float pixel) {
+    void place(int width, boolean left, float pixel) {
         this.width = width;
+        this.left = left;
         this.pixel = pixel;
         if (width > 0) open = false;
         before = null;
@@ -95,13 +98,20 @@ final class NoteStack {
     }
 
     boolean onCorner(double x, double y) {
-        return there && width == 0 && CORNER.contains(x, y);
+        return there && width == 0 && corner().contains(x, y);
+    }
+
+    private Area corner() {
+        return new Area(left ? -BookPlace.CORNER - 2 : BookLayout.WIDTH, 10, BookPlace.CORNER + 2, 46);
     }
 
     /** Whether the mouse is above a sheet, nothing below it reacts then. */
     boolean covers(double x, double y) {
         if (!there) return false;
-        if (width > 0) return x >= BookLayout.WIDTH && x < BookLayout.WIDTH + width + 2 * STEP && y >= TOP && y < TOP + HEIGHT + 2 * STEP;
+        if (width > 0) {
+            double away = left ? -x : x - BookLayout.WIDTH;
+            return away >= 0 && away < width + 2 * STEP && y >= TOP && y < TOP + HEIGHT + 2 * STEP;
+        }
         return open && x >= OPEN.x() - 2 && x < OPEN.x() + OPEN.w() + 2 && y >= OPEN.y() - 2 && y < OPEN.y() + OPEN.h() + 2;
     }
 
@@ -116,7 +126,7 @@ final class NoteStack {
 
     /** The part for everything that is written on a sheet. */
     Area getPaper() {
-        return width > 0 ? new Area(BookLayout.WIDTH + 9, TOP + 12, width - 18, HEIGHT - 22) : new Area(OPEN.x() + 11, TOP + 12, OPEN.w() - 22, HEIGHT - 22);
+        return width > 0 ? new Area((left ? -width : BookLayout.WIDTH) + 9, TOP + 12, width - 18, HEIGHT - 22) : new Area(OPEN.x() + 11, TOP + 12, OPEN.w() - 22, HEIGHT - 22);
     }
 
     // Drawing
@@ -133,8 +143,8 @@ final class NoteStack {
             drawCorner(pen);
             return;
         }
-        Area sheet = new Area(BookLayout.WIDTH - HIDDEN, TOP, width + HIDDEN, HEIGHT);
-        float moved = round((slide.getValue() - 1) * (width + 12));
+        Area sheet = new Area(left ? -width : BookLayout.WIDTH - HIDDEN, TOP, width + HIDDEN, HEIGHT);
+        float moved = side() * round((slide.getValue() - 1) * (width + 12));
         draw(isReady() ? pen : still, sheet, moved, delta);
     }
 
@@ -142,17 +152,23 @@ final class NoteStack {
         if (open) draw(isReady() ? pen : still, OPEN, 0, delta);
     }
 
+    /** Where away from the book is. */
+    private int side() {
+        return left ? -1 : 1;
+    }
+
     private void drawCorner(Pen pen) {
         var g = pen.getGraphics();
         g.pose().pushMatrix();
-        g.pose().translate(round((slide.getValue() - 1) * 24), 0);
-        Area corner = new Area(BookLayout.WIDTH - 12, TOP, 12 + BookPlace.CORNER - 2, 40);
+        g.pose().translate(side() * round((slide.getValue() - 1) * 24), 0);
+        Area corner = new Area(left ? 2 - BookPlace.CORNER : BookLayout.WIDTH - 12, TOP, 12 + BookPlace.CORNER - 2, 40);
         pen.getSkin().noteShadow(g, corner.x(), corner.y(), corner.w(), corner.h());
         pen.getSkin().sheet(g, corner.x(), corner.y(), corner.w(), corner.h(), 0);
         var colors = pen.getColors();
         int color = onCorner(pen.getMouseX(), pen.getMouseY()) ? colors.text() : colors.heading();
-        if (open) pen.icon(BookIcon.CROSS, BookLayout.WIDTH + 3, TOP + 17, color);
-        else pen.text("?", BookLayout.WIDTH + 4, TOP + 16, color, colors.shadow());
+        int x = left ? 1 - BookPlace.CORNER : BookLayout.WIDTH;
+        if (open) pen.icon(BookIcon.CROSS, x + 3, TOP + 17, color);
+        else pen.text("?", x + 4, TOP + 16, color, colors.shadow());
         g.pose().popMatrix();
     }
 
@@ -177,14 +193,14 @@ final class NoteStack {
         int moving = Math.max(1, above - rest);
         double limit = STEP * (above - 1) + STEP * (rest - above) * gone;
         drawPile(pen, below, sheet, rest, STEP * moving * (1 - gone), Math.max(limit, STEP * (rest - 1) * gone), x, true, delta);
-        float moved = round(-(width + 18) * gone);
+        float moved = side() * round(-(width + 18) * gone);
         var g = pen.getGraphics();
         int last = STEP * (moving - 1);
         g.pose().pushMatrix();
         g.pose().translate(x + moved, 0);
-        for (int i = 0; i < Math.min(3, -moved); i++) {
-            int right = sheet.x() + sheet.w() + last;
-            g.fill(right, sheet.y() + last + 1, right + 3 - i, sheet.y() + sheet.h() + last - 1, 0x17000000);
+        for (int i = 0; i < Math.min(3, Math.abs(moved)); i++) {
+            int from = left ? sheet.x() - last - 3 + i : sheet.x() + sheet.w() + last;
+            g.fill(from, sheet.y() + last + 1, from + 3 - i, sheet.y() + sheet.h() + last - 1, 0x17000000);
         }
         g.pose().popMatrix();
         drawPile(pen, top, sheet, moving, 0, Integer.MAX_VALUE, x + moved, false, delta);
@@ -217,15 +233,20 @@ final class NoteStack {
         for (int i = count - 1; i >= 0; i--) {
             float away = round(Math.min(STEP * i + shift, limit));
             if (i == 0) {
-                drawSheet(pen, top, sheet, x + away, away, shadow && count == 1, delta);
+                drawSheet(pen, top, sheet, x + across(away), away, shadow && count == 1, delta);
                 continue;
             }
             g.pose().pushMatrix();
-            g.pose().translate(x + away, away);
+            g.pose().translate(x + across(away), away);
             if (shadow && i == count - 1) pen.getSkin().noteShadow(g, sheet.x(), sheet.y(), sheet.w(), sheet.h());
             pen.getSkin().sheet(g, sheet.x(), sheet.y(), sheet.w(), sheet.h(), top.position() + i);
             g.pose().popMatrix();
         }
+    }
+
+    /** Next to the book the lower sheets are further away from it, on the page they are at the right. */
+    private float across(float away) {
+        return width > 0 ? side() * away : away;
     }
 
     private void drawSheet(Pen pen, Sheet top, Area sheet, float x, float y, boolean shadow, float delta) {

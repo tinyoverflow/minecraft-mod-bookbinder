@@ -1,17 +1,23 @@
 package me.tinyoverflow.bookbinder.internal;
 
 import me.tinyoverflow.bookbinder.api.Area;
+import me.tinyoverflow.bookbinder.api.TabSide;
 
 /** Size and position of the book and its tabs. The origin is the top left corner of the cover. */
 public final class BookLayout {
     public static final int WIDTH = 396;
     public static final int HEIGHT = 220;
+    /** How far tabs stick out. */
     public static final int TABS_WIDTH = 26;
     /** Inactive tabs are pushed this far into the book. */
-    public static final int TAB_INSET = 3;
-    public static final int MAX_TABS = 6;
+    private static final int TAB_INSET = 3;
     private static final int EDGE = 8;
     private static final int TAB_ICON = 16;
+    private static final int FIRST_TAB = 16;
+    private static final int TAB_STEP = 30;
+    private static final int TAB_LENGTH = 26;
+    private static final int TAB_DEPTH = 25;
+    private static final int ARROW = 11;
 
     private BookLayout() {}
 
@@ -27,14 +33,63 @@ public final class BookLayout {
             Math.max(EDGE, Math.min(area.y(), HEIGHT - EDGE - area.h())));
     }
 
-    public static Area tab(int index) {
-        return new Area(-25, 16 + index * 30, 25, 26);
+    /** How many tabs fit at this edge. */
+    public static int tabs(TabSide side) {
+        return side.isHorizontal() ? 12 : 6;
+    }
+
+    /** Something at the edge: {@code from} and {@code length} go along it, {@code in} is the distance to the book. */
+    private static Area atEdge(TabSide side, int from, int length, int in, int depth) {
+        return switch (side) {
+            case LEFT -> new Area(-in - depth, from, depth, length);
+            case RIGHT -> new Area(WIDTH + in, from, depth, length);
+            case TOP -> new Area(from, -in - depth, length, depth);
+            case BOTTOM -> new Area(from, HEIGHT + in, length, depth);
+        };
+    }
+
+    /** Where a tab can be clicked. */
+    public static Area tab(TabSide side, int index) {
+        return atEdge(side, FIRST_TAB + index * TAB_STEP, TAB_LENGTH, 0, TAB_DEPTH);
+    }
+
+    /** The tab for the settings is set apart at the end. */
+    public static Area lastTab(TabSide side) {
+        return atEdge(side, (side.isHorizontal() ? WIDTH : HEIGHT) - FIRST_TAB - TAB_LENGTH, TAB_LENGTH, 0, TAB_DEPTH);
+    }
+
+    /** Button in front of the first tab. */
+    public static Area previousTabs(TabSide side) {
+        return atEdge(side, 2, ARROW, 4, 15);
+    }
+
+    /** Button after that many tabs. */
+    public static Area nextTabs(TabSide side, int tabs) {
+        return atEdge(side, FIRST_TAB + (tabs - 1) * TAB_STEP + TAB_LENGTH + 1, ARROW, 4, 15);
+    }
+
+    /** Where the tab is drawn. Its end is below the book. */
+    public static Area drawnTab(TabSide side, Area tab, boolean active) {
+        int in = active ? 0 : TAB_INSET;
+        return switch (side) {
+            case LEFT -> tab.at(tab.x() + in, tab.y());
+            case RIGHT -> tab.at(tab.x() - in, tab.y());
+            case TOP -> tab.at(tab.x(), tab.y() + in);
+            case BOTTOM -> tab.at(tab.x(), tab.y() - in);
+        };
     }
 
     /** Centered in the visible part of the tab. */
-    public static Area tabIcon(int index, boolean active) {
-        Area tab = tab(index);
-        int hidden = active ? 0 : TAB_INSET;
-        return new Area(tab.x() + hidden + (tab.w() - hidden - TAB_ICON) / 2, tab.y() + 5, TAB_ICON, TAB_ICON);
+    public static Area tabIcon(TabSide side, Area tab, boolean active) {
+        int visible = TAB_DEPTH - (active ? 0 : TAB_INSET);
+        int across = (visible - TAB_ICON) / 2;
+        int hidden = TAB_DEPTH - visible;
+        int along = (TAB_LENGTH - TAB_ICON) / 2;
+        return switch (side) {
+            case LEFT -> new Area(tab.x() + hidden + across, tab.y() + along, TAB_ICON, TAB_ICON);
+            case RIGHT -> new Area(tab.x() + visible - across - TAB_ICON, tab.y() + along, TAB_ICON, TAB_ICON);
+            case TOP -> new Area(tab.x() + along, tab.y() + hidden + across, TAB_ICON, TAB_ICON);
+            case BOTTOM -> new Area(tab.x() + along, tab.y() + visible - across - TAB_ICON, TAB_ICON, TAB_ICON);
+        };
     }
 }

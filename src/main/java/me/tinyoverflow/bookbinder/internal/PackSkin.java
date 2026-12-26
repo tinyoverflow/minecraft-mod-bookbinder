@@ -10,6 +10,7 @@ import me.tinyoverflow.bookbinder.api.ButtonState;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
 import me.tinyoverflow.bookbinder.api.Ink;
 import me.tinyoverflow.bookbinder.api.SkinColors;
+import me.tinyoverflow.bookbinder.api.TabSide;
 import java.io.IOException;
 import java.util.List;
 import java.util.stream.Stream;
@@ -84,10 +85,14 @@ public final class PackSkin implements BookSkin {
     }
 
     @Override
-    public void tab(GuiGraphicsExtractor g, int x, int y, boolean active) {
-        // Wider than the visible part: the right border disappears under the book.
-        draw(g, PANEL, x - 3, y - 1, 36, 28);
-        if (!active) g.fill(x - 1, y + 1, x + 25, y + 25, 0x40000000);
+    public void tab(GuiGraphicsExtractor g, int x, int y, TabSide side, boolean active) {
+        // Longer than the visible part: one border disappears under the book.
+        int hidden = side == TabSide.LEFT || side == TabSide.TOP ? 3 : 8;
+        if (side.isHorizontal()) draw(g, PANEL, x - 1, y - hidden, 28, 36);
+        else draw(g, PANEL, x - hidden, y - 1, 36, 28);
+        if (active) return;
+        if (side.isHorizontal()) g.fill(x + 1, y + (side == TabSide.TOP ? -1 : 0), x + 25, y + (side == TabSide.TOP ? 25 : 26), 0x40000000);
+        else g.fill(x + (side == TabSide.LEFT ? -1 : 0), y + 1, x + (side == TabSide.LEFT ? 25 : 26), y + 25, 0x40000000);
     }
 
     @Override

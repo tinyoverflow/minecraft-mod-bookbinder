@@ -5,9 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import me.tinyoverflow.bookbinder.api.Design;
+import me.tinyoverflow.bookbinder.api.TabSide;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -114,5 +117,20 @@ class ConfigTest {
         // All or nothing, otherwise the design would be lost with the next change
         assertEquals(Design.LIGHT, config.design());
         assertFalse(Files.exists(file));
+    }
+
+    @Test void remembersTheTabs() {
+        var config = new Config(file);
+        assertEquals(TabSide.LEFT, config.tabSide());
+        assertEquals(TabOrder.NONE, config.tabOrder("mod:book"));
+        assertEquals(TabOrder.NONE, config.tabOrder(null));
+        config.setTabSide(TabSide.TOP);
+        var order = new TabOrder(List.of("b", "a"), Set.of("a"));
+        config.setTabOrder("mod:book", order);
+        config = new Config(file);
+        assertEquals(TabSide.TOP, config.tabSide());
+        assertEquals(order, config.tabOrder("mod:book"));
+        config.setTabOrder("mod:book", TabOrder.NONE);
+        assertEquals(TabOrder.NONE, new Config(file).tabOrder("mod:book"));
     }
 }

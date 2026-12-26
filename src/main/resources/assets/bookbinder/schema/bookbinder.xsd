@@ -640,6 +640,7 @@
               <xs:enumeration value="Check"/>
               <xs:enumeration value="Cross"/>
               <xs:enumeration value="Arrow"/>
+              <xs:enumeration value="Up"/>
               <xs:enumeration value="Minus"/>
               <xs:enumeration value="Plus"/>
               <xs:enumeration value="Previous"/>
@@ -1214,6 +1215,7 @@
               <xs:enumeration value="Check"/>
               <xs:enumeration value="Cross"/>
               <xs:enumeration value="Arrow"/>
+              <xs:enumeration value="Up"/>
               <xs:enumeration value="Minus"/>
               <xs:enumeration value="Plus"/>
               <xs:enumeration value="Previous"/>

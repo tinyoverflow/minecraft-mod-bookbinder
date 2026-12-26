@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import me.tinyoverflow.bookbinder.internal.AreaBox;
 import me.tinyoverflow.bookbinder.internal.BookLayout;
 import me.tinyoverflow.bookbinder.internal.BookPlace;
+import me.tinyoverflow.bookbinder.internal.Config;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -19,11 +20,11 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.item.ItemStack;
 
 /**
- * An open book with tabs at the left edge.
+ * An open book with tabs at one edge, at the left if the player did not change it.
  * Pages use book coordinates: the origin is the top left corner of the cover, the book is 396 wide and 220 high,
  * and the fold is at 198. On small windows the whole book shrinks.
  */
@@ -39,7 +40,7 @@ public abstract class BookbinderScreen extends Screen {
     /** Text fields of the widgets that are part of this screen right now. */
     private final List<AbstractWidget> widgetBoxes = new ArrayList<>();
     private List<BookTab> tabs = List.of();
-    private List<ItemStack> icons = List.of();
+    private TabStrip strip;
     private BookTab tab;
     private boolean shown;
     private float scale = 1;
@@ -69,11 +70,19 @@ public abstract class BookbinderScreen extends Screen {
         super(title);
     }
 
-    /** One to six tabs with different ids. Called once, when the book needs them for the first time. The first one is open at the beginning. */
+    /** Tabs with different ids, at least one. Called once, when the book needs them for the first time. The first one is open at the beginning. */
     protected abstract List<BookTab> tabs();
 
     /** Creates the text fields. Called again when the window is resized, so keep their texts yourself. */
     protected void initBook() {}
+
+    /**
+     * Name of this book, its namespace is the id of your mod. With it, players can hide tabs and change their order.
+     * Null if you do not want that.
+     */
+    protected Identifier getBookId() {
+        return null;
+    }
 
     protected final void addField(BookField field) {
         fields.add(field);
@@ -96,6 +105,7 @@ public abstract class BookbinderScreen extends Screen {
         this.tab = tabs.stream().filter(it -> it.id().equals(tab.id())).findFirst()
             .orElseThrow(() -> new IllegalArgumentException("The book has no tab " + tab.id()));
         if (!shown) return;
+        strip.reveal(this.tab);
         letGo();
         for (var part : parts(before)) if (part.widget.getOverlay() != null) part.widget.getOverlay().hide();
         tabOpened(this.tab);
@@ -110,12 +120,17 @@ public abstract class BookbinderScreen extends Screen {
     private void loadTabs() {
         if (tab != null) return;
         List<BookTab> all = List.copyOf(tabs());
-        if (all.isEmpty() || all.size() > BookLayout.MAX_TABS) {
-            throw new IllegalArgumentException("A book needs 1 to " + BookLayout.MAX_TABS + " tabs, not " + all.size());
-        }
+        if (all.isEmpty()) throw new IllegalArgumentException("A book needs at least one tab");
+        if (all.stream().map(BookTab::id).distinct().count() < all.size()) throw new IllegalArgumentException("Two tabs have the same id: " + all.stream().map(BookTab::id).toList());
         tabs = all;
-        icons = all.stream().map(it -> it.icon().get()).toList();
-        tab = all.getFirst();
+        strip = new TabStrip(all);
+        arrangeTabs();
+        tab = strip.getVisible().getFirst();
+    }
+
+    private void arrangeTabs() {
+        Identifier id = getBookId();
+        strip.arrange(Config.get().tabOrder(id == null ? null : id.toString()), Config.get().tabSide(), false);
     }
 
     /** Called for every tab that opens, including the first one. The fields exist, but are not visible yet. */
@@ -147,25 +162,26 @@ public abstract class BookbinderScreen extends Screen {
         minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f));
     }
 
-    /** Where a tab can be clicked. */
-    public static Area tabArea(int index) {
-        return BookLayout.tab(index);
-    }
-
-    public static Area tabIcon(int index, boolean active) {
-        return BookLayout.tabIcon(index, active);
+    /** Where a tab can be clicked. Null if the player has hidden it, or if it is on another page of the tabs. */
+    public final Area getTabArea(Identifier id) {
+        loadTabs();
+        return tabs.stream().filter(it -> it.id().equals(id)).findFirst().map(strip::getArea).orElse(null);
     }
 
     @Override
     protected final void init() {
         loadTabs();
+        // The player may have changed it since the last time.
+        arrangeTabs();
+        if (shown && !strip.getVisible().contains(tab)) openTab(strip.getVisible().getFirst());
+        strip.reveal(tab);
         int guiScale = minecraft.getWindow().getGuiScale();
         if (!shown) hasNote = tabs.stream().anyMatch(it -> noteOf(it) != null);
-        BookPlace place = BookPlace.of(width, height, guiScale, hasNote);
+        BookPlace place = BookPlace.of(width, height, guiScale, hasNote, strip.isNeeded() ? Config.get().tabSide() : null);
         scale = place.scale();
         originX = place.x();
         originY = place.y();
-        note.place(place.noteWidth(), scale * guiScale);
+        note.place(place.noteWidth(), place.noteLeft(), scale * guiScale);
         fields.clear();
         widgetBoxes.clear();
         letGo();
@@ -363,7 +379,7 @@ public abstract class BookbinderScreen extends Screen {
         pose.pushMatrix();
         pose.translate(originX, originY);
         pose.scale(scale, scale);
-        drawTabs(pen);
+        strip.draw(pen, tab);
         note.drawBehind(notes, still, delta);
         skin.background(g, 0, 0);
         for (BookPage page : List.of(tab.left(), tab.right())) {
@@ -399,17 +415,6 @@ public abstract class BookbinderScreen extends Screen {
         return onTop ? new Pen(g, font, Skins.active(), bookX(mouseX), bookY(mouseY)) : new Pen(g, font, Skins.active(), NOWHERE, NOWHERE);
     }
 
-    private void drawTabs(Pen pen) {
-        for (int i = 0; i < tabs.size(); i++) {
-            Area area = tabArea(i);
-            boolean active = tabs.get(i) == tab;
-            Area icon = tabIcon(i, active);
-            pen.getSkin().tab(pen.getGraphics(), area.x() + (active ? 0 : BookLayout.TAB_INSET), area.y(), active);
-            pen.getGraphics().fakeItem(icons.get(i), icon.x(), icon.y());
-            if (pen.hovers(area)) pen.setTooltip(List.of(tabs.get(i).title()));
-        }
-    }
-
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
@@ -427,9 +432,13 @@ public abstract class BookbinderScreen extends Screen {
             return true;
         }
         if (note.covers(x, y)) return clickNote(x, y, event, doubleClick);
-        for (int i = 0; i < tabs.size(); i++) {
-            if (!tabArea(i).contains(x, y)) continue;
-            openTab(tabs.get(i));
+        BookTab clicked = strip.tabAt(x, y);
+        if (clicked != null) {
+            openTab(clicked);
+            clickSound();
+            return true;
+        }
+        if (strip.click(x, y) != TabStrip.Hit.NOTHING) {
             clickSound();
             return true;
         }

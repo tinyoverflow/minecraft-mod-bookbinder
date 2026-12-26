@@ -2,13 +2,19 @@ package me.tinyoverflow.bookbinder.internal;
 
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import me.tinyoverflow.bookbinder.api.Design;
+import me.tinyoverflow.bookbinder.api.TabSide;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import net.fabricmc.loader.api.FabricLoader;
@@ -31,6 +37,8 @@ public final class Config {
     private ToastPosition toastPosition;
     private int toastSeconds;
     private boolean animations;
+    private TabSide tabSide;
+    private final Map<String, TabOrder> tabOrders = new HashMap<>();
     private final Set<String> toastsDisabled = new TreeSet<>();
 
     public Config(Path file) {
@@ -60,10 +68,27 @@ public final class Config {
     private void read(JsonObject stored) {
         design = stored.has("design") ? parse(Design.values(), stored.get("design").getAsString()) : null;
         animations = !stored.has("animations") || stored.get("animations").getAsBoolean();
+        TabSide side = stored.has("tabs") ? parse(TabSide.values(), stored.get("tabs").getAsString()) : null;
+        tabSide = side == null ? TabSide.LEFT : side;
+        tabOrders.clear();
+        if (stored.has("books")) for (var book : stored.getAsJsonObject("books").entrySet()) {
+            var order = book.getValue().getAsJsonObject();
+            tabOrders.put(book.getKey(), new TabOrder(strings(order, "order"), Set.copyOf(strings(order, "hidden"))));
+        }
         toastPosition = ToastPosition.TOP_RIGHT;
         toastSeconds = DEFAULT_SECONDS;
         toastsDisabled.clear();
         if (stored.has("toasts")) readToasts(stored.getAsJsonObject("toasts"));
+    }
+
+    private static List<String> strings(JsonObject json, String name) {
+        return json.has(name) ? json.getAsJsonArray(name).asList().stream().map(JsonElement::getAsString).toList() : List.of();
+    }
+
+    private static JsonArray strings(Collection<String> values) {
+        var array = new JsonArray();
+        values.forEach(array::add);
+        return array;
     }
 
     private void readToasts(JsonObject toasts) {
@@ -104,6 +129,39 @@ public final class Config {
         save();
     }
 
+    /** Where the tabs of all books are. */
+    public TabSide tabSide() {
+        return tabSide;
+    }
+
+    public void setTabSide(TabSide side) {
+        tabSide = side;
+        json.addProperty("tabs", side.name());
+        save();
+    }
+
+    /** @param book id of the book, null for one that cannot be arranged */
+    public TabOrder tabOrder(String book) {
+        return tabOrders.getOrDefault(book, TabOrder.NONE);
+    }
+
+    /** With {@link TabOrder#NONE} the book is as its mod made it. */
+    public void setTabOrder(String book, TabOrder order) {
+        if (!json.has("books")) json.add("books", new JsonObject());
+        var books = json.getAsJsonObject("books");
+        if (order.equals(TabOrder.NONE)) {
+            tabOrders.remove(book);
+            books.remove(book);
+        } else {
+            tabOrders.put(book, order);
+            var stored = new JsonObject();
+            stored.add("order", strings(order.order()));
+            stored.add("hidden", strings(new TreeSet<>(order.hidden())));
+            books.add(book, stored);
+        }
+        save();
+    }
+
     public ToastPosition toastPosition() {
         return toastPosition;
     }
@@ -132,9 +190,7 @@ public final class Config {
     public void setToastsEnabled(String modId, boolean enabled) {
         if (enabled) toastsDisabled.remove(modId);
         else toastsDisabled.add(modId);
-        var disabled = new JsonArray();
-        toastsDisabled.forEach(disabled::add);
-        toasts().add("disabled", disabled);
+        toasts().add("disabled", strings(toastsDisabled));
         save();
     }
 

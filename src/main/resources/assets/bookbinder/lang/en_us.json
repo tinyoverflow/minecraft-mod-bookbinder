@@ -4,7 +4,10 @@
   "bookbinder.search.items": "Search items",
   "bookbinder.search.none": "Nothing found",
   "bookbinder.search.other": "Try another word.",
+  "bookbinder.settings": "Settings",
   "bookbinder.sort": "Sort by",
+  "bookbinder.tabs.next": "More tabs",
+  "bookbinder.tabs.previous": "Previous tabs",
   "bookbinder.xml.broken": "This page has a mistake",
   "bookbinder.xml.kept": "The page was not reloaded"
 }

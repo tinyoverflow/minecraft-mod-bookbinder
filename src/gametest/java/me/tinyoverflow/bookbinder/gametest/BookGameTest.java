@@ -3,6 +3,8 @@ package me.tinyoverflow.bookbinder.gametest;
 import static me.tinyoverflow.bookbinder.gametest.SkinGameTest.check;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import me.tinyoverflow.bookbinder.api.TabSide;
+import me.tinyoverflow.bookbinder.internal.BookLayout;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.BookPage;
 import me.tinyoverflow.bookbinder.api.BookTab;
@@ -163,7 +165,7 @@ public class BookGameTest implements FabricClientGameTest {
 
     private void limitsTheTabs() {
         var tab = new BookTab(Identifier.fromNamespaceAndPath("bookbinder-example", "tab"), Component.empty(), () -> new ItemStack(Items.BOOK), BookPage.EMPTY, BookPage.EMPTY);
-        for (int count : new int[] {0, 7}) context.runOnClient(client -> {
+        for (int count : new int[] {0, 2}) context.runOnClient(client -> {
             var book = new BookbinderScreen(Component.empty()) {
                 @Override
                 protected List<BookTab> tabs() {
@@ -175,7 +177,7 @@ public class BookGameTest implements FabricClientGameTest {
             } catch (IllegalArgumentException e) {
                 return;
             }
-            throw new AssertionError(count + " tabs are allowed");
+            throw new AssertionError(count + " equal tabs are allowed");
         });
     }
 
@@ -209,7 +211,7 @@ public class BookGameTest implements FabricClientGameTest {
         });
         context.waitTick();
         check(opened.equals(List.of("second")), "Opened: " + opened);
-        Area first = BookbinderScreen.tabArea(0);
+        Area first = BookLayout.tab(TabSide.LEFT, 0);
         double[] position = context.computeOnClient(client -> {
             var book = (Book) client.gui.screen();
             int scale = client.getWindow().getGuiScale();
@@ -290,7 +292,7 @@ public class BookGameTest implements FabricClientGameTest {
     }
 
     private void tab(int index) {
-        Area area = BookbinderScreen.tabArea(index);
+        Area area = BookLayout.tab(TabSide.LEFT, index);
         click(area.getCenterX(), area.getCenterY());
     }
 

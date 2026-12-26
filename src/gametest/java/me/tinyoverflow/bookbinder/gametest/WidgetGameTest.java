@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
+import me.tinyoverflow.bookbinder.api.TabSide;
+import me.tinyoverflow.bookbinder.internal.BookLayout;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.BookPage;
 import me.tinyoverflow.bookbinder.api.BookTab;
@@ -102,7 +104,7 @@ public class WidgetGameTest implements FabricClientGameTest {
         open(0);
         click(100, 64);
         context.waitTicks(ANIMATION);
-        Area tab = BookbinderScreen.tabArea(1);
+        Area tab = BookLayout.tab(TabSide.LEFT, 1);
         click(tab.getCenterX(), tab.getCenterY());
         book(book -> check(book.getTab().id().getPath().equals("rows"), "The tab below got the click"));
         context.waitTicks(ANIMATION);
@@ -817,7 +819,7 @@ public class WidgetGameTest implements FabricClientGameTest {
     }
 
     private void tab(int index) {
-        Area area = BookbinderScreen.tabArea(index);
+        Area area = BookLayout.tab(TabSide.LEFT, index);
         click(area.getCenterX(), area.getCenterY());
     }
 

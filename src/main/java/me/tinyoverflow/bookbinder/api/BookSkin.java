@@ -27,7 +27,8 @@ public interface BookSkin {
 
     void listPanel(GuiGraphicsExtractor g, int x, int y, int w, int h);
 
-    void tab(GuiGraphicsExtractor g, int x, int y, boolean active);
+    /** 25 x 26, or 26 x 25 at the top and the bottom. */
+    void tab(GuiGraphicsExtractor g, int x, int y, TabSide side, boolean active);
 
     void slot(GuiGraphicsExtractor g, int x, int y, boolean highlighted);
 

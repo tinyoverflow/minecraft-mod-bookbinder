@@ -160,6 +160,8 @@ public final class EntryView<T> extends Container {
     }
 
     /** Null without a selection. */
+    public List<T> getEntries() { return List.copyOf(values); }
+
     public T getSelected() { return selected; }
 
     /** Does not call the listener. */

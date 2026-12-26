@@ -1,5 +1,8 @@
 package me.tinyoverflow.bookbinder.gametest;
 
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.components.EditBox;
 import static me.tinyoverflow.bookbinder.gametest.SkinGameTest.check;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -49,6 +52,7 @@ public class WidgetGameTest implements FabricClientGameTest {
         try (var game = context.worldBuilder().create()) {
             window(1680, 944, 4);
             switchesAndChoices();
+            showsWholeText();
             openThingsGetAllInput();
             choicesInAColumn();
             slider();
@@ -631,6 +635,23 @@ public class WidgetGameTest implements FabricClientGameTest {
         context.waitTicks(2);
         check(context.computeOnClient(client -> page.find("open", BookWidget.class).isEmpty()), "The mistake is not shown");
         context.takeScreenshot("xml-late");
+    }
+
+    /** Fields get their text before they know how wide they are. */
+    private void showsWholeText() {
+        context.runOnClient(client -> {
+            var input = new TextInput(Component.literal("Title"), () -> "Shopping list", text -> {});
+            input.setArea(new Area(0, 0, 150, 16));
+            var box = (EditBox) input.getField().box();
+            box.onClick(new MouseButtonEvent(box.getX(), box.getY(), new MouseButtonInfo(0, 0)), false);
+            check(box.getCursorPosition() == 0, "The text starts at letter " + box.getCursorPosition());
+
+            box.moveCursorToEnd(false);
+            box.setHighlightPos(9);
+            input.setArea(new Area(0, 0, 100, 16));
+            input.getField();
+            check(box.getHighlighted().equals("list") && box.getCursorPosition() == 13, "The selection is " + box.getHighlighted());
+        });
     }
 
     /** Tiles and lists made of small widgets, like the search page of a storage book. */

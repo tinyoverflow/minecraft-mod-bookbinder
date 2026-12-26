@@ -16,6 +16,8 @@ public final class FieldBox extends EditBox {
     /** Since the click that gave it the focus. */
     private boolean entering;
     private boolean marking = true;
+    /** The other end of the selection. Minecraft does not tell it. */
+    private int highlight;
 
     public FieldBox(Component name, int maxLength) {
         super(Minecraft.getInstance().font, 0, 0, 10, 10, name);
@@ -64,10 +66,23 @@ public final class FieldBox extends EditBox {
         if (!focused && before) left.run();
     }
 
+    @Override
+    public void setHighlightPos(int pos) {
+        super.setHighlightPos(pos);
+        highlight = Math.clamp(pos, 0, getValue().length());
+    }
+
     public void place(int x, int y, int width) {
         setX(x);
         setY(y);
+        if (width == getWidth()) return;
         setWidth(width);
+        // Minecraft keeps the first visible letter, even if there is space for those before it now.
+        int cursor = getCursorPosition();
+        int end = highlight;
+        setHighlightPos(0);
+        setHighlightPos(end);
+        setCursorPosition(cursor);
     }
 
     /** The background is a separate step, because symbols can be between both. */

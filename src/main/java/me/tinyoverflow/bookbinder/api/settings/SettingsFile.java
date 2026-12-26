@@ -5,23 +5,28 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import me.tinyoverflow.bookbinder.internal.JsonFile;
 import net.fabricmc.loader.api.FabricLoader;
 
 /**
- * Stores the settings of your mod in {@code config/<mod-id>.json}. Create it once, usually in a static field. Changes are saved immediately.
+ * Stores the settings of your mod in {@code config/<mod-id>.json}. Changes apply immediately and are saved shortly after.
  * If something in the file is wrong, only that value goes back to its default. If nothing in it is readable, the file is put aside.
  */
 public final class SettingsFile {
+    private static final Map<String, SettingsFile> ALL = new ConcurrentHashMap<>();
+
     private final JsonFile file;
 
     SettingsFile(Path path) {
         file = new JsonFile(path, json -> {});
     }
 
+    /** Always the same one for the same mod. */
     public static SettingsFile of(String modId) {
-        return new SettingsFile(FabricLoader.getInstance().getConfigDir().resolve(modId + ".json"));
+        return ALL.computeIfAbsent(modId, it -> new SettingsFile(FabricLoader.getInstance().getConfigDir().resolve(it + ".json")));
     }
 
     public SettingValue<Boolean> toggle(String name, boolean defaultValue) {

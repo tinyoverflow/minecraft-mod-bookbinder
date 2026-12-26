@@ -56,6 +56,7 @@ class ConfigTest {
     @Test void keepsValuesItDoesNotKnow() throws IOException {
         write("{\"later\": 3}");
         new Config(file).setDesign(Design.PACK);
+        JsonFile.flush();
         assertTrue(Files.readString(file).contains("\"later\": 3"));
     }
 

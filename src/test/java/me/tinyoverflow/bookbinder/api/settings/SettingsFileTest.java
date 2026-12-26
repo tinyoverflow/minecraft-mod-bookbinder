@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import me.tinyoverflow.bookbinder.internal.JsonFile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -50,6 +51,7 @@ class SettingsFileTest {
         assertEquals(Mode.FIRST, file.choice("mode", Mode.FIRST).get());
         assertEquals(7, file.number("right", 1).get());
         file.toggle("toggle", false).set(true);
+        JsonFile.flush();
         assertTrue(Files.readString(path).contains("\"old\": 1"));
     }
 

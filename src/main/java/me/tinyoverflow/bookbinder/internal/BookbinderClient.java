@@ -1,6 +1,8 @@
 package me.tinyoverflow.bookbinder.internal;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
@@ -23,6 +25,8 @@ public final class BookbinderClient implements ClientModInitializer {
     public void onInitializeClient() {
         BookClock.animated = () -> Config.get().animations();
         Menus.register();
+        ClientTickEvents.END_CLIENT_TICK.register(client -> JsonFile.tick());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> JsonFile.flush());
         ResourceLoader.get(PackType.CLIENT_RESOURCES)
             .registerReloadListener(id("skins"), (ResourceManagerReloadListener) SkinManager::reload);
         ResourceLoader.get(PackType.CLIENT_RESOURCES)

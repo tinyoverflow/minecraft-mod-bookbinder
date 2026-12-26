@@ -18,6 +18,7 @@ import me.tinyoverflow.bookbinder.api.widget.Align;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.api.widget.Column;
 import me.tinyoverflow.bookbinder.api.widget.DataGrid;
+import me.tinyoverflow.bookbinder.api.widget.EntryView;
 import me.tinyoverflow.bookbinder.api.widget.Popover;
 import me.tinyoverflow.bookbinder.api.widget.SortOrder;
 import me.tinyoverflow.bookbinder.api.widget.Spacer;
@@ -276,6 +277,46 @@ class XmlBuilderTest {
         assertEquals(6, PROBES.size());
         assertTrue(list.click(50, 65, false));
         assertEquals("Crate", model.selected.name());
+    }
+
+    public record Shelf(String name, boolean small) {}
+    public static class Shelves {
+        public final List<Shelf> shelves = List.of(new Shelf("a", true), new Shelf("b", true), new Shelf("c", true), new Shelf("d", false));
+        public String opened = "";
+        public void open(Shelf shelf) { opened += shelf.name(); }
+    }
+
+    private static final String GROUPS = "<Entry Group=\"{Binding small}\"><t:probe Text=\"{Binding name}\"/></Entry><GroupHeader><t:probe Flag=\"{Binding small}\"/><Spacer Size=\"9\"/></GroupHeader>";
+
+    @Test void groupsHaveHeaders() {
+        var shelves = new Shelves();
+        var page = builder();
+        files.put("bookbinder/page.xml", "<Page xmlns=\"bookbinder\" xmlns:t=\"test\"><EntryView Items=\"{Binding shelves}\" Columns=\"2\" EntryHeight=\"20\" DoubleClick=\"{Binding open}\">" + GROUPS + "</EntryView></Page>");
+        @SuppressWarnings("unchecked") var view = (EntryView<Object>) page.page(PAGE, Value.of(Shelves.class, () -> shelves)).content();
+        view.setArea(new Area(0, 0, 100, 200));
+        page.updates.forEach(Runnable::run);
+        assertEquals(6, view.getChildren().size());
+        // Every group starts with a new row below its header.
+        assertEquals(new Area(0, 10, 50, 20), view.getEntryArea(shelves.shelves.get(0)));
+        assertEquals(new Area(50, 10, 50, 20), view.getEntryArea(shelves.shelves.get(1)));
+        assertEquals(new Area(0, 30, 50, 20), view.getEntryArea(shelves.shelves.get(2)));
+        assertEquals(new Area(0, 66, 50, 20), view.getEntryArea(shelves.shelves.get(3)));
+        assertEquals(86, view.getContentHeight(100));
+        assertFalse(view.click(10, 5, false), "A header is no entry");
+        assertFalse(view.click(60, 35, false), "Nothing is next to the third one");
+
+        assertTrue(view.click(10, 70, false));
+        assertTrue(view.click(10, 15, true));
+        assertEquals("", shelves.opened, "Two different entries are no double click");
+        assertTrue(view.click(10, 15, true));
+        assertTrue(view.click(10, 15, true));
+        assertEquals("a", shelves.opened, "The third click starts again");
+    }
+
+    @Test void findsMistakesInGroups() {
+        fails("<EntryView Items=\"{Binding chests}\"><Entry Title=\"{Binding name}\" Group=\"{Binding amount}\"/></EntryView>", "Groups need both");
+        fails("<EntryView Items=\"{Binding chests}\"><Entry Title=\"{Binding name}\"/><GroupHeader/></EntryView>", "Groups need both");
+        fails("<EntryView Items=\"{Binding chests}\"><Entry Title=\"{Binding name}\" Group=\"{Binding amount}\"/><GroupHeader><TextLine Text=\"{Binding nme}\"/></GroupHeader></EntryView>", "Chest has no public part \"nme\"");
     }
 
     @Test void findsMistakesInEntries() {

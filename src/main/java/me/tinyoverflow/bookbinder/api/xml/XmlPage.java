@@ -104,7 +104,7 @@ public final class XmlPage implements BookPage {
         try {
             var builder = new XmlBuilder(XmlPage::read, BuiltInRegistries.ITEM::containsKey);
             var built = builder.page(id, Value.of(model.getClass(), () -> model));
-            show(built.title().text("Title"), built.content());
+            show(built.title().has("Title") ? built.title().text("Title") : null, built.content());
             named = builder.named;
             updates = builder.updates;
             updates.forEach(Runnable::run);
@@ -137,7 +137,8 @@ public final class XmlPage implements BookPage {
     }
 
     private void show(Supplier<Component> title, BookWidget content) {
-        page = right ? BookPage.right(title, content) : BookPage.left(title, content);
+        if (title == null) page = right ? BookPage.right(content) : BookPage.left(content);
+        else page = right ? BookPage.right(title, content) : BookPage.left(title, content);
     }
 
     private static String messageOf(Throwable e) {

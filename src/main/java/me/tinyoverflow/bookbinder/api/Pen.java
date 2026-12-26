@@ -37,6 +37,9 @@ public final class Pen {
     public BookGround getGround() { return ground; }
     public void setGround(BookGround ground) { this.ground = ground; }
 
+    /** Colors for texts and lines on the current ground. */
+    public SkinColors getColors() { return ground == BookGround.LIST ? skin.getList() : skin.getPage(); }
+
     /** The lines shown next to the mouse, or null. */
     public List<Component> getTooltip() { return tooltip; }
     public void setTooltip(List<Component> tooltip) { this.tooltip = tooltip; }
@@ -77,7 +80,7 @@ public final class Pen {
 
     /** Dotted line between a name and a number, as in a table of contents. */
     public void leader(int from, int to, int y) {
-        for (int x = to; x >= from; x -= 3) graphics.fill(x, y, x + 1, y + 1, skin.getPage().line());
+        for (int x = to; x >= from; x -= 3) graphics.fill(x, y, x + 1, y + 1, getColors().line());
     }
 
     /** Heading at the top of a page. */

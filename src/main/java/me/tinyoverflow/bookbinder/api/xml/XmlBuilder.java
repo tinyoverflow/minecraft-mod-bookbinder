@@ -17,7 +17,7 @@ import net.minecraft.resources.Identifier;
 
 /** Checks files and turns them into widgets. */
 final class XmlBuilder {
-    static final Element PAGE = Element.part("One page of a book.").with(Attribute.text("Title", "The heading."));
+    static final Element PAGE = Element.part("One page of a book.").with(Attribute.text("Title", "The heading. Without it, the widgets fill the whole page."));
 
     /** The text of a file, null if it does not exist. */
     private final Function<Identifier, String> files;

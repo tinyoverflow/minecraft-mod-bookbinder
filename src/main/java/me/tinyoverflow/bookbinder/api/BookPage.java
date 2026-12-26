@@ -45,4 +45,14 @@ public interface BookPage {
     static BookPage right(Supplier<Component> title, BookWidget content) {
         return new ContentPage(title, content, new Area(206, 32, 176, 172), 294);
     }
+
+    /** Without a heading, so the widget fills the whole page. */
+    static BookPage left(BookWidget content) {
+        return new ContentPage(null, content, new Area(14, 10, 176, 194), 101);
+    }
+
+    /** The same on the right. */
+    static BookPage right(BookWidget content) {
+        return new ContentPage(null, content, new Area(206, 10, 176, 194), 294);
+    }
 }

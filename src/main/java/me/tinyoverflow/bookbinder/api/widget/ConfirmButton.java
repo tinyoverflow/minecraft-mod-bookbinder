@@ -17,6 +17,7 @@ public final class ConfirmButton extends BookWidget {
     private final Supplier<Component> label;
     private final Popover popover;
     private BooleanSupplier enabled = () -> true;
+    private ButtonStyle style = ButtonStyle.PRIMARY;
 
     public ConfirmButton(Component label, Component question, Component explanation, Component confirm, Runnable action) {
         this(new Area(0, 0, 0, 17), label, question, explanation, confirm, action);
@@ -50,6 +51,12 @@ public final class ConfirmButton extends BookWidget {
         }).setWidth(Length.FILL);
     }
 
+    /** Primary if you do not change it. */
+    public ConfirmButton setStyle(ButtonStyle style) {
+        this.style = style;
+        return this;
+    }
+
     public ConfirmButton setEnabled(BooleanSupplier enabled) {
         this.enabled = enabled;
         return this;
@@ -63,7 +70,7 @@ public final class ConfirmButton extends BookWidget {
 
     @Override
     public void draw(Pen pen, float delta) {
-        pen.button(getArea(), label.get().getString(), ButtonStyle.PRIMARY, enabled.getAsBoolean());
+        pen.button(getArea(), label.get().getString(), style, enabled.getAsBoolean());
     }
 
     @Override

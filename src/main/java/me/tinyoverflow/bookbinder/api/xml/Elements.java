@@ -124,6 +124,8 @@ public final class Elements {
             return row;
         }).with(number("Gap", "Distance between two widgets.").atLeast(0).fallback("4"),
             choice("Align", Align.class, "Where lower widgets are, usually in the middle.")).withWidgets());
+        OWN.put("Line", Element.widget("A thin line from left to right, for example below the heading of a section.", a -> new Line()));
+        OWN.put("Leader", Element.widget("Dots between a name and a number in a <Row>, as in a table of contents. They take the space that is left.", a -> new Leader()));
         OWN.put("Spacer", Element.widget("Empty space. Without a size it takes what is left.", a -> a.has("Size") ? new Spacer(a.number("Size").getAsInt()) : new Spacer())
             .with(number("Size", "In pixels.").atLeast(0)));
         OWN.put("Repeat", Element.widget("The widgets inside, once for every entry of a list. {Binding …} then means the entry, {Binding $root.…} still the page.", a -> {
@@ -144,7 +146,7 @@ public final class Elements {
         OWN.put("Badge", Element.widget("A small red label with a number or a word.", a -> new Badge(a.text("Text"))).with(text("Text", "What it says.").required()));
         OWN.put("Bar", Element.widget("A bar that moves softly to its value.", a -> new Bar(a.decimal("Value"), a.color("Color")).setShowsLoss(a.flag("ShowsLoss").getAsBoolean()))
             .with(decimal("Value", "From 0 to 1.").required(), color("Color", "One of the palette or #RRGGBB.").fallback("Gold"), flag("ShowsLoss", "Whether a lost part turns white before it goes, for example for health.")));
-        OWN.put("ItemIcon", Element.widget("An item without a frame.", a -> new ItemIcon(a.stack("Item"))).with(item("Item", "For example minecraft:chest, or a bound Item or ItemStack.").required()));
+        OWN.put("ItemIcon", Element.widget("An item without a frame.", a -> new ItemIcon(a.stack("Item"), a.number("Scale").getAsInt())).with(item("Item", "For example minecraft:chest, or a bound Item or ItemStack.").required(), number("Scale", "2 for twice the size.").atLeast(1).fallback("1")));
         OWN.put("Picture", Element.widget("A picture with a thin frame. What is too much is cut off.", a -> new Picture(Identifier.parse(a.string("Texture")), a.number("TextureWidth").getAsInt(), a.number("TextureHeight").getAsInt()))
             .with(string("Texture", "The file, for example my-mod:textures/gui/picture.png.").required(), number("TextureWidth", "Size of the file.").atLeast(1).required(), number("TextureHeight", "Size of the file.").atLeast(1).required())
             .checking(a -> {
@@ -246,8 +248,8 @@ public final class Elements {
             return (a.parts("Popover").isEmpty() ? new IconButton(icon, a.text("Tooltip"), a.command("Click")) : new IconButton(icon, a.text("Tooltip"), popover(a))).setEnabled(a.flag("Enabled"));
         })
             .with(choice("Icon", BookIcon.class, "The symbol.").required(), text("Tooltip", "Has to say what the button does.").required(), click, enabled).with("Popover", popover).checking(Elements::checkPopover));
-        OWN.put("ConfirmButton", Element.widget("A button for something that cannot be undone. It asks first.", a -> new ConfirmButton(a.text("Text"), a.text("Question"), a.text("Explanation"), a.text("Confirm"), a.command("Click")).setEnabled(a.flag("Enabled")))
-            .with(text("Text", "What it says.").required(), text("Question", "The heading of the note.").required(), text("Explanation", "What will happen."), text("Confirm", "What the button on the note says.").required(), onlyClick, enabled));
+        OWN.put("ConfirmButton", Element.widget("A button for something that cannot be undone. It asks first.", a -> new ConfirmButton(a.text("Text"), a.text("Question"), a.text("Explanation"), a.text("Confirm"), a.command("Click")).setStyle(choose(a, "Style", ButtonStyle.class, ButtonStyle.PRIMARY)).setEnabled(a.flag("Enabled")))
+            .with(text("Text", "What it says.").required(), choice("Style", ButtonStyle.class, "Primary without it."), text("Question", "The heading of the note.").required(), text("Explanation", "What will happen."), text("Confirm", "What the button on the note says.").required(), onlyClick, enabled));
         OWN.put("PageTurner", Element.widget("Arrows to turn pages.", a -> {
             var turner = new PageTurner(a.number("Pages"), a.changeNumber("Page"));
             var page = a.number("Page");
@@ -277,12 +279,15 @@ public final class Elements {
             .with("SortField", Element.part("Something to sort by.").with(text("Name", "What it is called, read once.").required(), flag("Descending", "Whether it starts with the largest."))));
         OWN.put("EntryView", Element.widget("Entries that scroll, as a list or with Columns as a grid. <Entry> says how an entry looks, with its attributes or with any widgets inside.", Elements::entryView)
             .with(list("Items", "The entries.").required(), number("Columns", "How many are next to each other. More than 1 needs widgets inside of <Entry>.").atLeast(1).fallback("1"),
-                value("Selected", "The selected entry, or null.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks an entry.").passesEntryOf("Items"),
+                value("Selected", "The selected entry, or null.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks an entry.").passesEntryOf("Items"), command("DoubleClick", "Called when the player clicks the same entry twice.").passesEntryOf("Items"),
+                flag("Panel", "Whether the entries have a background of their own, if the design has one.").fallback("False"),
                 query("Query", "Highlights what was searched for. If <Entry> has widgets, it belongs to their texts instead."),
                 number("Gap", "Distance between two entries.").atLeast(0).fallback("0"), number("Padding", "Distance between the edge of an entry and what is in it. Without it, 2 for widgets and otherwise 0.").atLeast(0),
                 number("EntryHeight", "Height of an entry. Without it, all are as high as the first one needs.").atLeast(1),
                 text("EmptyTitle", "Shown if there are no entries."), text("EmptyText", "What the player can do."))
-            .with("Entry", "Items", Element.part("How an entry looks. Either give it a Title and the other attributes, or put any widgets inside, below each other. {Binding …} means the entry, {Binding $root.…} still the page.").with(text("Title", "What it is called."), item("Icon", "An item at the left."), text("Line", "A second line."), text("Number", "At the right edge, for example an amount."), text("Tooltip", "Shown next to the mouse. Can be bound to a list with several lines.")).withWidgets())
+            .with("Entry", "Items", Element.part("How an entry looks. Either give it a Title and the other attributes, or put any widgets inside, below each other. {Binding …} means the entry, {Binding $root.…} still the page.").with(text("Title", "What it is called."), item("Icon", "An item at the left."), text("Line", "A second line."), text("Number", "At the right edge, for example an amount."), text("Tooltip", "Shown next to the mouse. Can be bound to a list with several lines."),
+                value("Group", "What entries of the same group have in common. Needs a <GroupHeader>, and entries that are in the right order already.")).withWidgets())
+            .with("GroupHeader", "Items", Element.part("What stands above each group. {Binding …} means the first entry of the group, {Binding $root.…} still the page.").withWidgets())
             .checking(Elements::checkEntry));
         OWN.put("DataGrid", Element.widget("A table with a <GridColumn> for each column. The titles stay at the top while the rows scroll.", Elements::dataGrid)
             .with(list("Items", "The entries, one in each row.").required(),
@@ -347,6 +352,8 @@ public final class Elements {
 
     private static void checkEntry(Attributes a) {
         var parts = a.parts("Entry");
+        boolean groups = !parts.isEmpty() && parts.getFirst().has("Group");
+        if (groups == a.parts("GroupHeader").isEmpty()) throw new IllegalArgumentException("Groups need both, a Group in <Entry> and a <GroupHeader>");
         if (!hasOwnWidgets(a)) {
             if (!parts.isEmpty() && !parts.getFirst().has("Title")) throw new IllegalArgumentException("It needs a Title, or widgets inside of <Entry>");
             var columns = a.writtenNumber("Columns");
@@ -371,7 +378,15 @@ public final class Elements {
             changeSelected.accept(it);
             select.accept(it);
         };
-        var view = hasOwnWidgets(a) ? ofWidgets(a, click) : ofTitles(a, click);
+        // Entries are built while drawing, where nobody expects a mistake. The next update reports it.
+        RuntimeException[] mistake = new RuntimeException[1];
+        var view = hasOwnWidgets(a) ? ofWidgets(a, click, mistake) : ofTitles(a, click);
+        if (!a.parts("GroupHeader").isEmpty()) view.setGroups(a.perEntry("Entry", e -> e.value("Group")), entry -> widgetsOf(a, entry, "GroupHeader", mistake));
+        view.setDoubleClick(a.action("DoubleClick")).setPanel(a.flag("Panel").getAsBoolean());
+        a.onFrame(() -> {
+            for (var child : view.getChildren()) if (child instanceof EntryWidgets it) it.part.update();
+            if (mistake[0] != null) throw mistake[0];
+        });
         view.setGap(a.number("Gap").getAsInt());
         if (a.has("Padding")) view.setPadding(a.number("Padding").getAsInt());
         if (a.has("EntryHeight")) view.setEntryHeight(a.number("EntryHeight").getAsInt());
@@ -423,17 +438,17 @@ public final class Elements {
         }
     }
 
-    private static EntryView<Object> ofWidgets(Attributes a, Consumer<Object> click) {
-        // Entries are built while drawing, where nobody expects a mistake. The next update reports it.
-        RuntimeException[] mistake = new RuntimeException[1];
-        var view = new EntryView<Object>(a.number("Columns").getAsInt(), entry -> {
-            try {
-                return new EntryWidgets(a.partFor(entry, "Entry"));
-            } catch (RuntimeException e) {
-                mistake[0] = e;
-                return new Spacer(1);
-            }
-        }, click).setTooltip(a.perEntry("Entry", e -> e.lines("Tooltip")));
+    private static BookWidget widgetsOf(Attributes a, Object entry, String part, RuntimeException[] mistake) {
+        try {
+            return new EntryWidgets(a.partFor(entry, part));
+        } catch (RuntimeException e) {
+            mistake[0] = e;
+            return new Spacer(1);
+        }
+    }
+
+    private static EntryView<Object> ofWidgets(Attributes a, Consumer<Object> click, RuntimeException[] mistake) {
+        var view = new EntryView<Object>(a.number("Columns").getAsInt(), entry -> widgetsOf(a, entry, "Entry", mistake), click).setTooltip(a.perEntry("Entry", e -> e.lines("Tooltip")));
         var items = a.list("Items");
         var selected = a.value("Selected");
         boolean hasSelected = a.has("Selected");
@@ -443,8 +458,6 @@ public final class Elements {
             if (!now.equals(shown[0])) view.setEntries(now);
             shown[0] = now;
             if (hasSelected) view.setSelected(selected.get());
-            for (var entry : view.getChildren()) if (entry instanceof EntryWidgets it) it.part.update();
-            if (mistake[0] != null) throw mistake[0];
         });
         return view;
     }

@@ -87,7 +87,7 @@ public final class Paragraph extends BookWidget {
     @Override
     public void draw(Pen pen, float delta) {
         Area area = getArea();
-        var colors = pen.getSkin().getPage();
+        var colors = pen.getColors();
         int y = area.y();
         for (String line : lines(area.w())) {
             pen.marked(line, area.x() + align.offset(area.w(), pen.measure(line)), y, style.color(colors), colors.shadow(), query.get());

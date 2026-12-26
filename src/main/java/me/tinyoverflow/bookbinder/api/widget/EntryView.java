@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.Area;
+import me.tinyoverflow.bookbinder.api.BookGround;
 import me.tinyoverflow.bookbinder.api.Pen;
 import me.tinyoverflow.bookbinder.api.ScrollArea;
 import me.tinyoverflow.bookbinder.api.SearchQuery;
@@ -57,6 +58,9 @@ public final class EntryView<T> extends Container {
 
     /** Scroll bar and the space next to it. */
     private static final int BAR = 9;
+    private static final int GROUP_GAP = 6;
+    /** How far the panel sticks out. */
+    private static final int PANEL = 4;
 
     private final ScrollArea scroll;
     private final int columns;
@@ -75,6 +79,18 @@ public final class EntryView<T> extends Container {
     private T selected;
     private SearchQuery query = SearchQuery.EMPTY;
     private Function<T, List<Component>> tooltip = value -> List.of();
+    private Consumer<T> doubleClick = value -> {};
+    /** The entry of the last click. Two quick clicks on different ones are not a double click. */
+    private T clicked;
+    /** Null without groups. */
+    private Function<T, ?> group;
+    private Function<T, ? extends BookWidget> groupHeader;
+    private List<Object> groups = List.of();
+    /** At the first entry of each group, null until it is needed. */
+    private BookWidget[] headers = {};
+    /** Column of every entry. */
+    private int[] column = {};
+    private boolean panel;
     private BookWidget hint = EmptyHint.nothingFound(getArea());
 
     /** A list with the usual look.
@@ -125,7 +141,13 @@ public final class EntryView<T> extends Container {
         var before = new HashMap<T, Deque<BookWidget>>();
         // Those with the usual look are cheap and can look different now.
         if (look != null) for (int i = 0; i < tiles.length; i++) if (tiles[i] != null) before.computeIfAbsent(this.values.get(i), it -> new ArrayDeque<>()).add(tiles[i]);
+        var headersBefore = new HashMap<T, BookWidget>();
+        for (int i = 0; i < headers.length; i++) if (headers[i] != null) headersBefore.put(this.values.get(i), headers[i]);
         this.values = List.copyOf(values);
+        column = new int[values.size()];
+        headers = new BookWidget[values.size()];
+        for (int i = 0; i < headers.length; i++) headers[i] = headersBefore.remove(this.values.get(i));
+        findGroups();
         if (usualLook != null) entries = this.values.stream().map(usualLook).toList();
         tiles = new BookWidget[values.size()];
         for (int i = 0; i < tiles.length; i++) {
@@ -173,6 +195,40 @@ public final class EntryView<T> extends Container {
         return this;
     }
 
+    /** Called in addition to the usual listener when the player clicks the same entry twice. */
+    public EntryView<T> setDoubleClick(Consumer<T> doubleClick) {
+        this.doubleClick = doubleClick;
+        return this;
+    }
+
+    /** Puts a header above entries that follow each other and belong together. The entries have to be in the right order already.
+     *  @param group what entries of the same group have in common
+     *  @param header creates the header from the first entry of a group. All headers are as high as the first one */
+    public EntryView<T> setGroups(Function<T, ?> group, Function<T, ? extends BookWidget> header) {
+        this.group = group;
+        groupHeader = header;
+        headers = new BookWidget[values.size()];
+        findGroups();
+        return this;
+    }
+
+    private void findGroups() {
+        // Not a List.copyOf, a group can be null.
+        groups = group == null ? List.of() : values.stream().<Object>map(group).toList();
+    }
+
+    private BookWidget header(int index) {
+        if (headers[index] == null) headers[index] = Objects.requireNonNull(groupHeader.apply(values.get(index)), "header");
+        return headers[index];
+    }
+
+    /** Puts the entries on a background of their own, if the design has one. It is a little larger than the view. */
+    public EntryView<T> setPanel(boolean panel) {
+        this.panel = panel;
+        scroll.setGround(panel ? BookGround.LIST : BookGround.PAGE);
+        return this;
+    }
+
     /** Shown if there are no entries. */
     public void setHint(Component title, Component text) {
         setHint(() -> title, () -> text);
@@ -192,29 +248,52 @@ public final class EntryView<T> extends Container {
         return (entries.stream().anyMatch(it -> it.line != null) ? 24 : 20) + 2 * padding;
     }
 
-    /** Position and size of the tiles, relative to the corner of the content. */
-    private record Tiles(int left, int width, int height, int gap, int rows) {
-        int step() { return height + gap; }
-        int total() { return Math.max(0, rows * step() - gap); }
-    }
+    /** Position and size of the tiles, relative to the corner of the content. {@code headers} is -1 for entries that do not start a group. */
+    private record Tiles(int left, int width, int height, int header, int[] rows, int[] headers, int total) {}
 
     private Tiles tiles(int room) {
         int width = Math.max(1, (room - gap * (columns - 1)) / columns);
         int left = Math.max(0, (room - columns * width - gap * (columns - 1)) / 2);
         int height = entryHeight > 0 ? entryHeight : values.isEmpty() ? 1 : look == null ? usualHeight() : Math.max(1, tile(0).wantedHeight(width - 2 * padding) + 2 * padding);
-        return new Tiles(left, width, height, gap, Math.ceilDiv(values.size(), columns));
+        int header = group == null || values.isEmpty() ? 0 : Math.max(1, header(0).wantedHeight(room));
+        int[] rows = new int[values.size()];
+        int[] headers = new int[rows.length];
+        int y = 0;
+        int column = 0;
+        for (int i = 0; i < rows.length; i++) {
+            headers[i] = -1;
+            boolean starts = group != null && (i == 0 || !Objects.equals(groups.get(i), groups.get(i - 1)));
+            if (i > 0 && (starts || column == columns)) {
+                y += height + gap;
+                column = 0;
+            }
+            if (starts) {
+                if (i > 0) y += GROUP_GAP;
+                headers[i] = y;
+                y += header;
+            }
+            rows[i] = y;
+            this.column[i] = column++;
+        }
+        return new Tiles(left, width, height, header, rows, headers, rows.length == 0 ? 0 : y + height);
     }
 
     private Tiles layout(int width) {
         Tiles all = tiles(width);
-        if (all.total() > getArea().h()) all = tiles(width - BAR);
-        scroll.setContent(all.total());
+        if (all.total > getArea().h()) all = tiles(width - BAR);
+        scroll.setContent(all.total);
         return all;
     }
 
     private Area areaOf(int index, Tiles all) {
         Area view = getArea();
-        return new Area(view.x() + all.left + index % columns * (all.width + gap), view.y() + index / columns * all.step() - scroll.getOffset(), all.width, all.height);
+        return new Area(view.x() + all.left + column[index] * (all.width + gap), view.y() + all.rows[index] - scroll.getOffset(), all.width, all.height);
+    }
+
+    /** Where an entry is right now, possibly outside of the visible part. Null if there is no such entry. */
+    public Area getEntryArea(T value) {
+        int index = values.indexOf(value);
+        return index < 0 ? null : areaOf(index, layout(getArea().w()));
     }
 
     @Override
@@ -236,11 +315,32 @@ public final class EntryView<T> extends Container {
     @Override
     public int getMinHeight(int width) { return 40; }
 
+    /** One more pixel, because scrolling also stops between two of them. */
+    private boolean isVisible(int y, int height) {
+        return y + height > scroll.getOffset() && y <= scroll.getOffset() + getArea().h();
+    }
+
     private List<Integer> visible(Tiles all) {
         var visible = new ArrayList<Integer>();
-        int first = scroll.getOffset() / all.step() * columns;
-        // One more pixel, because scrolling also stops between two of them.
-        for (int i = first; i < values.size() && i / columns * all.step() <= scroll.getOffset() + getArea().h(); i++) visible.add(i);
+        for (int i = 0; i < all.rows.length && all.rows[i] <= scroll.getOffset() + getArea().h(); i++) if (isVisible(all.rows[i], all.height)) visible.add(i);
+        return visible;
+    }
+
+    private BookWidget place(int index, Tiles all) {
+        Area area = areaOf(index, all);
+        BookWidget tile = tile(index);
+        tile.setArea(new Area(area.x() + padding, area.y() + padding, Math.max(0, area.w() - 2 * padding), Math.max(0, area.h() - 2 * padding)));
+        return tile;
+    }
+
+    private List<BookWidget> placeHeaders(Tiles all) {
+        var visible = new ArrayList<BookWidget>();
+        int width = all.total > getArea().h() ? getArea().w() - BAR : getArea().w();
+        for (int i = 0; i < all.headers.length && group != null; i++) {
+            if (all.headers[i] < 0 || !isVisible(all.headers[i], all.header)) continue;
+            header(i).setArea(new Area(getArea().x(), getArea().y() + all.headers[i] - scroll.getOffset(), width, all.header));
+            visible.add(header(i));
+        }
         return visible;
     }
 
@@ -249,16 +349,21 @@ public final class EntryView<T> extends Container {
     public List<BookWidget> getChildren() {
         if (values.isEmpty() || getArea().w() <= 0) return List.of();
         Tiles all = layout(getArea().w());
-        return visible(all).stream().map(i -> {
-            Area area = areaOf(i, all);
-            BookWidget tile = tile(i);
-            tile.setArea(new Area(area.x() + padding, area.y() + padding, Math.max(0, area.w() - 2 * padding), Math.max(0, area.h() - 2 * padding)));
-            return tile;
-        }).toList();
+        var children = placeHeaders(all);
+        for (int i : visible(all)) children.add(place(i, all));
+        return children;
     }
 
     @Override
     public void draw(Pen pen, float delta) {
+        if (panel) pen.getSkin().listPanel(pen.getGraphics(), getArea().x() - PANEL, getArea().y() - PANEL, getArea().w() + 2 * PANEL, getArea().h() + 2 * PANEL);
+        BookGround before = pen.getGround();
+        if (panel) pen.setGround(BookGround.LIST);
+        drawEntries(pen, delta);
+        pen.setGround(before);
+    }
+
+    private void drawEntries(Pen pen, float delta) {
         if (values.isEmpty()) {
             hint.draw(pen, delta);
             return;
@@ -266,33 +371,37 @@ public final class EntryView<T> extends Container {
         layout(getArea().w());
         scroll.draw(pen, () -> {
             // Scrolling moves on while drawing.
-            var children = getChildren();
             Tiles all = layout(getArea().w());
-            var visible = visible(all);
-            for (int i = 0; i < children.size(); i++) {
-                T value = values.get(visible.get(i));
-                Area area = areaOf(visible.get(i), all);
+            for (BookWidget header : placeHeaders(all)) if (header.isVisible()) header.draw(pen, delta);
+            for (int i : visible(all)) {
+                BookWidget tile = place(i, all);
+                T value = values.get(i);
+                Area area = areaOf(i, all);
                 boolean hovered = pen.hovers(area);
-                if (value.equals(selected)) pen.getSkin().selection(pen.getGraphics(), area.x(), area.y(), area.w(), area.h(), false);
+                if (value.equals(selected)) pen.getSkin().selection(pen.getGraphics(), area.x(), area.y(), area.w(), area.h(), panel);
                 else if (hovered) pen.getGraphics().fill(area.x(), area.y(), area.x() + area.w(), area.y() + area.h(), pen.getSkin().getHover());
                 if (hovered) {
                     var lines = tooltip.apply(value);
                     if (!lines.isEmpty()) pen.setTooltip(lines);
                 }
-                if (children.get(i).isVisible()) children.get(i).draw(pen, delta);
+                if (tile.isVisible()) tile.draw(pen, delta);
             }
         });
     }
 
     @Override
-    public boolean click(double x, double y, boolean doubleClick) {
-        if (super.click(x, y, doubleClick)) return true;
+    public boolean click(double x, double y, boolean isDouble) {
+        if (super.click(x, y, isDouble)) return true;
         if (values.isEmpty()) return false;
         Tiles all = layout(getArea().w());
         for (int i : visible(all)) {
             if (!areaOf(i, all).contains(x, y)) continue;
-            selected = values.get(i);
-            select.accept(selected);
+            T value = values.get(i);
+            boolean twice = isDouble && value.equals(clicked);
+            clicked = twice ? null : value;
+            selected = value;
+            select.accept(value);
+            if (twice) doubleClick.accept(value);
             return true;
         }
         return false;
@@ -321,7 +430,7 @@ public final class EntryView<T> extends Container {
         @Override
         public void draw(Pen pen, float delta) {
             Area area = getArea();
-            SkinColors colors = pen.getSkin().getPage();
+            SkinColors colors = pen.getColors();
             var g = pen.getGraphics();
             boolean hovered = pen.hovers(area);
             int x = area.x() + 6;

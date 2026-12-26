@@ -54,7 +54,7 @@ public final class TextLine extends BookWidget {
     @Override
     public void draw(Pen pen, float delta) {
         Area area = getArea();
-        var colors = pen.getSkin().getPage();
+        var colors = pen.getColors();
         String full = text.get().getString();
         String fitted = TextLayout.fit(full, area.w(), pen::measure);
         pen.marked(fitted, area.x() + align.offset(area.w(), pen.measure(fitted)), area.y() + 1 + (area.h() - 9) / 2, style.color(colors), colors.shadow(), query.get());

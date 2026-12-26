@@ -50,7 +50,7 @@ public final class EmptyHint extends BookWidget {
     @Override
     public void draw(Pen pen, float delta) {
         Area area = getArea();
-        var colors = pen.getSkin().getPage();
+        var colors = pen.getColors();
         var lines = TextLayout.wrap(text.get().getString(), area.w() - 8, pen::measure);
         int center = area.x() + area.w() / 2;
         int y = area.y() + Math.max(0, (area.h() - 30 - lines.size() * 10) / 2);

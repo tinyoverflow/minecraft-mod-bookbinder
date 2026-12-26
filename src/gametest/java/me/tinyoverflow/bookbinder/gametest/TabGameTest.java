@@ -12,6 +12,7 @@ import me.tinyoverflow.bookbinder.api.BookTab;
 import me.tinyoverflow.bookbinder.api.BookbinderScreen;
 import me.tinyoverflow.bookbinder.api.Design;
 import me.tinyoverflow.bookbinder.api.TabSide;
+import me.tinyoverflow.bookbinder.api.widget.TextInput;
 import me.tinyoverflow.bookbinder.example.NoteBook;
 import me.tinyoverflow.bookbinder.internal.BookLayout;
 import me.tinyoverflow.bookbinder.internal.Config;
@@ -98,6 +99,38 @@ public class TabGameTest implements FabricClientGameTest {
         });
         driver.window(1900, 1080, 3);
         book(book -> check(book.getTab().id().equals(id("tab0")), "Still open: " + book.getTab().id()));
+        // A mod may open a hidden one, for example with a key.
+        book(book -> book.openTab(new BookTab(id("tab3"), Component.empty(), () -> ItemStack.EMPTY, BookPage.EMPTY, BookPage.EMPTY)));
+        driver.window(1920, 1080, 3);
+        book(book -> check(book.getTab().id().equals(id("tab3")), "The hidden tab was left: " + book.getTab().id()));
+        config(config -> config.setTabOrder(id("many").toString(), TabOrder.NONE));
+        keepsOneOfEachField();
+    }
+
+    private static final class FieldTabs extends BookbinderScreen {
+        FieldTabs() { super(Component.literal("Fields")); }
+
+        @Override
+        protected Identifier getBookId() { return id("many"); }
+
+        @Override
+        protected List<BookTab> tabs() {
+            return IntStream.range(0, 2).mapToObj(i -> new BookTab(id("tab" + i), Component.literal("Tab " + i), () -> new ItemStack(Items.BOOK),
+                BookPage.left(new TextInput(Component.literal("Text"), () -> "", text -> {})), BookPage.EMPTY)).toList();
+        }
+    }
+
+    private void keepsOneOfEachField() {
+        context.setScreen(FieldTabs::new);
+        context.waitTick();
+        config(config -> config.setTabOrder(id("many").toString(), new TabOrder(List.of(), Set.of("many-tabs:tab0"))));
+        driver.window(1900, 1080, 3);
+        book(book -> {
+            check(book.getTab().id().equals(id("tab1")), "Still open: " + book.getTab().id());
+            check(book.children().size() == 1, "Fields: " + book.children().size());
+        });
+        config(config -> config.setTabOrder(id("many").toString(), TabOrder.NONE));
+        driver.window(1920, 1080, 3);
     }
 
     private void screenshots() {

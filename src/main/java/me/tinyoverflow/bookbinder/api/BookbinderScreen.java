@@ -183,9 +183,16 @@ public abstract class BookbinderScreen extends Screen {
     @Override
     protected final void init() {
         loadTabs();
-        // The player may have changed it since the last time.
+        letGo();
+        // The player may have changed it since the last time. A tab that was hidden already has been opened by the mod, so it stays.
+        boolean visible = strip.getVisible().contains(tab);
         arrangeTabs();
-        if (shown && !strip.getVisible().contains(tab)) openTab(strip.getVisible().getFirst());
+        boolean opens = !shown;
+        if (shown && visible && !strip.getVisible().contains(tab)) {
+            for (var part : parts(tab)) if (part.widget.getOverlay() != null) part.widget.getOverlay().hide();
+            tab = strip.getVisible().getFirst();
+            opens = true;
+        }
         strip.reveal(tab);
         int guiScale = minecraft.getWindow().getGuiScale();
         if (!shown) hasNote = tabs.stream().anyMatch(it -> noteOf(it) != null);
@@ -196,12 +203,9 @@ public abstract class BookbinderScreen extends Screen {
         note.place(place.noteWidth(), place.noteLeft(), scale * guiScale);
         fields.clear();
         widgetBoxes.clear();
-        letGo();
         initBook();
-        if (!shown) {
-            shown = true;
-            tabOpened(tab);
-        }
+        shown = true;
+        if (opens) tabOpened(tab);
         updateFields();
     }
 

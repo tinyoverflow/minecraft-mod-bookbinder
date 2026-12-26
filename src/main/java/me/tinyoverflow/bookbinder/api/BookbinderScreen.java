@@ -618,8 +618,11 @@ public abstract class BookbinderScreen extends Screen {
         ScrollArea found = null;
         ScrollArea below = null;
         boolean onNote = overlays.isEmpty() && note.covers(x, y);
+        // The last one is the innermost.
+        for (Part part : (onNote ? noteParts() : activeParts()).reversed()) {
+            if (part.clip.contains(x, y) && part.widget.getArea().contains(x, y) && part.widget.scroll(x, y, vertical)) return true;
+        }
         for (ScrollArea scroll : onNote ? noteParts().stream().map(it -> it.widget.getScroll()).filter(Objects::nonNull).toList() : scrolls()) {
-            // The last one is the innermost.
             if (scroll.canScroll() && scroll.getView().contains(x, y)) below = scroll;
             if (found == null && (!overlays.isEmpty() || onNote || scroll.getView().x() < FOLD == x < FOLD)) found = scroll;
         }

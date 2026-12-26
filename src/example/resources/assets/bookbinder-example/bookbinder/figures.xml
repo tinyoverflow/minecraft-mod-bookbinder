@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Flat faces, cheap enough for a long list. -->
+<Page xmlns="bookbinder" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="bookbinder ../../../../../main/resources/assets/bookbinder/schema/bookbinder.xsd"
+      Title="Figures">
+    <EntryView Name="faces" Items="{Binding figures}" Selected="{Binding selected}" Columns="6">
+        <Entry Tooltip="{Binding name}">
+            <EntityFace Entity="{Binding entity}"/>
+        </Entry>
+    </EntryView>
+</Page>

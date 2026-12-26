@@ -213,7 +213,7 @@ public class SettingsGameTest implements FabricClientGameTest {
         driver.click(382 - 34 + 6, 32 + ROW + 10);
         TabOrder order = Config.get().tabOrder("bookbinder-example:notes");
         check(order.hidden().contains("bookbinder-example:mobs"), "Hidden: " + order);
-        check(order.order().getLast().equals("bookbinder-example:note"), "Order: " + order);
+        check(order.order().get(2).equals("bookbinder-example:note"), "Order: " + order);
         context.takeScreenshot("settings-own-arranged");
         driver.click(294, 195);
         check(Config.get().tabOrder("bookbinder-example:notes").equals(TabOrder.NONE), "Not reset");
@@ -260,7 +260,7 @@ public class SettingsGameTest implements FabricClientGameTest {
             check(client.gui.screen() == before, "Another screen: " + client.gui.screen());
             check(((NoteBook) before).getTab().id().getPath().equals("note"), "Another page");
         });
-        context.runOnClient(client -> Config.get().setTabOrder("bookbinder-example:notes", new TabOrder(List.of(), Set.of("bookbinder-example:note", "bookbinder-example:plain"))));
+        context.runOnClient(client -> Config.get().setTabOrder("bookbinder-example:notes", new TabOrder(List.of(), Set.of("bookbinder-example:note", "bookbinder-example:plain", "bookbinder-example:figures"))));
         driver.click(context.computeOnClient(client -> ((NoteBook) client.gui.screen()).getSettingsTabArea()));
         key(InputConstants.KEY_ESCAPE);
         context.waitTicks(2);

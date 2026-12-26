@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The large one is turned with the mouse and zoomed with the wheel. -->
+<Page xmlns="bookbinder" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="bookbinder ../../../../../main/resources/assets/bookbinder/schema/bookbinder.xsd"
+      Title="{Binding selected.name}">
+    <Column Gap="4">
+        <EntityView Name="large" Entity="{Binding selected.entity}" Motion="Drag" Width="*" Height="*"/>
+        <Line/>
+        <Row Gap="6">
+            <EntityView Entity="{Binding selected.entity}" Crop="Head" Motion="Follow" Width="*" Height="44"/>
+            <EntityView Entity="{Binding selected.entity}" Motion="Spin" Width="*" Height="44"/>
+            <EntityView Entity="minecraft:player" Width="*" Height="44"/>
+        </Row>
+    </Column>
+</Page>

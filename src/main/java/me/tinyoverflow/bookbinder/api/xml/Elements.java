@@ -5,6 +5,7 @@ import static me.tinyoverflow.bookbinder.api.xml.Attribute.choice;
 import static me.tinyoverflow.bookbinder.api.xml.Attribute.color;
 import static me.tinyoverflow.bookbinder.api.xml.Attribute.command;
 import static me.tinyoverflow.bookbinder.api.xml.Attribute.decimal;
+import static me.tinyoverflow.bookbinder.api.xml.Attribute.entity;
 import static me.tinyoverflow.bookbinder.api.xml.Attribute.flag;
 import static me.tinyoverflow.bookbinder.api.xml.Attribute.item;
 import static me.tinyoverflow.bookbinder.api.xml.Attribute.list;
@@ -160,6 +161,12 @@ public final class Elements {
         OWN.put("Bar", Element.widget("A bar that moves softly to its value.", a -> new Bar(a.decimal("Value"), a.color("Color")).setShowsLoss(a.flag("ShowsLoss").getAsBoolean()))
             .with(decimal("Value", "From 0 to 1.").required(), color("Color", "One of the palette or #RRGGBB.").fallback("Gold"), flag("ShowsLoss", "Whether a lost part turns white before it goes, for example for health.")));
         OWN.put("ItemIcon", Element.widget("An item without a frame.", a -> new ItemIcon(a.stack("Item"), a.number("Scale").getAsInt())).with(item("Item", "For example minecraft:chest, or a bound Item or ItemStack.").required(), number("Scale", "2 for twice the size.").atLeast(1).fallback("1")));
+        Attribute entity = entity("Entity", "The id of a mob, minecraft:player for whoever is playing, the UUID of any player, or bound to one of these, an EntityType, an Entity or a BookEntity.").required();
+        OWN.put("EntityFace", Element.widget("The flat face of a mob or a player, for example for lists.", a -> new EntityFace(a.entity("Entity"), a.number("Size").getAsInt()))
+            .with(entity, number("Size", "Width and height. Multiples of 8 are the sharpest.").atLeast(8).fallback("16")));
+        OWN.put("EntityView", Element.widget("A mob or a player in 3D. It fits into the space, 60 x 80 without Width and Height.", a -> new EntityView(a.entity("Entity"))
+            .setCrop(choose(a, "Crop", EntityCrop.class, EntityCrop.BODY)).setMotion(choose(a, "Motion", EntityMotion.class, EntityMotion.STILL)))
+            .with(entity, choice("Crop", EntityCrop.class, "The whole body or only the head."), choice("Motion", EntityMotion.class, "Follow looks at the mouse, Spin turns by itself, Drag lets the player turn and zoom.")));
         OWN.put("Picture", Element.widget("A picture with a thin frame. What is too much is cut off.", a -> new Picture(Identifier.parse(a.string("Texture")), a.number("TextureWidth").getAsInt(), a.number("TextureHeight").getAsInt()))
             .with(string("Texture", "The file, for example my-mod:textures/gui/picture.png.").required(), number("TextureWidth", "Size of the file.").atLeast(1).required(), number("TextureHeight", "Size of the file.").atLeast(1).required())
             .checking(a -> {

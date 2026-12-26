@@ -59,6 +59,7 @@ public final class ExampleSettings implements BookbinderMod {
         return List.of(BookInfo.of(NoteBook.ID, Component.literal("Notes"))
             .withTab(NoteBook.id("mobs"), Component.literal("Mobs"))
             .withTab(NoteBook.id("note"), Component.literal("One note"))
-            .withTab(NoteBook.id("plain"), Component.literal("No note")));
+            .withTab(NoteBook.id("plain"), Component.literal("No note"))
+            .withTab(NoteBook.id("figures"), Component.literal("Figures")));
     }
 }

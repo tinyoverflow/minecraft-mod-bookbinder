@@ -86,6 +86,14 @@ public abstract class BookWidget {
 
     public void release() {}
 
+    /**
+     * The mouse wheel turned above it, upwards if the amount is positive. True if it used that, otherwise the page scrolls.
+     * Everything in a {@link #getScroll} works without this.
+     */
+    public boolean scroll(double x, double y, double amount) {
+        return false;
+    }
+
     /** A key was pressed while nothing is open above the page. True if the book should ignore it. */
     public boolean key(KeyEvent event) {
         return false;

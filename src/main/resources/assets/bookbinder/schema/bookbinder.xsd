@@ -95,6 +95,12 @@
       <xs:element name="EmptyHint" type="EmptyHint">
         <xs:annotation><xs:documentation>Fills an empty page, so it does not look broken.</xs:documentation></xs:annotation>
       </xs:element>
+      <xs:element name="EntityFace" type="EntityFace">
+        <xs:annotation><xs:documentation>The flat face of a mob or a player, for example for lists.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="EntityView" type="EntityView">
+        <xs:annotation><xs:documentation>A mob or a player in 3D. It fits into the space, 60 x 80 without Width and Height.</xs:documentation></xs:annotation>
+      </xs:element>
       <xs:element name="EntryView" type="EntryView">
         <xs:annotation><xs:documentation>Entries that scroll, as a list or with Columns as a grid. &lt;Entry&gt; says how an entry looks, with its attributes or with any widgets inside.</xs:documentation></xs:annotation>
       </xs:element>
@@ -497,6 +503,71 @@
     </xs:attribute>
     <xs:attribute name="Text" type="xs:string">
       <xs:annotation><xs:documentation>What the player can do.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="EntityFace">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Entity" use="required" type="Item">
+      <xs:annotation><xs:documentation>The id of a mob, minecraft:player for whoever is playing, the UUID of any player, or bound to one of these, an EntityType, an Entity or a BookEntity.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Size" type="Number">
+      <xs:annotation><xs:documentation>Width and height. Multiples of 8 are the sharpest. Default: 16.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="EntityView">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Entity" use="required" type="Item">
+      <xs:annotation><xs:documentation>The id of a mob, minecraft:player for whoever is playing, the UUID of any player, or bound to one of these, an EntityType, an Entity or a BookEntity.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Crop">
+      <xs:annotation><xs:documentation>The whole body or only the head.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:union memberTypes="Param">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Body"/>
+              <xs:enumeration value="Head"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:union>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="Motion">
+      <xs:annotation><xs:documentation>Follow looks at the mouse, Spin turns by itself, Drag lets the player turn and zoom.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:union memberTypes="Param">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Still"/>
+              <xs:enumeration value="Follow"/>
+              <xs:enumeration value="Spin"/>
+              <xs:enumeration value="Drag"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:union>
+      </xs:simpleType>
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="EntryView">

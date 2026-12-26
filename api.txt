@@ -418,6 +418,15 @@ public final class widget.Bar extends widget.BookWidget
     public widget.Bar(java.util.function.DoubleSupplier,java.util.function.Supplier<BookColor>)
     public void draw(Pen,float)
 
+public final class widget.BookEntity extends java.lang.Object
+    public boolean equals(java.lang.Object)
+    public int hashCode()
+    public java.lang.String toString()
+    public static widget.BookEntity of(net.minecraft.world.entity.Entity)
+    public static widget.BookEntity of(net.minecraft.world.entity.EntityType<?>)
+    public static widget.BookEntity player()
+    public static widget.BookEntity player(java.util.UUID)
+
 public abstract class widget.BookOverlay extends widget.BookWidget
     protected abstract void opened()
     protected widget.BookOverlay()
@@ -435,6 +444,7 @@ public abstract class widget.BookWidget extends java.lang.Object
     public abstract void draw(Pen,float)
     public boolean click(double,double,boolean)
     public boolean key(net.minecraft.client.input.KeyEvent)
+    public boolean scroll(double,double,double)
     public final boolean isVisible()
     public final Area getArea()
     public final widget.BookWidget setHeight(widget.Length)
@@ -555,6 +565,42 @@ public final class widget.EmptyHint extends widget.BookWidget
     public widget.EmptyHint(Area,net.minecraft.network.chat.Component,net.minecraft.network.chat.Component)
     public widget.EmptyHint(net.minecraft.network.chat.Component,net.minecraft.network.chat.Component)
     public void draw(Pen,float)
+
+public final enum widget.EntityCrop extends java.lang.Enum<widget.EntityCrop>
+    public static final widget.EntityCrop BODY
+    public static final widget.EntityCrop HEAD
+    public static widget.EntityCrop valueOf(java.lang.String)
+    public static widget.EntityCrop[] values()
+
+public final class widget.EntityFace extends widget.BookWidget
+    public boolean isShown()
+    public widget.EntityFace(java.util.function.Supplier<widget.BookEntity>)
+    public widget.EntityFace(java.util.function.Supplier<widget.BookEntity>,int)
+    public void draw(Pen,float)
+
+public final enum widget.EntityMotion extends java.lang.Enum<widget.EntityMotion>
+    public static final widget.EntityMotion DRAG
+    public static final widget.EntityMotion FOLLOW
+    public static final widget.EntityMotion SPIN
+    public static final widget.EntityMotion STILL
+    public static widget.EntityMotion valueOf(java.lang.String)
+    public static widget.EntityMotion[] values()
+
+public final class widget.EntityView extends widget.BookWidget
+    public boolean click(double,double,boolean)
+    public boolean isShown()
+    public boolean scroll(double,double,double)
+    public double getTurn()
+    public double getZoom()
+    public int getMinHeight(int)
+    public int getMinWidth()
+    public widget.EntityView setCrop(widget.EntityCrop)
+    public widget.EntityView setMotion(widget.EntityMotion)
+    public widget.EntityView(java.util.function.Supplier<widget.BookEntity>)
+    public widget.EntityView(Area,java.util.function.Supplier<widget.BookEntity>)
+    public void drag(double,double)
+    public void draw(Pen,float)
+    public void reset()
 
 public final class widget.EntryView<T> extends widget.Container
     public T getSelected()
@@ -891,6 +937,7 @@ public final class xml.Attribute extends java.lang.Object
     public static xml.Attribute color(java.lang.String,java.lang.String)
     public static xml.Attribute command(java.lang.String,java.lang.String)
     public static xml.Attribute decimal(java.lang.String,java.lang.String)
+    public static xml.Attribute entity(java.lang.String,java.lang.String)
     public static xml.Attribute flag(java.lang.String,java.lang.String)
     public static xml.Attribute item(java.lang.String,java.lang.String)
     public static xml.Attribute list(java.lang.String,java.lang.String)
@@ -923,6 +970,7 @@ public final class xml.Attributes extends java.lang.Object
     public java.util.function.Supplier<java.util.List<java.lang.Object>> list(java.lang.String)
     public java.util.function.Supplier<java.util.List<net.minecraft.network.chat.Component>> lines(java.lang.String)
     public java.util.function.Supplier<BookColor> color(java.lang.String)
+    public java.util.function.Supplier<widget.BookEntity> entity(java.lang.String)
     public java.util.function.Supplier<net.minecraft.network.chat.Component> text(java.lang.String)
     public java.util.function.Supplier<net.minecraft.world.item.Item> item(java.lang.String)
     public java.util.function.Supplier<net.minecraft.world.item.ItemStack> stack(java.lang.String)

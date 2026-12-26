@@ -113,7 +113,7 @@ final class Schema {
             case LENGTH -> "Length";
             case COLOR -> "Color";
             case RGB -> "Rgb";
-            case ITEM -> "Item";
+            case ITEM, ENTITY -> "Item";
             case COMMAND, LIST, QUERY -> "Binding";
         };
     }

@@ -73,6 +73,8 @@ BookPage left = BookPage.left(Component.literal("Settings"), new Column(4).setSc
 |---|---|
 | `Row`, `Column`, `Spacer` | arrange widgets next to and below each other, a column can scroll |
 | `TextLine`, `Paragraph`, `Badge`, `ItemIcon`, `Picture`, `Bar`, `EmptyHint` | show something |
+| `EntityView` | a mob or a player in 3D, the whole body or the head. It can look at the mouse, turn by itself, or be turned and zoomed by the player |
+| `EntityFace` | the flat face of a mob or a player, for lists |
 | `Line`, `Leader` | a thin line, and dots between a name and a number |
 | `SwitchRow`, `ChoiceRow`, `SliderRow`, `NumberRow`, `TextRow`, `ColorRow`, `ItemRow` | one value each, with a title |
 | `TextInput`, `TextArea` | text with one line or several, without a title |
@@ -159,6 +161,29 @@ BookPage left = XmlPage.left(Identifier.fromNamespaceAndPath("my-mod", "settings
 ```
 
 **Completion in the IDE** comes from [the schema](src/main/resources/assets/bookbinder/schema/bookbinder.xsd). In IntelliJ open *Settings, Languages & Frameworks, Schemas and DTDs* and add the file with the URI `bookbinder`. It knows all elements, attributes and values. Names inside of `{Binding …}` are only checked by `XmlPage.check` and by the game.
+
+## Mobs and players
+
+`EntityView` shows a figure in 3D and `EntityFace` a flat face. Both take a `BookEntity`:
+
+```java
+new EntityView(() -> BookEntity.of(EntityTypes.CREEPER)).setMotion(EntityMotion.DRAG)
+new EntityFace(() -> BookEntity.player(uuid))
+```
+
+```xml
+<EntityView Entity="minecraft:creeper" Motion="Drag" Width="*" Height="*"/>
+<EntityFace Entity="{Binding uuid}"/>
+```
+
+- `BookEntity.of` takes a kind of mob, or one from the world with everything it wears. `BookEntity.player()` is whoever is playing.
+- `BookEntity.player(uuid)` is any player, also one who is not on the server. The game asks Mojang for the skin in the background and shows one of the usual ones until then.
+- Sizes, heads and faces are read from the models. So mobs of other mods and resource packs work without any preparation.
+- `EntityMotion` is `STILL`, `FOLLOW` for looking at the mouse, `SPIN` for turning, or `DRAG`: then the player turns the figure with the mouse, zooms with the wheel, and puts it back with a double click.
+- Mobs need a world. Before that there is a question mark.
+- Every `EntityView` draws its model with every frame. Use `EntityFace` in lists.
+
+See [`figure.xml`](src/example/resources/assets/bookbinder-example/bookbinder/figure.xml). In the example mod, press M and open the last tab.
 
 ## Notes next to the book
 

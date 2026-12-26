@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
@@ -17,12 +18,15 @@ import java.util.stream.IntStream;
 import java.util.stream.StreamSupport;
 import me.tinyoverflow.bookbinder.api.BookColor;
 import me.tinyoverflow.bookbinder.api.SearchQuery;
+import me.tinyoverflow.bookbinder.api.widget.BookEntity;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.api.widget.Length;
 import me.tinyoverflow.bookbinder.internal.Stacks;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -199,6 +203,38 @@ public final class Attributes {
         Item item = itemOf(constant);
         if (item == null) throw new XmlException(node.place(), "There is no item " + constant);
         return () -> item;
+    }
+
+    static BookEntity entityOf(Object value) {
+        return switch (value) {
+            case BookEntity entity -> entity;
+            case EntityType<?> type -> BookEntity.of(type);
+            case Entity entity -> BookEntity.of(entity);
+            case UUID id -> BookEntity.player(id);
+            case Identifier id -> BuiltInRegistries.ENTITY_TYPE.getOptional(id).map(BookEntity::of).orElse(null);
+            case String text -> {
+                try {
+                    // Otherwise it also takes shorter ones.
+                    if (text.strip().length() == 36) yield BookEntity.player(UUID.fromString(text.strip()));
+                } catch (IllegalArgumentException e) {
+                    // Then it is an id.
+                }
+                Identifier id = Identifier.tryParse(text.strip());
+                yield id == null ? null : entityOf(id);
+            }
+            case null, default -> null;
+        };
+    }
+
+    /** Null without an entity. */
+    public Supplier<BookEntity> entity(String name) {
+        Value value = bound(name);
+        if (value != null) return () -> entityOf(value.get());
+        String constant = constant(name);
+        if (constant == null) return () -> null;
+        BookEntity entity = entityOf(constant);
+        if (entity == null) throw new XmlException(node.place(), "There is no entity " + constant);
+        return () -> entity;
     }
 
     /** Empty without an item, never null. */

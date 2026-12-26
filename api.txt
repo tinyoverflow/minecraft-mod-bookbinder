@@ -942,7 +942,7 @@ public final class xml.Elements extends java.lang.Object
 public final class xml.XmlException extends java.lang.RuntimeException
     public java.lang.String getProblem()
 
-public final class xml.XmlPage extends java.lang.Object
+public final class xml.XmlPage extends java.lang.Object implements BookPage
     public <W extends widget.BookWidget> java.util.Optional<W> find(java.lang.String,java.lang.Class<W>)
     public java.util.List<widget.BookWidget> widgets()
     public BookNote<?> getNote()

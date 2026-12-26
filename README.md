@@ -259,7 +259,7 @@ You need JDK 25.
 ./gradlew runClientGameTest -PwithModMenu   # the same next to Mod Menu
 ```
 
-`api.txt` lists everything that mods can use. The tests write it again when something changes and fail once. New lines are fine, but once a version is released, lines must not disappear or change.
+`api.txt` lists everything that mods can use. The tests write it again when something changes and fail once. Once a version is released, lines must not disappear or change. New lines are fine, except for abstract methods in what mods implement or extend.
 
 ## License
 

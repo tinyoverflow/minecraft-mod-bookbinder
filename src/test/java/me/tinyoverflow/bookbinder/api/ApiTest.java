@@ -7,6 +7,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -81,7 +82,8 @@ class ApiTest {
         members.replaceAll(it -> it.replace(owner, ""));
         members.sort(null);
         String parent = type.isInterface() || type.getGenericSuperclass() == null ? "" : " extends " + type.getGenericSuperclass().getTypeName();
-        members.addFirst(type.toGenericString() + parent);
+        var interfaces = Arrays.stream(type.getGenericInterfaces()).map(Type::getTypeName).sorted().toList();
+        members.addFirst(type.toGenericString() + parent + (interfaces.isEmpty() ? "" : " implements " + String.join(", ", interfaces)));
         return members;
     }
 

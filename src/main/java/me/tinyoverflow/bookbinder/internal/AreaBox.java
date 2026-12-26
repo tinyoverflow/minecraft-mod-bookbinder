@@ -149,10 +149,7 @@ public final class AreaBox extends AbstractWidget {
         int line = cursorLine();
         int x = getX() + font.width(value.substring(lines.start(line), Math.clamp(lines.cursor(), lines.start(line), lines.end(line))));
         int y = lineY(line);
-        if (TextCursorUtils.isCursorVisible(Util.getMillis() - focusedAt)) {
-            if (lines.cursor() < value.length()) TextCursorUtils.extractInsertCursor(g, x, y, color, LINE - 1);
-            else TextCursorUtils.extractAppendCursor(g, font, x, y, color, shadow);
-        }
+        if (TextCursorUtils.isCursorVisible(Util.getMillis() - focusedAt)) TextCursorUtils.extractInsertCursor(g, value.isEmpty() ? x - 1 : x, y, color, LINE - 1);
         if (preedit == null) {
             Minecraft.getInstance().textInputManager().setTextInputArea(x, y, x + 1, y + LINE);
         } else {

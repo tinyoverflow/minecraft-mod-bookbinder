@@ -18,6 +18,7 @@ public final class FieldBox extends EditBox {
     private boolean marking = true;
     /** The other end of the selection. Minecraft does not tell it. */
     private int highlight;
+    private int maxLength;
 
     public FieldBox(Component name, int maxLength) {
         super(Minecraft.getInstance().font, 0, 0, 10, 10, name);
@@ -67,6 +68,12 @@ public final class FieldBox extends EditBox {
     }
 
     @Override
+    public void setMaxLength(int maxLength) {
+        super.setMaxLength(maxLength);
+        this.maxLength = maxLength;
+    }
+
+    @Override
     public void setHighlightPos(int pos) {
         super.setHighlightPos(pos);
         highlight = Math.clamp(pos, 0, getValue().length());
@@ -90,8 +97,12 @@ public final class FieldBox extends EditBox {
         Ink ink = pen.getSkin().getField();
         setTextColor(ink.color());
         setTextShadow(ink.shadow());
-        if (getValue().isEmpty() && !hint.isEmpty()) pen.text(hint, getX() + (isFocused() ? 4 : 0), getY(), pen.getSkin().getFieldHint());
+        if (getValue().isEmpty() && !hint.isEmpty()) pen.text(hint, getX(), getY(), pen.getSkin().getFieldHint());
+        // Minecraft shows an underscore at the end of a text, but only while there is space for more letters.
+        int length = maxLength;
+        super.setMaxLength(getValue().length());
         extractRenderState(pen.getGraphics(), (int) pen.getMouseX(), (int) pen.getMouseY(), delta);
+        super.setMaxLength(length);
     }
 
     public static void background(Pen pen, Area area) {

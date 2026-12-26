@@ -1,5 +1,6 @@
 package me.tinyoverflow.bookbinder.api.xml;
 
+import java.util.Collection;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
@@ -140,6 +141,12 @@ final class Expression {
     /** @param format a text with {@code %s} in it, or the key of a translation that gets the value */
     static Component format(String format, Object value) {
         return format.contains("%s") ? Component.literal(format.replace("%s", plain(value).getString())) : Component.translatable(format, plain(value));
+    }
+
+    /** Every entry of a list is a line and keeps its colors, a text is split where it breaks. */
+    static List<Component> lines(Object value) {
+        if (value instanceof Collection<?> all) return all.stream().map(Expression::plain).toList();
+        return plain(value).getString().lines().map(it -> (Component) Component.literal(it)).toList();
     }
 
     static Component plain(Object value) {

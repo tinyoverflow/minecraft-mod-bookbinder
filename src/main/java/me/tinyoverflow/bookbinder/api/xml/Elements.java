@@ -282,7 +282,7 @@ public final class Elements {
                 number("Gap", "Distance between two entries.").atLeast(0).fallback("0"), number("Padding", "Distance between the edge of an entry and what is in it. Without it, 2 for widgets and otherwise 0.").atLeast(0),
                 number("EntryHeight", "Height of an entry. Without it, all are as high as the first one needs.").atLeast(1),
                 text("EmptyTitle", "Shown if there are no entries."), text("EmptyText", "What the player can do."))
-            .with("Entry", "Items", Element.part("How an entry looks. Either give it a Title and the other attributes, or put any widgets inside, below each other. {Binding …} means the entry, {Binding $root.…} still the page.").with(text("Title", "What it is called."), item("Icon", "An item at the left."), text("Line", "A second line."), text("Number", "At the right edge, for example an amount."), text("Tooltip", "Shown next to the mouse.")).withWidgets())
+            .with("Entry", "Items", Element.part("How an entry looks. Either give it a Title and the other attributes, or put any widgets inside, below each other. {Binding …} means the entry, {Binding $root.…} still the page.").with(text("Title", "What it is called."), item("Icon", "An item at the left."), text("Line", "A second line."), text("Number", "At the right edge, for example an amount."), text("Tooltip", "Shown next to the mouse. Can be bound to a list with several lines.")).withWidgets())
             .checking(Elements::checkEntry));
         OWN.put("DataGrid", Element.widget("A table with a <GridColumn> for each column. The titles stay at the top while the rows scroll.", Elements::dataGrid)
             .with(list("Items", "The entries, one in each row.").required(),
@@ -303,7 +303,7 @@ public final class Elements {
             .checking(Elements::checkDataGrid));
         OWN.put("ItemGrid", Element.widget("Items in slots. <ItemSlot> says how an entry looks, without it the entries have to be items.", Elements::itemGrid)
             .with(list("Items", "The entries.").required(), command("Select", "Called when the player clicks an item.").passesEntryOf("Items"), number("Columns", "How many are next to each other.").atLeast(1).fallback("9"))
-            .with("ItemSlot", "Items", Element.part("How an entry looks.").with(item("Item", "An Item, an ItemStack or an id.").required(), text("Count", "Shown instead of the size of the stack."), flag("Highlighted", "Whether it has a golden frame."), flag("Faded", "Whether it steps back behind the others."), text("Tooltip", "Shown instead of the usual one."))));
+            .with("ItemSlot", "Items", Element.part("How an entry looks.").with(item("Item", "An Item, an ItemStack or an id.").required(), text("Count", "Shown instead of the size of the stack."), flag("Highlighted", "Whether it has a golden frame."), flag("Faded", "Whether it steps back behind the others."), text("Tooltip", "Shown instead of the usual one. Can be bound to a list with several lines."))));
     }
 
     private static SearchField searchField(Attributes a) {
@@ -323,13 +323,6 @@ public final class Elements {
             if (!now.equals(field.getText())) field.setText(now);
         });
         return field;
-    }
-
-    /** Empty without the attribute. */
-    private static Supplier<List<Component>> lines(Attributes a, String name) {
-        if (!a.has(name)) return List::of;
-        var text = a.text(name);
-        return () -> text.get().getString().lines().map(it -> (Component) Component.literal(it)).toList();
     }
 
     /** Entries are only read again if there are others, and four times a second, because something inside of them can change. */
@@ -390,7 +383,7 @@ public final class Elements {
         var look = a.perEntry("Entry", e -> {
             var title = e.text("Title");
             var icon = e.stack("Icon");
-            var tooltip = lines(e, "Tooltip");
+            var tooltip = e.lines("Tooltip");
             var line = e.has("Line") ? e.text("Line") : null;
             var number = e.has("Number") ? e.text("Number") : null;
             return () -> {
@@ -440,7 +433,7 @@ public final class Elements {
                 mistake[0] = e;
                 return new Spacer(1);
             }
-        }, click).setTooltip(a.perEntry("Entry", e -> lines(e, "Tooltip")));
+        }, click).setTooltip(a.perEntry("Entry", e -> e.lines("Tooltip")));
         var items = a.list("Items");
         var selected = a.value("Selected");
         boolean hasSelected = a.has("Selected");
@@ -534,7 +527,7 @@ public final class Elements {
             var highlighted = e.flag("Highlighted");
             var faded = e.flag("Faded");
             var count = e.has("Count") ? e.text("Count") : null;
-            var tooltip = e.has("Tooltip") ? lines(e, "Tooltip") : null;
+            var tooltip = e.has("Tooltip") ? e.lines("Tooltip") : null;
             return () -> {
                 var slot = ItemGrid.Slot.of(item.get()).withHighlight(highlighted.getAsBoolean()).withFade(faded.getAsBoolean());
                 if (count != null) slot = slot.withCount(count.get().getString());

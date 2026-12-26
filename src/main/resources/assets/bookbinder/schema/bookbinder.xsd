@@ -501,7 +501,7 @@
             <xs:annotation><xs:documentation>At the right edge, for example an amount.</xs:documentation></xs:annotation>
           </xs:attribute>
           <xs:attribute name="Tooltip" type="xs:string">
-            <xs:annotation><xs:documentation>Shown next to the mouse.</xs:documentation></xs:annotation>
+            <xs:annotation><xs:documentation>Shown next to the mouse. Can be bound to a list with several lines.</xs:documentation></xs:annotation>
           </xs:attribute>
         </xs:complexType>
       </xs:element>
@@ -648,7 +648,7 @@
             <xs:annotation><xs:documentation>Whether it steps back behind the others.</xs:documentation></xs:annotation>
           </xs:attribute>
           <xs:attribute name="Tooltip" type="xs:string">
-            <xs:annotation><xs:documentation>Shown instead of the usual one.</xs:documentation></xs:annotation>
+            <xs:annotation><xs:documentation>Shown instead of the usual one. Can be bound to a list with several lines.</xs:documentation></xs:annotation>
           </xs:attribute>
         </xs:complexType>
       </xs:element>

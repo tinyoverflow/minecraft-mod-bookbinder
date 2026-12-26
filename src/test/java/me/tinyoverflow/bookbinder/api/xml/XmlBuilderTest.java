@@ -22,6 +22,7 @@ import me.tinyoverflow.bookbinder.api.widget.Popover;
 import me.tinyoverflow.bookbinder.api.widget.SortOrder;
 import me.tinyoverflow.bookbinder.api.widget.Spacer;
 import net.minecraft.resources.Identifier;
+import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -332,6 +333,13 @@ class XmlBuilderTest {
         fails("<DataGrid Items=\"{Binding chests}\"><GridColumn Text=\"{Binding nme}\"/></DataGrid>", "Chest has no public part \"nme\"");
         fails("<DataGrid Items=\"{Binding chests}\"><GridColumn Text=\"a\" Sorted=\"Ascending\"/></DataGrid>", "Sorted needs Sort");
         fails("<DataGrid Items=\"{Binding chests}\"><GridColumn Text=\"a\" Sort=\"{Binding name}\" Sorted=\"Ascending\"/><GridColumn Text=\"a\" Sort=\"{Binding name}\" Sorted=\"Descending\"/></DataGrid>", "Only one column");
+    }
+
+    @Test void tooltipsHaveSeveralLines() {
+        var gray = Component.literal("317").withColor(0xaaaaaa);
+        assertEquals(List.of(Component.literal("Dirt"), gray), Expression.lines(List.of("Dirt", gray)));
+        assertEquals(List.of(Component.literal("Dirt"), Component.literal("317")), Expression.lines("Dirt\n317"));
+        assertEquals(List.of(), Expression.lines(null));
     }
 
     @Test void sortsAnyValues() {

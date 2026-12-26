@@ -83,6 +83,20 @@ public final class Attributes {
         return () -> text;
     }
 
+    /** Like {@link #text}, but with several lines. It can also be bound to a list with one entry for each. Empty if it is missing. */
+    public Supplier<List<Component>> lines(String name) {
+        Expression expression = find(name);
+        if (expression != null && expression.kind == Expression.Kind.BINDING) {
+            Value value = expression.value();
+            return () -> {
+                Object now = value.get();
+                return Expression.lines(now instanceof Collection ? now : expression.show(now));
+            };
+        }
+        var text = text(name);
+        return () -> Expression.lines(text.get());
+    }
+
     /** Null if it is missing. */
     public String string(String name) {
         return constant(name);

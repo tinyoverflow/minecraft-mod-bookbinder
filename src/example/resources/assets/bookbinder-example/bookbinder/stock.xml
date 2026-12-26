@@ -12,15 +12,17 @@
                 </Column>
             </Entry>
         </EntryView>
-        <EntryView Name="list" Items="{Binding found}" Selected="{Binding selected}" EntryHeight="32" Visible="{Binding searching}" Height="*">
+        <EntryView Name="list" Items="{Binding found}" Selected="{Binding selected}" EntryHeight="35" Visible="{Binding searching}" Height="*">
             <Entry>
                 <Row Gap="4" Height="*">
                     <ItemIcon Item="{Binding item}"/>
                     <Column Gap="0" Width="*">
-                        <Paragraph Text="{Binding name}" Query="{Binding $root.query}" MaxLines="2"/>
+                        <Row Gap="4" Align="Start">
+                            <Paragraph Text="{Binding name}" Query="{Binding $root.query}" MaxLines="2" Width="*"/>
+                            <TextLine Text="{Binding amount}" Style="Muted"/>
+                        </Row>
                         <TextLine Text="{Binding nearest.name}" Style="Muted"/>
                     </Column>
-                    <TextLine Text="{Binding amount}" Style="Muted"/>
                 </Row>
             </Entry>
         </EntryView>

@@ -42,4 +42,18 @@ class ChapterSearchTest {
         assertEquals("", find("markierung umbenennen"));
     }
     @Test void pagesAreFoundByTheirWords() { assertEquals("worlds 0", find("umbenennen")); }
+    @Test void hiddenSettingsAreNotFound() {
+        boolean[] visible = {false};
+        chapter.addCategory("colors", Component.literal("Farben")).add(
+            Setting.toggle(Component.literal("Rot"), value(true)),
+            Setting.toggle(Component.literal("Blassrot"), value(true)).setVisible(() -> visible[0]));
+        assertEquals("colors 1", find("rot"));
+        visible[0] = true;
+        assertEquals("colors 2", find("rot"));
+    }
+    @Test void aCategoryWithoutVisibleSettingsDisappears() {
+        chapter.addCategory("colors", Component.literal("Farben")).add(Setting.toggle(Component.literal("Rot"), value(true)).setVisible(() -> false));
+        chapter.addCategory("sounds", Component.literal("Klang")).setVisible(() -> false).add(Setting.toggle(Component.literal("Laut"), value(true)));
+        assertEquals("marking 2, worlds 0", find(""));
+    }
 }

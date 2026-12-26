@@ -16,8 +16,9 @@ final class ChapterSearch {
     static List<Found> find(SettingsChapter chapter, SearchQuery query) {
         var found = new ArrayList<Found>();
         for (SettingsCategory category : chapter.getCategories()) {
+            if (!category.isVisible()) continue;
             if (query.isEmpty()) {
-                found.add(new Found(category, List.copyOf(category.getSettings())));
+                found.add(new Found(category, category.getVisibleSettings()));
             } else if (category.hasPage()) {
                 var texts = new ArrayList<String>();
                 if (category.getDescription() != null) texts.add(category.getDescription().getString());
@@ -25,7 +26,7 @@ final class ChapterSearch {
                 if (matches(category, texts, query)) found.add(new Found(category, List.of()));
             } else {
                 List<Setting<?>> settings = new ArrayList<>();
-                for (Setting<?> setting : category.getSettings()) if (matches(category, setting.getSearchTexts(), query)) settings.add(setting);
+                for (Setting<?> setting : category.getVisibleSettings()) if (matches(category, setting.getSearchTexts(), query)) settings.add(setting);
                 if (!settings.isEmpty()) found.add(new Found(category, settings));
             }
         }

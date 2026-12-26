@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
@@ -48,6 +49,8 @@ public final class Setting<T> {
     private final List<T> values;
     private Function<? super T, Component> description = value -> null;
     private Function<? super T, Picture> picture;
+    private Function<? super Supplier<T>, ? extends BookWidget> preview;
+    private BooleanSupplier visible = () -> true;
 
     private Setting(Component title, SettingValue<T> value, List<T> values, Function<? super T, Component> name, Look<T> look) {
         this.title = Objects.requireNonNull(title, "title");
@@ -112,7 +115,29 @@ public final class Setting<T> {
         return this;
     }
 
+    /**
+     * Something of your own above the explanation, for example a {@link me.tinyoverflow.bookbinder.api.widget.ModelView} or a widget that moves.
+     * Unlike a picture it stays the same while the value changes.
+     *
+     * @param preview gets the value to show, which is the one below the mouse while the player chooses. Called whenever the note of this setting comes to the top
+     */
+    public Setting<T> setPreview(Function<? super Supplier<T>, ? extends BookWidget> preview) {
+        this.preview = preview;
+        return this;
+    }
+
+    /** Asked all the time, for example if this only matters together with a certain value of another setting. */
+    public Setting<T> setVisible(BooleanSupplier visible) {
+        this.visible = visible;
+        return this;
+    }
+
     Component getTitle() { return title; }
+
+    boolean isVisible() { return visible.getAsBoolean(); }
+
+    /** Null without one. */
+    BookWidget createPreview(Supplier<T> shown) { return preview == null ? null : preview.apply(shown); }
 
     Row<T> createRow() { return look.create(this); }
 

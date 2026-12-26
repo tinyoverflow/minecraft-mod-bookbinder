@@ -288,6 +288,8 @@ public final class MySettings implements BookbinderMod {
 - There are switches, choices, sliders, numbers, texts, colors and buttons that ask first. If you keep your values somewhere else, describe them with `SettingValue.of(standard, get, set)`.
 - Changes apply and are stored right away.
 - Descriptions and pictures can depend on the value. The note already shows them while the mouse is on another value of a choice.
+- `setPreview` puts a widget of your own above the explanation, for example a mob in 3D or something that moves. It gets the value below the mouse too.
+- `setVisible` hides a setting or a category as long as it does not matter, for example because of another setting.
 - A category can be a page of your own with `setPage`, and `setUnavailable` says why it cannot be used right now, for example outside of a world.
 - The chapter is created whenever it is opened, also in the main menu. If your code fails, only your chapter is replaced by a hint.
 - `BookbinderSettings.createScreen(parent, "my-mod")` opens your chapter from anywhere.

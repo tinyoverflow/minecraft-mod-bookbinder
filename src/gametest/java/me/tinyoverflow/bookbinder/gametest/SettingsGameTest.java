@@ -59,6 +59,12 @@ public class SettingsGameTest implements FabricClientGameTest {
             context.takeScreenshot("settings-pause");
             comesBackToTheBook();
             screenshots();
+            ExampleSettings.MODE.set(ExampleSettings.Mode.ALL);
+            open(EXAMPLE);
+            driver.point(290, 32 + 2 * ROW + 10);
+            context.waitTicks(20);
+            context.takeScreenshot("settings-preview");
+            ExampleSettings.MODE.set(ExampleSettings.Mode.BEST);
         }
         context.setScreen(TitleScreen::new);
     }
@@ -171,7 +177,23 @@ public class SettingsGameTest implements FabricClientGameTest {
         context.takeScreenshot("settings-peek");
         driver.click(330, 32 + ROW + 30);
         check(ExampleSettings.MODE.get() == ExampleSettings.Mode.ALL, "The choice is " + ExampleSettings.MODE.get());
+        // Now there is a slider below it, dragged to its end.
+        context.waitTicks(2);
+        ExampleSettings.DISTANCE.set(16);
+        slide();
+        check(ExampleSettings.DISTANCE.get() > 16, "No slider");
+        ExampleSettings.MODE.set(ExampleSettings.Mode.BEST);
+        context.waitTicks(2);
+        ExampleSettings.DISTANCE.set(16);
+        slide();
+        check(ExampleSettings.DISTANCE.get() == 16, "The hidden slider still works");
+        key(InputConstants.KEY_ESCAPE);
+        ExampleSettings.DISTANCE.set(64);
         ExampleSettings.THROUGH_WALLS.set(true);
+    }
+
+    private void slide() {
+        for (int y = 32 + 2 * ROW + 8; y < 32 + 3 * ROW + 8; y += 4) driver.click(370, y);
     }
 
     private void searches() {

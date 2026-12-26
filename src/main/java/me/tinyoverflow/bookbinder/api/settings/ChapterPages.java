@@ -125,6 +125,15 @@ final class ChapterPages implements Pages {
         if (row instanceof SettingRow it) it.setQuery(query);
     }
 
+    /** One setting can show or hide others. */
+    private void refresh() {
+        var now = ChapterSearch.find(chapter, query);
+        if (now.equals(found)) return;
+        Setting<?> before = selected;
+        search(query);
+        if (hits(category).contains(before)) selected = before;
+    }
+
     /** The setting below the mouse stays chosen until it is another one. */
     private void follow(Pen pen) {
         if (!pen.hovers(RIGHT) || !columns.containsKey(category)) return;
@@ -134,6 +143,7 @@ final class ChapterPages implements Pages {
     private final BookPage left = new BookPage() {
         @Override
         public void draw(Pen pen, float delta) {
+            refresh();
             pen.heading(mod.name(), CENTER);
         }
 
@@ -204,14 +214,18 @@ final class ChapterPages implements Pages {
         var lines = new Column(6).setScrolling();
         if (sheet.setting() != null) {
             explain(lines, row(sheet.setting()));
-        } else if (sheet.category().getDescription() != null) {
-            lines.add(new Paragraph(sheet.category().getDescription()).setQuery(this::getQuery));
+        } else {
+            BookWidget preview = sheet.category().createPreview();
+            if (preview != null) lines.add(preview);
+            if (sheet.category().getDescription() != null) lines.add(new Paragraph(sheet.category().getDescription()).setQuery(this::getQuery));
         }
         return lines;
     }
 
     private <T> void explain(Column lines, Setting.Row<T> row) {
         Setting<T> setting = row.setting();
+        BookWidget preview = setting.createPreview(row::shown);
+        if (preview != null) lines.add(preview);
         if (setting.hasPicture()) lines.add(new ValuePicture<>(row).setWidth(Length.FILL));
         // A value can have an explanation while another one has none.
         lines.add(new Paragraph(() -> orEmpty(setting.describe(row.shown()))).setQuery(this::getQuery).setVisible(() -> setting.describe(row.shown()) != null));

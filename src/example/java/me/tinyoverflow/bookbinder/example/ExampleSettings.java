@@ -8,13 +8,17 @@ import me.tinyoverflow.bookbinder.api.settings.Setting;
 import me.tinyoverflow.bookbinder.api.settings.SettingValue;
 import me.tinyoverflow.bookbinder.api.settings.SettingsChapter;
 import me.tinyoverflow.bookbinder.api.settings.SettingsFile;
+import me.tinyoverflow.bookbinder.api.widget.BookEntity;
 import me.tinyoverflow.bookbinder.api.widget.Column;
+import me.tinyoverflow.bookbinder.api.widget.EntityView;
+import me.tinyoverflow.bookbinder.api.widget.ModelMotion;
 import me.tinyoverflow.bookbinder.api.widget.NumberRange;
 import me.tinyoverflow.bookbinder.api.widget.Paragraph;
 import me.tinyoverflow.bookbinder.api.widget.Picture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntityTypes;
 
 /** The chapter of this mod in the book with all settings, named in {@code fabric.mod.json}. The values are in {@code config/bookbinder-example.json}. */
 public final class ExampleSettings implements BookbinderMod {
@@ -40,6 +44,9 @@ public final class ExampleSettings implements BookbinderMod {
                 .setDescription(mode -> Component.literal(mode == Mode.BEST ? "Shows the chest your item belongs into." : "Shows all chests with your item. Blue has the most, red has little."))
                 .setPicture(mode -> new Picture(Identifier.withDefaultNamespace("textures/painting/" + (mode == Mode.BEST ? "pool" : "sea") + ".png"), 32, 16)),
             Setting.slider(Component.literal("Distance"), new NumberRange(16, 128, 16), blocks -> Component.literal(blocks + " blocks"), DISTANCE)
+                // Only matters for all chests, and the preview is a widget that could also move.
+                .setVisible(() -> MODE.get() == Mode.ALL)
+                .setPreview(shown -> new EntityView(() -> BookEntity.of(shown.get() > 64 ? EntityTypes.ENDERMAN : EntityTypes.VILLAGER)).setMotion(ModelMotion.SPIN))
                 .setDescription(Component.literal("A chest can be this far away.")),
             Setting.color(Component.literal("Color"), COLOR));
         chapter.addCategory("chests", Component.literal("Chests")).setDescription(Component.literal("What is stored about them.")).add(

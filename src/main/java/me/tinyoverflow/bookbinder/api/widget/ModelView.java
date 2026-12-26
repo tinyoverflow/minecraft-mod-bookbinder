@@ -54,6 +54,9 @@ public abstract sealed class ModelView extends BookWidget permits EntityView, Bl
     /** Called once for each frame. Null if it cannot be shown now. */
     abstract EntityRenderState extract();
 
+    /** Called after it was measured. */
+    void prepare(EntityRenderState state) {}
+
     /** Everything the size depends on. */
     abstract Object sizeOf(EntityRenderState state);
 
@@ -147,6 +150,7 @@ public abstract sealed class ModelView extends BookWidget permits EntityView, Bl
             return;
         }
         measure(state);
+        prepare(state);
         shown = true;
         if (motion == ModelMotion.DRAG && pen.hovers(getArea())) pen.getGraphics().requestCursor(CursorTypes.RESIZE_ALL);
 

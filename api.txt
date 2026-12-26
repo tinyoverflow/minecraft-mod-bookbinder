@@ -367,6 +367,8 @@ public final class settings.Setting<T> extends java.lang.Object
     public settings.Setting<T> setDescription(java.util.function.Function<? super T, net.minecraft.network.chat.Component>)
     public settings.Setting<T> setDescription(net.minecraft.network.chat.Component)
     public settings.Setting<T> setPicture(java.util.function.Function<? super T, widget.Picture>)
+    public settings.Setting<T> setPreview(java.util.function.Function<? super java.util.function.Supplier<T>, ? extends widget.BookWidget>)
+    public settings.Setting<T> setVisible(java.util.function.BooleanSupplier)
     public static <T> settings.Setting<T> choice(net.minecraft.network.chat.Component,java.util.List<T>,java.util.function.Function<T, net.minecraft.network.chat.Component>,settings.SettingValue<T>)
     public static settings.Setting<java.lang.Boolean> toggle(net.minecraft.network.chat.Component,settings.SettingValue<java.lang.Boolean>)
     public static settings.Setting<java.lang.Integer> color(net.minecraft.network.chat.Component,settings.SettingValue<java.lang.Integer>)
@@ -386,7 +388,9 @@ public final class settings.SettingsCategory extends java.lang.Object
     public settings.SettingsCategory setDescription(net.minecraft.network.chat.Component)
     public settings.SettingsCategory setGroup(net.minecraft.network.chat.Component)
     public settings.SettingsCategory setPage(java.util.function.Supplier<? extends BookPage>,net.minecraft.network.chat.Component...)
+    public settings.SettingsCategory setPreview(java.util.function.Supplier<? extends widget.BookWidget>)
     public settings.SettingsCategory setUnavailable(java.util.function.Supplier<net.minecraft.network.chat.Component>)
+    public settings.SettingsCategory setVisible(java.util.function.BooleanSupplier)
 
 public final class settings.SettingsChapter extends java.lang.Object
     public settings.SettingsCategory addCategory(java.lang.String,net.minecraft.network.chat.Component)
@@ -588,6 +592,7 @@ public final class widget.EntityView extends widget.ModelView
     public widget.EntityView setCrop(widget.EntityCrop)
     public widget.EntityView setMotion(widget.ModelMotion)
     public widget.EntityView setOuterLayer(java.util.function.BooleanSupplier)
+    public widget.EntityView setPose(java.util.function.Consumer<? super net.minecraft.client.renderer.entity.state.LivingEntityRenderState>)
     public widget.EntityView(java.util.function.Supplier<widget.BookEntity>)
     public widget.EntityView(Area,java.util.function.Supplier<widget.BookEntity>)
 

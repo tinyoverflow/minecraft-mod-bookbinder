@@ -1,6 +1,7 @@
 package me.tinyoverflow.bookbinder.api.widget;
 
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.Area;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -20,6 +21,7 @@ public final class EntityView extends ModelView {
     private final Figure figure = new Figure();
     private EntityCrop crop = EntityCrop.BODY;
     private BooleanSupplier outerLayer = () -> true;
+    private Consumer<? super LivingEntityRenderState> pose = state -> {};
 
     /** 60 x 80 pixels. Use {@link #setWidth} and {@link #setHeight} for another size. */
     public EntityView(Supplier<BookEntity> entity) {
@@ -50,6 +52,20 @@ public final class EntityView extends ModelView {
     public EntityView setOuterLayer(BooleanSupplier outerLayer) {
         this.outerLayer = outerLayer;
         return this;
+    }
+
+    /**
+     * Changes how it looks right before it is drawn, for example {@code hasRedOverlay} after a hit or {@code deathTime} while it falls over.
+     * The entity itself stays as it is, and so does its size on the page.
+     */
+    public EntityView setPose(Consumer<? super LivingEntityRenderState> pose) {
+        this.pose = pose;
+        return this;
+    }
+
+    @Override
+    void prepare(EntityRenderState state) {
+        if (state instanceof LivingEntityRenderState living) pose.accept(living);
     }
 
     @Override

@@ -2,8 +2,10 @@ package me.tinyoverflow.bookbinder.api.settings;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.BookPage;
+import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import net.minecraft.network.chat.Component;
 
 /** Settings that belong together. Create it with {@link SettingsChapter#addCategory}. */
@@ -17,6 +19,8 @@ public final class SettingsCategory {
     /** Null without a page of its own. */
     private Supplier<? extends BookPage> page;
     private List<Component> words = List.of();
+    private Supplier<? extends BookWidget> preview = () -> null;
+    private BooleanSupplier visible = () -> true;
 
     SettingsCategory(String id, Component title) {
         this.id = id;
@@ -26,6 +30,18 @@ public final class SettingsCategory {
     /** Stands on the note as long as no setting is chosen. */
     public SettingsCategory setDescription(Component description) {
         this.description = description;
+        return this;
+    }
+
+    /** Something of your own above the description, see {@link Setting#setPreview}. */
+    public SettingsCategory setPreview(Supplier<? extends BookWidget> preview) {
+        this.preview = preview;
+        return this;
+    }
+
+    /** Asked all the time. It also disappears if none of its settings is visible. */
+    public SettingsCategory setVisible(BooleanSupplier visible) {
+        this.visible = visible;
         return this;
     }
 
@@ -69,7 +85,15 @@ public final class SettingsCategory {
 
     Component getUnavailable() { return unavailable.get(); }
 
+    /** Also those that are not visible now. */
     List<Setting<?>> getSettings() { return settings; }
+
+    List<Setting<?>> getVisibleSettings() { return settings.stream().filter(Setting::isVisible).toList(); }
+
+    boolean isVisible() { return visible.getAsBoolean() && (hasPage() || settings.isEmpty() || settings.stream().anyMatch(Setting::isVisible)); }
+
+    /** Null without one. */
+    BookWidget createPreview() { return preview.get(); }
 
     boolean hasPage() { return page != null; }
 

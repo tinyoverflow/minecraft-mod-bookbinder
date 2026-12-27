@@ -208,6 +208,9 @@ public class SettingsGameTest implements FabricClientGameTest {
         type("x");
         context.waitTicks(15);
         context.takeScreenshot("settings-search-nothing");
+        // Still nothing, and nothing was chosen before. Without its search the chapter would be left by the first Escape.
+        type("y");
+        key(InputConstants.KEY_BACKSPACE);
         key(InputConstants.KEY_ESCAPE);
         context.runOnClient(client -> check(client.gui.screen() instanceof BookbinderScreen, "The first Escape left the book"));
         key(InputConstants.KEY_ESCAPE);

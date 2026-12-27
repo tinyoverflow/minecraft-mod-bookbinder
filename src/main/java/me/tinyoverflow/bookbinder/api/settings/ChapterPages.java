@@ -83,7 +83,7 @@ final class ChapterPages implements Pages {
         if (!categories.isEmpty() && !categories.contains(category)) show(categories.getFirst());
         list.setSelected(category);
         List<Setting<?>> hits = category == null ? List.of() : hits(category);
-        if (query.isEmpty() || !hits.contains(selected)) selected = query.isEmpty() || hits.isEmpty() ? null : hits.getFirst();
+        if (query.isEmpty() || selected == null || !hits.contains(selected)) selected = query.isEmpty() || hits.isEmpty() ? null : hits.getFirst();
     }
 
     private void choose(SettingsCategory category) {
@@ -131,7 +131,7 @@ final class ChapterPages implements Pages {
         if (now.equals(found)) return;
         Setting<?> before = selected;
         search(query);
-        if (hits(category).contains(before)) selected = before;
+        if (before != null && hits(category).contains(before)) selected = before;
     }
 
     /** The setting below the mouse stays chosen until it is another one. */

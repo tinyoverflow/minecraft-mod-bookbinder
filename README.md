@@ -28,7 +28,7 @@ In your `fabric.mod.json`, require at least the version you build against:
 
 ```json
 "depends": {
-  "bookbinder": ">=0.1.0"
+  "bookbinder": ">=0.2.0"
 }
 ```
 

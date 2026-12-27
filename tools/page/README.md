@@ -8,7 +8,7 @@ Everything is in the folder `gallery` of the mod.
 
 | File | What it is | How it is made |
 | --- | --- | --- |
-| `title.png` | A scene from the game that fades out at the bottom, the icon and the name in golden letters | `GenerateTitle.java` in this folder |
+| `title.png` | A scene from the game that fades out at the bottom, the icon and the name in letters of the mod's color | `GenerateTitle.java` in this folder |
 | `icon.png` or `icon.gif` | The icon for Modrinth: the book on paper, 480x480, at most 256 KiB. Animated or not | `GenerateIcon.java` in this folder |
 | `*.png`, `*.jpg` | Screenshots, 2560x1440 at GUI scale 5, light design, in English. JPG if they mostly show the world, because Modrinth takes 5 MiB at most | a test called `GalleryGameTest` |
 | `gallery.json` | Order, titles and descriptions of the screenshots on Modrinth. One of them has `"featured": true` | by hand |
@@ -17,8 +17,18 @@ The icon in the jar is `src/main/resources/assets/<id>/icon.png`: a closed book,
 
 ```sh
 java tools/page/GenerateIcon.java <mod>/src/main/resources/assets/<id>/icon.png <mod>/gallery/icon.png
-java tools/page/GenerateTitle.java <Name> <mod>/src/main/resources/assets/<id>/icon.png <background>.png <mod>/gallery/title.png
+java tools/page/GenerateTitle.java <Name> <mod>/src/main/resources/assets/<id>/icon.png <background>.png <mod>/gallery/title.png <color>
 ```
+
+The letters have the color of the cover, but brighter, so that they stand out:
+
+| Mod | Color |
+| --- | --- |
+| Stashbook | `gold`, like the lock on its cover |
+| Bookbinder | `d9693f`, like the thread |
+| Pulseline | `d23c4b` |
+| Buildbook | `4aa56c` |
+| Workbook | `4f7fd0` |
 
 The background of the title is a scene that tells what the mod is about, also 2560x1440. The icon covers its middle and the letters its lower part, so what matters belongs on the left and on the right.
 

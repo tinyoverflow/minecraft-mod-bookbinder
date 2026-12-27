@@ -21,7 +21,8 @@ import javax.imageio.ImageIO;
 
 /**
  * Draws the title of a mod: a picture from the game that fades out at the bottom, in front of it the icon and the name in pixel letters with depth.
- * Call: java GenerateTitle.java NAME icon.png background.png title.png [side] [top]
+ * Call: java GenerateTitle.java NAME icon.png background.png title.png color [side] [top]
+ * The color is the one of the cover, but bright enough for letters, such as d23c4b. gold is the one of Stashbook.
  * The background is 2560x1440. side pixels are cut off left and right (330), and top pixels above (420).
  */
 public class GenerateTitle {
@@ -69,6 +70,29 @@ public class GenerateTitle {
         Map.entry('Y', new Object[] {8, "###.###", 4, "#######", 10, "..###.."}),
         Map.entry('Z', new Object[] {4, "#######", 5, "....###", 4, ".#####.", 5, "###....", 4, "#######"}));
 
+    /** From the front to the lower side of the letters, and what shines on them. */
+    record Colors(Color top, Color middle, Color bottom, Color side, Color sideBelow, Color spot, Color spotEdge, Color edge, Color faintEdge) {
+        /** The same steps of light and dark as in the golden letters. */
+        static Colors of(int color) {
+            Color edge = mix(color, 0xffffff, .74);
+            return new Colors(mix(color, 0, .24), new Color(color), mix(color, 0xffffff, .3), mix(color, 0, .5), mix(color, 0, .68),
+                mix(color, 0xffffff, .5), mix(color, 0xffffff, .82), edge, new Color(edge.getRed(), edge.getGreen(), edge.getBlue(), 130));
+        }
+
+        static Color mix(int from, int to, double share) {
+            int result = 0;
+            for (int shift = 16; shift >= 0; shift -= 8) {
+                int a = from >> shift & 255, b = to >> shift & 255;
+                result |= (int) Math.round(a + (b - a) * share) << shift;
+            }
+            return new Color(result);
+        }
+    }
+
+    static final Colors GOLD = new Colors(new Color(0xb06a1e), new Color(0xd9962f), new Color(0xf0c665), new Color(0x7a4517), new Color(0x4d280c),
+        new Color(0xf6d88e), new Color(0xfff4d0), new Color(0xfff0c2), new Color(255, 236, 180, 130));
+    static Colors colors = GOLD;
+
     public static void main(String[] args) throws Exception {
         var image = new BufferedImage(W * SCALE, H * SCALE, BufferedImage.TYPE_INT_ARGB);
         var g = image.createGraphics();
@@ -76,8 +100,9 @@ public class GenerateTitle {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.scale(SCALE, SCALE);
         String name = args[0].toUpperCase(Locale.ROOT);
+        colors = args[4].equals("gold") ? GOLD : Colors.of(Integer.parseInt(args[4], 16));
         column = Math.min(column, 1590.0 / (name.length() * 8 - 1));
-        background(g, ImageIO.read(new File(args[2])), args.length > 4 ? Integer.parseInt(args[4]) : 330, args.length > 5 ? Integer.parseInt(args[5]) : 420);
+        background(g, ImageIO.read(new File(args[2])), args.length > 5 ? Integer.parseInt(args[5]) : 330, args.length > 6 ? Integer.parseInt(args[6]) : 420);
         icon(g, ImageIO.read(new File(args[1])));
         title(g, name);
         g.dispose();
@@ -177,13 +202,13 @@ public class GenerateTitle {
 
         // Lower side of the letters
         double base = TOP + ROWS * ROW;
-        g.setPaint(new GradientPaint(0, (float) base, new Color(0x7a4517), 0, (float) (base + DEPTH), new Color(0x4d280c)));
+        g.setPaint(new GradientPaint(0, (float) base, colors.side, 0, (float) (base + DEPTH), colors.sideBelow));
         runs(grid, ROWS - 1, (from, to) ->
             g.fill(quad(at(from - middle, ROWS, 0), at(to - middle, ROWS, 0), at(to - middle, ROWS, 1), at(from - middle, ROWS, 1))));
 
         // Front
         g.setPaint(new LinearGradientPaint(0, (float) TOP, 0, (float) base, new float[] {0, .55f, 1},
-            new Color[] {new Color(0xb06a1e), new Color(0xd9962f), new Color(0xf0c665)}));
+            new Color[] {colors.top, colors.middle, colors.bottom}));
         var front = new Path2D.Double(Path2D.WIND_NON_ZERO);
         for (int y = 0; y < ROWS; y++) {
             int row = y;
@@ -214,9 +239,9 @@ public class GenerateTitle {
                 if (!free) continue;
                 taken.add(new double[] {x, y});
                 double l = x - middle, r = l + w;
-                g.setColor(new Color(0xf6d88e));
+                g.setColor(colors.spot);
                 g.fill(quad(at(l, y, 0), at(r, y, 0), at(r, y + h, 0), at(l, y + h, 0)));
-                g.setColor(new Color(0xfff4d0));
+                g.setColor(colors.spotEdge);
                 g.fill(quad(at(l, y + h - .3, 0), at(r, y + h - .3, 0), at(r, y + h, 0), at(l, y + h, 0)));
             }
         }
@@ -225,10 +250,10 @@ public class GenerateTitle {
         for (int y = 0; y < ROWS; y++) for (int x = 0; x < columns; x++) {
             if (!grid[y][x]) continue;
             double l = x - middle, r = l + 1, line = .38;
-            g.setColor(new Color(255, 236, 180, 130));
+            g.setColor(colors.faintEdge);
             if (!filled(grid, y, x - 1)) g.fill(quad(at(l, y, 0), at(l + .1, y, 0), at(l + .1, y + 1, 0), at(l, y + 1, 0)));
             if (!filled(grid, y, x + 1)) g.fill(quad(at(r - .1, y, 0), at(r, y, 0), at(r, y + 1, 0), at(r - .1, y + 1, 0)));
-            g.setColor(new Color(0xfff0c2));
+            g.setColor(colors.edge);
             if (!filled(grid, y - 1, x)) g.fill(quad(at(l, y, 0), at(r, y, 0), at(r, y + line, 0), at(l, y + line, 0)));
             if (!filled(grid, y + 1, x)) g.fill(quad(at(l, y + 1 - line, 0), at(r, y + 1 - line, 0), at(r, y + 1, 0), at(l, y + 1, 0)));
         }

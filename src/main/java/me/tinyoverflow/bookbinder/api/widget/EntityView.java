@@ -1,8 +1,11 @@
 package me.tinyoverflow.bookbinder.api.widget;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import me.tinyoverflow.bookbinder.api.Animations;
 import me.tinyoverflow.bookbinder.api.Area;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -16,6 +19,9 @@ import org.joml.Vector3f;
 public final class EntityView extends ModelView {
     private static final Angle START = new Angle(30, 5);
     private static final double STEEPEST = 45;
+
+    /** Some mobs float up and down, and they have to fit all the time. In ticks. */
+    private static final int MOTION = 40, MOTION_STEP = 5;
 
     private final Supplier<BookEntity> entity;
     private final Figure figure = new Figure();
@@ -86,12 +92,25 @@ public final class EntityView extends ModelView {
 
     @Override
     ModelReader.Bounds boundsOf(EntityRenderState state) {
-        var sides = ModelReader.read(state);
-        // The head of a shulker is hidden in its shell.
-        var bounds = ModelReader.boundsOf(crop == EntityCrop.HEAD && !(state instanceof ShulkerRenderState) ? ModelReader.headOf(sides) : sides);
+        var sides = new ArrayList<>(sidesOf(state));
+        if (figure.isCreated() && Animations.areEnabled()) {
+            for (int later = MOTION_STEP; later < MOTION; later += MOTION_STEP) {
+                var then = figure.extract(outerLayer.getAsBoolean(), later);
+                if (then != null) sides.addAll(sidesOf(then));
+            }
+            // Back to now, for mods that ask the entity itself.
+            figure.extract(outerLayer.getAsBoolean());
+        }
+        var bounds = ModelReader.boundsOf(sides);
         if (bounds != null) return bounds;
         float half = Math.max(.1f, state.boundingBoxWidth / 2);
         return new ModelReader.Bounds(new Vector3f(0, state.boundingBoxHeight / 2, 0), new Vector3f(half, Math.max(.1f, state.boundingBoxHeight / 2), half));
+    }
+
+    private List<ModelReader.Side> sidesOf(EntityRenderState state) {
+        var sides = ModelReader.read(state);
+        // The head of a shulker is hidden in its shell.
+        return crop == EntityCrop.HEAD && !(state instanceof ShulkerRenderState) ? ModelReader.headOf(sides) : sides;
     }
 
     @Override

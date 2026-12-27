@@ -68,6 +68,8 @@ final class Figure {
         return minecraft.player != null ? minecraft.player.getSkin() : skinOf(minecraft.getUser().getProfileId());
     }
 
+    boolean isCreated() { return created; }
+
     /** True if it is another entity than the last time. */
     boolean show(BookEntity who) {
         var minecraft = Minecraft.getInstance();
@@ -110,8 +112,15 @@ final class Figure {
 
     /** Looks to the front, null if it cannot be shown. */
     EntityRenderState extract(boolean outerLayer) {
+        return extract(outerLayer, 0);
+    }
+
+    /** @param later so many ticks from now, only for figures that are not part of the world */
+    EntityRenderState extract(boolean outerLayer, int later) {
         if (entity == null) return null;
         var minecraft = Minecraft.getInstance();
+        // It never gets a tick. Mods with their own animations ask for the age and add the part of the tick, so without this they jump back 20 times a second.
+        if (created && minecraft.player != null) entity.tickCount = minecraft.player.tickCount + later;
         try {
             var state = minecraft.getEntityRenderDispatcher().getRenderer(entity)
                 .createRenderState(entity, created ? 1 : minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
@@ -121,7 +130,7 @@ final class Figure {
             state.scoreText = null;
             state.leashStates = null;
             state.displayFireAnimation = false;
-            if (created) state.ageInTicks = Animations.areEnabled() ? BookClock.millis.getAsLong() % 3_600_000 / 50f : 0;
+            if (created) state.ageInTicks = Animations.areEnabled() ? BookClock.millis.getAsLong() % 3_600_000 / 50f + later : 0;
             if (state instanceof LivingEntityRenderState living) {
                 living.bodyRot = living.yRot = living.xRot = 0;
                 // On land, fish lie on their side.

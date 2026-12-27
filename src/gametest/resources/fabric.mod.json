@@ -18,7 +18,8 @@
       "me.tinyoverflow.bookbinder.gametest.FigureGameTest",
       "me.tinyoverflow.bookbinder.gametest.ExhibitGameTest",
       "me.tinyoverflow.bookbinder.gametest.TabGameTest",
-      "me.tinyoverflow.bookbinder.gametest.ToastGameTest"
+      "me.tinyoverflow.bookbinder.gametest.ToastGameTest",
+      "me.tinyoverflow.bookbinder.gametest.GalleryGameTest"
     ]
   },
   "depends": { "bookbinder-example": "*" }

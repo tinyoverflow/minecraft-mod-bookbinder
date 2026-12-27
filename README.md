@@ -339,4 +339,4 @@ You need JDK 25.
 
 `api.txt` lists everything that mods can use. The tests write it again when something changes and fail once. Once a version is released, lines must not disappear or change. New lines are fine, except for abstract methods in what mods implement or extend.
 
-The page of every mod in this family follows the [same standard](tools/page/README.md): title, icons, pictures and the order of the README.
+The page of every mod in this family follows the [same standard](https://github.com/tinyoverflow/minecraft-mod-common/blob/main/page/README.md): title, icons, pictures and the order of the README.

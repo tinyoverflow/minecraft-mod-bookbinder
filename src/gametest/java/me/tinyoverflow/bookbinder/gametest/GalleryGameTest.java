@@ -14,7 +14,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 
 /**
  * Takes the pictures for the page of the library, and the backgrounds for the titles of the mods that have no code yet.
- * Only runs if GALLERY is set, see tools/page/README.md.
+ * Only runs if GALLERY is set, see page/README.md in minecraft-mod-common.
  */
 public class GalleryGameTest implements FabricClientGameTest {
     /** Height of the floor on the grass of the flat world. */

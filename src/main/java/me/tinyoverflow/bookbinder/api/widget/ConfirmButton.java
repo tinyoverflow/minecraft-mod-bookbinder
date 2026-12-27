@@ -35,18 +35,24 @@ public final class ConfirmButton extends BookWidget {
     public ConfirmButton(Area area, Supplier<Component> label, Supplier<Component> question, Supplier<Component> explanation, Supplier<Component> confirm, Runnable action) {
         super(area);
         this.label = label;
-        popover = new Popover(new Column(8)
+        popover = question(question, explanation, confirm, action);
+    }
+
+    /** Only the note that asks, for a widget of your own. */
+    public static Popover question(Supplier<Component> question, Supplier<Component> explanation, Supplier<Component> confirm, Runnable action) {
+        var popover = new Popover[1];
+        return popover[0] = new Popover(new Column(8)
             .add(new TextLine(question).setStyle(TextStyle.HEADING).setAlign(Align.CENTER).setWidth(Length.FILL))
             .add(new Paragraph(explanation).setAlign(Align.CENTER).setMaxLines(MAX_LINES))
             .add(new Row(6)
-                .add(button(() -> CommonComponents.GUI_CANCEL, ButtonStyle.NORMAL, () -> {}))
-                .add(button(confirm, ButtonStyle.PRIMARY, action)))
+                .add(button(popover, () -> CommonComponents.GUI_CANCEL, ButtonStyle.NORMAL, () -> {}))
+                .add(button(popover, confirm, ButtonStyle.PRIMARY, action)))
             .setWidth(Length.fixed(NOTE_WIDTH))).setCentered().setPadding(10).setLook(3);
     }
 
-    private BookWidget button(Supplier<Component> label, ButtonStyle style, Runnable click) {
+    private static BookWidget button(Popover[] popover, Supplier<Component> label, ButtonStyle style, Runnable click) {
         return new TextButton(label, style, () -> {
-            getOverlay().close();
+            popover[0].close();
             click.run();
         }).setWidth(Length.FILL);
     }

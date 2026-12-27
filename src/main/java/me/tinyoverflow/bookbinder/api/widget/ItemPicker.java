@@ -2,6 +2,7 @@ package me.tinyoverflow.bookbinder.api.widget;
 
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.Pen;
@@ -26,11 +27,25 @@ public final class ItemPicker extends Container {
     private final ScrollArea scroll = new ScrollArea(new Area(0, 0, 0, 0), -BAR);
     private List<ItemIndex.Entry> found = List.of();
     private boolean ready;
+    private Predicate<Item> chosen;
 
     public ItemPicker(Supplier<Item> value, Consumer<Item> change) {
         super(new Area(0, 0, 162, 136));
         this.value = value;
         this.change = change;
+        chosen = item -> item == this.value.get();
+    }
+
+    /** Shown while nothing is searched for. */
+    public ItemPicker setHint(Supplier<Component> hint) {
+        search.setHint(hint);
+        return this;
+    }
+
+    /** Which items have a frame, if it is not only the current value. */
+    public ItemPicker setChosen(Predicate<Item> chosen) {
+        this.chosen = chosen;
+        return this;
     }
 
     private void find() {
@@ -103,7 +118,7 @@ public final class ItemPicker extends Container {
 
     private void drawItem(Pen pen, ItemIndex.Entry entry, Area slot) {
         var g = pen.getGraphics();
-        if (entry.item() == value.get()) pen.getSkin().selection(g, slot.x(), slot.y(), slot.w(), slot.h(), false);
+        if (chosen.test(entry.item())) pen.getSkin().selection(g, slot.x(), slot.y(), slot.w(), slot.h(), false);
         g.fakeItem(Stacks.of(entry.item()), slot.x() + 2, slot.y() + 2);
         if (!pen.hovers(slot)) return;
         g.fill(slot.x(), slot.y(), slot.x() + slot.w(), slot.y() + slot.h(), pen.getSkin().getHover());

@@ -22,6 +22,8 @@ public final class Popover extends BookOverlay {
     private int look = 1;
     private boolean centered;
     private int contentWidth;
+    /** Null to follow the content. */
+    private Supplier<Area> place;
     private boolean held;
 
     public Popover(BookWidget content) {
@@ -43,6 +45,12 @@ public final class Popover extends BookOverlay {
     /** Distance between the edge of the note and its content, 8 if you do not change it. */
     public Popover setPadding(int padding) {
         this.padding = padding;
+        return this;
+    }
+
+    /** Always covers this part of the book, whatever its content needs. */
+    public Popover setPlace(Supplier<Area> place) {
+        this.place = place;
         return this;
     }
 
@@ -85,6 +93,13 @@ public final class Popover extends BookOverlay {
 
     /** The content can become higher or lower at any time, the width stays. */
     private void place() {
+        if (place != null) {
+            Area area = BookLayout.keepInside(place.get());
+            contentWidth = area.w() - 2 * padding;
+            setArea(area);
+            content.setArea(new Area(area.x() + padding, area.y() + padding, contentWidth, area.h() - 2 * padding));
+            return;
+        }
         int width = contentWidth + 2 * padding;
         int height = Math.min(content.wantedHeight(contentWidth) + 2 * padding, BookLayout.height() - 2 * MARGIN);
         Area from = anchor.get();

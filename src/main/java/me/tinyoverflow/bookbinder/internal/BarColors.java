@@ -15,7 +15,7 @@ record BarColors(int frame, int ground, int lost) {
     }
 
     /** Finer than whole GUI pixels, so slow bars do not jump. */
-    private static void part(GuiGraphicsExtractor g, int x, int y, int h, double width, int color) {
+    static void part(GuiGraphicsExtractor g, int x, int y, int h, double width, int color) {
         g.pose().pushMatrix();
         g.pose().translate(x + 1, y);
         g.pose().scale((float) width, 1);

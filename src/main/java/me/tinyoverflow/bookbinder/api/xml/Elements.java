@@ -31,6 +31,7 @@ import me.tinyoverflow.bookbinder.api.BookIcon;
 import me.tinyoverflow.bookbinder.api.BookNote;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
 import me.tinyoverflow.bookbinder.api.SearchQuery;
+import me.tinyoverflow.bookbinder.api.SegmentedBar;
 import me.tinyoverflow.bookbinder.api.widget.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -161,6 +162,10 @@ public final class Elements {
         OWN.put("Badge", Element.widget("A small red label with a number or a word.", a -> new Badge(a.text("Text"))).with(text("Text", "What it says.").required()));
         OWN.put("Bar", Element.widget("A bar that moves softly to its value.", a -> new Bar(a.decimal("Value"), a.color("Color")).setShowsLoss(a.flag("ShowsLoss").getAsBoolean()))
             .with(decimal("Value", "From 0 to 1.").required(), color("Color", "One of the palette or #RRGGBB.").fallback("Gold"), flag("ShowsLoss", "Whether a lost part turns white before it goes, for example for health.")));
+        OWN.put("SegmentBar", Element.widget("A bar with several colors next to each other. It moves softly.", a -> {
+            var segments = a.list("Segments");
+            return new SegmentBar(() -> segments.get().stream().map(SegmentedBar.Segment.class::cast).toList());
+        }).with(list("Segments", "The colors from left to right, each a SegmentedBar.Segment.").required()));
         OWN.put("ItemIcon", Element.widget("An item without a frame.", a -> new ItemIcon(a.stack("Item"), a.number("Scale").getAsInt())).with(item("Item", "For example minecraft:chest, or a bound Item or ItemStack.").required(), number("Scale", "2 for twice the size.").atLeast(1).fallback("1")));
         Attribute entity = entity("Entity", "The id of a mob, minecraft:player for whoever is playing, the UUID of any player, or bound to one of these, an EntityType, an Entity or a BookEntity.").required();
         Attribute outerLayer = flag("OuterLayer", "Whether players have the second layer of their skin, for example hats and jackets.").fallback("True");
@@ -196,6 +201,11 @@ public final class Elements {
             .with(title, number("Value", "The setting.").required().writable(), number("Min", "The lowest number.").required(), number("Max", "The highest number.").required(), number("Step", "Distance between two numbers.").atLeast(1).fallback("1"), string("Format", FORMAT)).checking(Elements::checkRange));
         OWN.put("NumberRow", Element.widget("A number to type, with buttons for one step less or more.", a -> titled(new NumberRow(once(a, "Title"), range(a), format(a), a.number("Value"), a.changeNumber("Value")), a))
             .with(title, number("Value", "The setting.").required().writable(), number("Min", "The lowest number.").required(), number("Max", "The highest number.").required(), number("Step", "Distance between two numbers.").atLeast(1).fallback("1"), string("Format", FORMAT)).checking(Elements::checkRange));
+        OWN.put("NumberField", Element.widget("A number to type between two small buttons, without a title.", a -> {
+            var field = new NumberField(once(a, "Label"), range(a), a.has("Format") ? format(a) : number -> Component.literal(String.valueOf(number)), a.number("Value"), a.changeNumber("Value")).setEnabled(a.flag("Enabled"));
+            return a.has("BigStep") ? field.setBigStep(a.number("BigStep").getAsInt(), a.has("BigStepTooltip") ? a.text("BigStepTooltip") : null) : field;
+        }).with(number("Value", "The number.").required().writable(), text("Label", "For the narrator, read once."), number("Min", "The lowest number.").required(), number("Max", "The highest number.").required(), number("Step", "Distance between two numbers.").atLeast(1).fallback("1"),
+            number("BigStep", "What the buttons do with the shift key.").atLeast(1), text("BigStepTooltip", "Says what the shift key does."), string("Format", FORMAT), flag("Enabled", "Whether it can be changed.").fallback("True")).checking(Elements::checkRange));
         OWN.put("ColorRow", Element.widget("A color.", a -> titled(new ColorRow(once(a, "Title"), a.rgb("Value"), a.changeRgb("Value")), a))
             .with(title, rgb("Value", "The setting, a number like 0xRRGGBB.").required().writable()));
         OWN.put("ItemRow", Element.widget("An item, chosen from all of them.", a -> titled(new ItemRow(once(a, "Title"), a.item("Value"), a.changeItem("Value")), a))
@@ -272,9 +282,10 @@ public final class Elements {
             .with(text("Text", "What it says.").required(), click, choice("Style", ButtonStyle.class, "Primary for the most important one."), enabled).with("Popover", popover).checking(Elements::checkPopover));
         OWN.put("IconButton", Element.widget("A small button with a symbol.", a -> {
             var icon = a.choice("Icon", BookIcon.class);
-            return (a.parts("Popover").isEmpty() ? new IconButton(icon, a.text("Tooltip"), a.command("Click")) : new IconButton(icon, a.text("Tooltip"), popover(a))).setEnabled(a.flag("Enabled"));
+            var button = (a.parts("Popover").isEmpty() ? new IconButton(icon, a.text("Tooltip"), a.command("Click")) : new IconButton(icon, a.text("Tooltip"), popover(a))).setEnabled(a.flag("Enabled")).setActive(a.flag("Active"));
+            return a.flag("Removes").getAsBoolean() ? button.setRemoves() : button;
         })
-            .with(choice("Icon", BookIcon.class, "The symbol.").required(), text("Tooltip", "Has to say what the button does.").required(), click, enabled).with("Popover", popover).checking(Elements::checkPopover));
+            .with(choice("Icon", BookIcon.class, "The symbol.").required(), text("Tooltip", "Has to say what the button does.").required(), click, enabled, flag("Active", "Green while this is true.").fallback("False"), flag("Removes", "Red, for something that deletes.").fallback("False")).with("Popover", popover).checking(Elements::checkPopover));
         OWN.put("ConfirmButton", Element.widget("A button for something that cannot be undone. It asks first.", a -> new ConfirmButton(a.text("Text"), a.text("Question"), a.text("Explanation"), a.text("Confirm"), a.command("Click")).setStyle(choose(a, "Style", ButtonStyle.class, ButtonStyle.PRIMARY)).setEnabled(a.flag("Enabled")))
             .with(text("Text", "What it says.").required(), choice("Style", ButtonStyle.class, "Primary without it."), text("Question", "The heading of the note.").required(), text("Explanation", "What will happen."), text("Confirm", "What the button on the note says.").required(), onlyClick, enabled));
         OWN.put("PageTurner", Element.widget("Arrows to turn pages.", a -> {

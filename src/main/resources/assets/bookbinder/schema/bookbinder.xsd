@@ -131,6 +131,9 @@
       <xs:element name="Line" type="Line">
         <xs:annotation><xs:documentation>A thin line from left to right, for example below the heading of a section.</xs:documentation></xs:annotation>
       </xs:element>
+      <xs:element name="NumberField" type="NumberField">
+        <xs:annotation><xs:documentation>A number to type between two small buttons, without a title.</xs:documentation></xs:annotation>
+      </xs:element>
       <xs:element name="NumberRow" type="NumberRow">
         <xs:annotation><xs:documentation>A number to type, with buttons for one step less or more.</xs:documentation></xs:annotation>
       </xs:element>
@@ -151,6 +154,9 @@
       </xs:element>
       <xs:element name="SearchField" type="SearchField">
         <xs:annotation><xs:documentation>Field to search with. It has the focus when the page opens.</xs:documentation></xs:annotation>
+      </xs:element>
+      <xs:element name="SegmentBar" type="SegmentBar">
+        <xs:annotation><xs:documentation>A bar with several colors next to each other. It moves softly.</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="SliderRow" type="SliderRow">
         <xs:annotation><xs:documentation>A number that is dragged.</xs:documentation></xs:annotation>
@@ -766,6 +772,7 @@
               <xs:enumeration value="Descending"/>
               <xs:enumeration value="Reload"/>
               <xs:enumeration value="Delete"/>
+              <xs:enumeration value="Corners"/>
               <xs:enumeration value="Nothing"/>
             </xs:restriction>
           </xs:simpleType>
@@ -780,6 +787,12 @@
     </xs:attribute>
     <xs:attribute name="Enabled" type="Flag">
       <xs:annotation><xs:documentation>Whether it can be clicked. Default: True.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Active" type="Flag">
+      <xs:annotation><xs:documentation>Green while this is true. Default: False.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Removes" type="Flag">
+      <xs:annotation><xs:documentation>Red, for something that deletes. Default: False.</xs:documentation></xs:annotation>
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="ItemGrid">
@@ -942,6 +955,47 @@
     </xs:attribute>
     <xs:attribute name="Visible" type="Flag">
       <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="NumberField">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Value" use="required" type="Binding">
+      <xs:annotation><xs:documentation>The number.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Label" type="xs:string">
+      <xs:annotation><xs:documentation>For the narrator, read once.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Min" use="required" type="Number">
+      <xs:annotation><xs:documentation>The lowest number.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Max" use="required" type="Number">
+      <xs:annotation><xs:documentation>The highest number.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Step" type="Number">
+      <xs:annotation><xs:documentation>Distance between two numbers. Default: 1.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="BigStep" type="Number">
+      <xs:annotation><xs:documentation>What the buttons do with the shift key.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="BigStepTooltip" type="xs:string">
+      <xs:annotation><xs:documentation>Says what the shift key does.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Format" type="xs:string">
+      <xs:annotation><xs:documentation>How the number is shown: a text with %s in it like &quot;%s blocks&quot;, or the key of a translation.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Enabled" type="Flag">
+      <xs:annotation><xs:documentation>Whether it can be changed. Default: True.</xs:documentation></xs:annotation>
     </xs:attribute>
   </xs:complexType>
   <xs:complexType name="NumberRow">
@@ -1164,6 +1218,23 @@
       <xs:annotation><xs:documentation>A SortOrder. Together with &lt;SortField&gt; it adds a symbol for sorting.</xs:documentation></xs:annotation>
     </xs:attribute>
   </xs:complexType>
+  <xs:complexType name="SegmentBar">
+    <xs:attribute name="Name" type="xs:string">
+      <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Width" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Height" type="Length">
+      <xs:annotation><xs:documentation>Auto: as much as it needs. 60: pixels. 2/3: a share. *: what is left.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Visible" type="Flag">
+      <xs:annotation><xs:documentation>An invisible widget takes no space.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Segments" use="required" type="Binding">
+      <xs:annotation><xs:documentation>The colors from left to right, each a SegmentedBar.Segment.</xs:documentation></xs:annotation>
+    </xs:attribute>
+  </xs:complexType>
   <xs:complexType name="SliderRow">
     <xs:attribute name="Name" type="xs:string">
       <xs:annotation><xs:documentation>To find the widget in the code.</xs:documentation></xs:annotation>
@@ -1373,6 +1444,7 @@
               <xs:enumeration value="Descending"/>
               <xs:enumeration value="Reload"/>
               <xs:enumeration value="Delete"/>
+              <xs:enumeration value="Corners"/>
               <xs:enumeration value="Nothing"/>
             </xs:restriction>
           </xs:simpleType>

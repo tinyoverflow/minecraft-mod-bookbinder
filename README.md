@@ -88,13 +88,13 @@ BookPage left = BookPage.left(Component.literal("Settings"), new Column(4).setSc
 | Widget | For |
 |---|---|
 | `Row`, `Column`, `Spacer` | arrange widgets next to and below each other, a column can scroll |
-| `TextLine`, `Paragraph`, `Badge`, `ItemIcon`, `Picture`, `Bar`, `EmptyHint` | show something |
+| `TextLine`, `Paragraph`, `Badge`, `ItemIcon`, `Picture`, `Bar`, `SegmentBar`, `EmptyHint` | show something |
 | `EntityView` | a mob or a player in 3D, the whole body or the head. It can look at the mouse, turn by itself, or be turned and zoomed by the player |
 | `EntityFace` | the flat face of a mob or a player, for lists |
 | `BlockView`, `ItemView` | a block in any of its states, or an item, in 3D with the same movements |
 | `Line`, `Leader` | a thin line, and dots between a name and a number |
 | `SwitchRow`, `ChoiceRow`, `SliderRow`, `NumberRow`, `TextRow`, `ColorRow`, `ItemRow` | one value each, with a title |
-| `TextInput`, `TextArea` | text with one line or several, without a title |
+| `TextInput`, `TextArea`, `NumberField` | text with one line or several, or a number, without a title |
 | `SearchField` | typing right away, a cross to clear it, and an optional symbol for sorting |
 | `EntryView` | entries to select from, as a list or a grid. With icon, second line and number, or made of any widgets. `setGroups` puts headers between them |
 | `DataGrid` | a table with titles that sort, any widgets in its cells, and lines and a frame if you want them |
@@ -103,6 +103,7 @@ BookPage left = BookPage.left(Component.literal("Settings"), new Column(4).setSc
 | `TextButton`, `IconButton`, `PageTurner` | actions |
 | `ConfirmButton` | actions that cannot be undone, asks first |
 | `Popover` | a note that a button opens, with any widgets on it, even some that open another note |
+| `ChoiceSheet` | the note of `ChoiceRow` with its choices, for a button or widget of your own |
 
 Every widget has a sensible size. Change it with `setWidth` and `setHeight`:
 

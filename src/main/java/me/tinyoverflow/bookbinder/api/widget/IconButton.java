@@ -15,7 +15,9 @@ public final class IconButton extends BookWidget {
     private final BookIcon icon;
     private final Supplier<Component> tooltip;
     private final Runnable click;
-    private Popover popover;
+    private BookOverlay overlay;
+    private boolean removes;
+    private BooleanSupplier active = () -> false;
     private BooleanSupplier enabled = () -> true;
 
     public IconButton(BookIcon icon, Component tooltip, Runnable click) {
@@ -45,7 +47,25 @@ public final class IconButton extends BookWidget {
 
     public IconButton(BookIcon icon, Supplier<Component> tooltip, Popover popover) {
         this(icon, tooltip, popover::open);
-        this.popover = popover.attachTo(this);
+        overlay = popover.attachTo(this);
+    }
+
+    /** Opens anything, for example a {@link ChoiceSheet} or {@link ConfirmButton#question}. */
+    public IconButton(BookIcon icon, Supplier<Component> tooltip, BookOverlay overlay) {
+        this(icon, tooltip, overlay::open);
+        this.overlay = overlay;
+    }
+
+    /** Red, for something that deletes. */
+    public IconButton setRemoves() {
+        removes = true;
+        return this;
+    }
+
+    /** Green while this is true, for something that is set or turned on. */
+    public IconButton setActive(BooleanSupplier active) {
+        this.active = active;
+        return this;
     }
 
     public IconButton setEnabled(BooleanSupplier enabled) {
@@ -55,7 +75,11 @@ public final class IconButton extends BookWidget {
 
     @Override
     public void draw(Pen pen, float delta) {
-        pen.button(getArea(), icon, enabled.getAsBoolean());
+        Area area = getArea();
+        boolean usable = enabled.getAsBoolean();
+        pen.button(area, icon, usable);
+        if (usable && (removes || active.getAsBoolean()))
+            pen.icon(icon, area.x() + (area.w() - icon.getWidth()) / 2, area.y() + (area.h() - icon.getHeight()) / 2, removes ? pen.getSkin().getNo() : pen.getSkin().getYes());
         if (pen.hovers(getArea())) pen.setTooltip(List.of(tooltip.get()));
     }
 
@@ -68,6 +92,6 @@ public final class IconButton extends BookWidget {
 
     @Override
     public BookOverlay getOverlay() {
-        return popover;
+        return overlay;
     }
 }

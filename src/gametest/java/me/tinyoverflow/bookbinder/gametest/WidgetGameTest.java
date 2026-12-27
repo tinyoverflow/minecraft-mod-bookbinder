@@ -71,6 +71,7 @@ public class WidgetGameTest implements FabricClientGameTest {
             textsInAColumn();
             notesInNotes();
             pickersOnAPage();
+            smallWidgets();
             xml();
             changingPage();
             tiles();
@@ -555,6 +556,53 @@ public class WidgetGameTest implements FabricClientGameTest {
         book(book -> check(book.itemPicker.getFound().equals(List.of(Items.DIAMOND_SWORD)), "Found: " + book.itemPicker.getFound()));
         click(214, 60);
         book(book -> check(book.chosen == Items.DIAMOND_SWORD, "Chosen: " + book.chosen));
+    }
+
+    private void smallWidgets() {
+        open(4);
+        clickIn(book -> book.smallNumber, .95, .5);
+        book(book -> check(book.small == 101, "Plus: " + book.small));
+        context.getInput().holdKey(InputConstants.KEY_LSHIFT);
+        clickIn(book -> book.smallNumber, .95, .5);
+        book(book -> check(book.small == 165, "Plus with shift: " + book.small));
+        clickIn(book -> book.smallNumber, .05, .5);
+        context.waitTicks(ANIMATION);
+        clickIn(book -> book.smallNumber, .05, .5);
+        context.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+        book(book -> check(book.small == 37, "Minus with shift: " + book.small));
+
+        clickIn(book -> book.sheetOpener, .5, .5);
+        context.waitTicks(ANIMATION);
+        book(book -> {
+            Area area = book.sheetOpener.getOverlay().getArea();
+            check(area.h() == 3 * 28 && Math.abs(area.getCenterX() - 102) <= 1, "Sheet with two lines: " + area);
+        });
+        context.takeScreenshot("small-sheet");
+        clickIn(book -> book.sheetOpener.getOverlay(), .5, .9);
+        context.waitTicks(ANIMATION);
+        book(book -> check(book.sheet.equals("c") && !book.sheetOpener.getOverlay().isOpen(), "Chosen: " + book.sheet));
+
+        clickIn(book -> book.asker, .5, .5);
+        context.waitTicks(ANIMATION);
+        clickIn(book -> book.asker.getOverlay(), .75, .85);
+        context.waitTicks(ANIMATION);
+        book(book -> check(book.asked == 1 && !book.asker.getOverlay().isOpen(), "Asked: " + book.asked));
+
+        var opener = context.computeOnClient(client -> ((WidgetBook) client.gui.screen()).asker.getArea());
+        click(opener.x() + opener.w() + 12, opener.getCenterY());
+        context.waitTicks(ANIMATION);
+        book(book -> check(book.adder.getArea().equals(new Area(206, 26, 176, 178)), "Not at its place: " + book.adder.getArea()));
+        context.takeScreenshot("small-adder");
+        type("diamond_sword");
+        context.waitTick();
+        click(222, 62);
+        context.waitTicks(ANIMATION);
+        book(book -> check(book.added == Items.DIAMOND_SWORD && book.getFocused() == book.smallNumber.getField().box(), "Added: " + book.added + ", focus: " + book.getFocused()));
+        type("12");
+        context.getInput().pressKey(InputConstants.KEY_RETURN);
+        context.waitTick();
+        book(book -> check(book.small == 12, "Typed: " + book.small));
+        context.takeScreenshot("small");
     }
 
     private void xml() {

@@ -68,6 +68,8 @@ public abstract class BookbinderScreen extends Screen {
 
     /** Index of the field that has to get its focus back after the window was resized. */
     private int focusedBefore = -1;
+    /** Null if nobody asked. */
+    private BookWidget wantsFocus;
 
     protected BookbinderScreen(Component title) {
         super(title);
@@ -257,6 +259,22 @@ public abstract class BookbinderScreen extends Screen {
         return false;
     }
 
+    /**
+     * Puts the cursor into the field of a widget, for example after the player has added something. If something is open above the page,
+     * or the widget is not there yet, it waits until the next frame that has it.
+     */
+    public final void focus(BookWidget widget) {
+        wantsFocus = widget;
+    }
+
+    private void giveFocus() {
+        if (wantsFocus == null || !overlays.isEmpty()) return;
+        BookField field = wantsFocus.getField();
+        if (field == null || !field.box().visible || usableFields().stream().noneMatch(it -> it.box() == field.box())) return;
+        setFocused(field.box());
+        wantsFocus = null;
+    }
+
     /** Hidden fields must not get any input. */
     private void updateFields() {
         if (hasNote) note.update(noteOf(tab), tabs.indexOf(tab));
@@ -401,6 +419,7 @@ public abstract class BookbinderScreen extends Screen {
         // The player can change it in the settings, which are a book too.
         if (highest != Config.get().bookHeight().getHighest()) place();
         updateFields();
+        giveFocus();
         BookSkin skin = Skins.active();
         List<BookOverlay> above = showing();
         boolean onNote = note.covers(bookX(mouseX), bookY(mouseY));

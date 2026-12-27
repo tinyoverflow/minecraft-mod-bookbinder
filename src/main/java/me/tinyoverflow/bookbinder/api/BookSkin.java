@@ -65,6 +65,9 @@ public interface BookSkin {
      */
     void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, double share, double lost, BookColor color);
 
+    /** Bar with several colors, see {@link SegmentedBar}. {@code ends} says from 0 to 1 where each color ends, in ascending order. */
+    void segments(GuiGraphicsExtractor g, int x, int y, int w, int h, double[] ends, BookColor[] colors);
+
     /** The shade of a color for this design, not transparent. */
     int getColor(BookColor color);
 

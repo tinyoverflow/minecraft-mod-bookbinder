@@ -157,6 +157,13 @@ public final class PackSkin implements BookSkin {
     }
 
     @Override
+    public void segments(GuiGraphicsExtractor g, int x, int y, int w, int h, double[] ends, BookColor[] colors) {
+        BAR.draw(g, x, y, w, h, 0, 0, 0);
+        // The longest one is at the bottom.
+        for (int i = ends.length - 1; i >= 0; i--) if (ends[i] > 0) BAR.part(g, x, y, h, (w - 2) * Math.min(1, ends[i]), getColor(colors[i]));
+    }
+
+    @Override
     public void cover(GuiGraphicsExtractor g, int x, int y, int w, int h, BookGround ground, double strength) {
         int color = ground == BookGround.LIST ? listFill : pageFill;
         g.fill(x, y, x + w, y + h, (int) Math.round((color >>> 24) * strength) << 24 | color & 0xffffff);

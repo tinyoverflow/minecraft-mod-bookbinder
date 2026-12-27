@@ -185,6 +185,13 @@ public final class PaperSkin implements BookSkin {
     }
 
     @Override
+    public void segments(GuiGraphicsExtractor g, int x, int y, int w, int h, double[] ends, BookColor[] colors) {
+        bar.draw(g, x, y, w, h, 0, 0, 0);
+        // The longest one is at the bottom.
+        for (int i = ends.length - 1; i >= 0; i--) if (ends[i] > 0) bar.part(g, x, y, h, (w - 2) * Math.min(1, ends[i]), getColor(colors[i]));
+    }
+
+    @Override
     public void cover(GuiGraphicsExtractor g, int x, int y, int w, int h, BookGround ground, double strength) {
         int alpha = (int) Math.round(255 * strength) << 24;
         if (ground == BookGround.NOTE) g.fill(x, y, x + w, y + h, alpha | note & 0xffffff);

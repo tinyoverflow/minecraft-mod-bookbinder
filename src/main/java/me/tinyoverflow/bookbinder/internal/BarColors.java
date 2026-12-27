@@ -14,6 +14,24 @@ record BarColors(int frame, int ground, int lost) {
         if (share > 0) part(g, x, y, h, (w - 2) * Math.min(1, share), rgb(color));
     }
 
+    /** Several colors with a thin line between them, so that similar ones are easy to tell apart too. */
+    void segments(GuiGraphicsExtractor g, int x, int y, int w, int h, double[] ends, int[] colors) {
+        draw(g, x, y, w, h, 0, 0, 0);
+        // The longest one is at the bottom.
+        for (int i = ends.length - 1; i >= 0; i--) {
+            if (ends[i] <= 0) continue;
+            double width = (w - 2) * Math.min(1, ends[i]);
+            part(g, x, y, h, width, colors[i]);
+            double start = i == 0 ? 0 : (w - 2) * Math.max(0, ends[i - 1]);
+            // Too small for a line, or the other end of the bar
+            if (width - start < 2 || width >= w - 2) continue;
+            g.pose().pushMatrix();
+            g.pose().translate((float) (x + width), y);
+            g.fill(0, 1, 1, h - 1, frame);
+            g.pose().popMatrix();
+        }
+    }
+
     /** Finer than whole GUI pixels, so slow bars do not jump. */
     static void part(GuiGraphicsExtractor g, int x, int y, int h, double width, int color) {
         g.pose().pushMatrix();

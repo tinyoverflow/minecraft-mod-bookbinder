@@ -63,6 +63,8 @@ public class TextInput extends Container {
         if (last.equals(box.getValue())) return;
         loading = true;
         box.setValue(last);
+        // A long text is read from its start, and only written at its end.
+        if (!box.isFocused()) box.moveCursorToStart(false);
         loading = false;
     }
 

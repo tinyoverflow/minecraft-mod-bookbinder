@@ -34,6 +34,10 @@ public final class ItemPicker extends Container {
         this.value = value;
         this.change = change;
         chosen = item -> item == this.value.get();
+        // The best one, so the mouse is not needed. Without a search there is none.
+        search.setEnter(() -> {
+            if (!search.getText().isBlank() && !found.isEmpty()) this.change.accept(found.getFirst().item());
+        });
     }
 
     /** Shown while nothing is searched for. */

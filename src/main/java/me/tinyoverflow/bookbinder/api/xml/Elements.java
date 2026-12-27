@@ -203,7 +203,7 @@ public final class Elements {
             .with(title, number("Value", "The setting.").required().writable(), number("Min", "The lowest number.").required(), number("Max", "The highest number.").required(), number("Step", "Distance between two numbers.").atLeast(1).fallback("1"), string("Format", FORMAT)).checking(Elements::checkRange));
         OWN.put("NumberField", Element.widget("A number to type between two small buttons, without a title.", a -> {
             var field = new NumberField(once(a, "Label"), range(a), a.has("Format") ? format(a) : number -> Component.literal(String.valueOf(number)), a.number("Value"), a.changeNumber("Value")).setEnabled(a.flag("Enabled"));
-            return a.has("BigStep") ? field.setBigStep(a.number("BigStep").getAsInt(), a.has("BigStepTooltip") ? a.text("BigStepTooltip") : null) : field;
+            return a.has("BigStep") ? field.setBigStep(a.number("BigStep"), a.has("BigStepTooltip") ? a.text("BigStepTooltip") : null) : field;
         }).with(number("Value", "The number.").required().writable(), text("Label", "For the narrator, read once."), number("Min", "The lowest number.").required(), number("Max", "The highest number.").required(), number("Step", "Distance between two numbers.").atLeast(1).fallback("1"),
             number("BigStep", "What the buttons do with the shift key.").atLeast(1), text("BigStepTooltip", "Says what the shift key does."), string("Format", FORMAT), flag("Enabled", "Whether it can be changed.").fallback("True")).checking(Elements::checkRange));
         OWN.put("ColorRow", Element.widget("A color.", a -> titled(new ColorRow(once(a, "Title"), a.rgb("Value"), a.changeRgb("Value")), a))

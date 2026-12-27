@@ -779,6 +779,7 @@ public final class widget.NumberField extends widget.BookWidget
     public int getMinWidth()
     public BookField getField()
     public widget.NumberField setBigStep(int,java.util.function.Supplier<net.minecraft.network.chat.Component>)
+    public widget.NumberField setBigStep(java.util.function.IntSupplier,java.util.function.Supplier<net.minecraft.network.chat.Component>)
     public widget.NumberField setEnabled(java.util.function.BooleanSupplier)
     public widget.NumberField(net.minecraft.network.chat.Component,widget.NumberRange,java.util.function.IntFunction<net.minecraft.network.chat.Component>,java.util.function.IntSupplier,java.util.function.IntConsumer)
     public widget.NumberField(net.minecraft.network.chat.Component,widget.NumberRange,java.util.function.IntSupplier,java.util.function.IntConsumer)

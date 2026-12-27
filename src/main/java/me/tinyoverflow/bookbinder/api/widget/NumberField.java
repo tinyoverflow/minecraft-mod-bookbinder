@@ -27,7 +27,7 @@ public final class NumberField extends BookWidget {
     private final IntSupplier value;
     private final IntConsumer change;
     private final FieldBox box;
-    private int bigStep;
+    private IntSupplier bigStep = () -> 0;
     private Supplier<Component> stepTooltip;
     private BooleanSupplier enabled = () -> true;
     private String loaded = "";
@@ -51,6 +51,11 @@ public final class NumberField extends BookWidget {
 
     /** With the shift key, the buttons do this many instead of one step. The tooltip should say that. */
     public NumberField setBigStep(int bigStep, Supplier<Component> tooltip) {
+        return setBigStep(() -> bigStep, tooltip);
+    }
+
+    /** With a step that can change. */
+    public NumberField setBigStep(IntSupplier bigStep, Supplier<Component> tooltip) {
         this.bigStep = bigStep;
         stepTooltip = tooltip;
         return this;
@@ -82,7 +87,7 @@ public final class NumberField extends BookWidget {
     }
 
     private int step() {
-        return bigStep > 0 && Minecraft.getInstance().hasShiftDown() ? bigStep : range.step();
+        return bigStep.getAsInt() > 0 && Minecraft.getInstance().hasShiftDown() ? bigStep.getAsInt() : range.step();
     }
 
     private Area less() { return new Area(getArea().x(), getArea().y(), BUTTON, BUTTON); }

@@ -1,13 +1,27 @@
-<img src="src/main/resources/assets/bookbinder/icon.png" alt="" width="96">
+<img src="https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-bookbinder/main/gallery/title.png" alt="Bookbinder" width="100%">
 
-# Bookbinder
-
-A library for client-side Fabric mods whose screens look like an open book. It brings the book itself, its light, dark and resource pack designs, and the building blocks for the pages: tabs, buttons, text fields, lists that scroll, item slots and tooltips.
-
-Players do not install Bookbinder. Every mod that uses it carries it inside its own jar, and Fabric Loader picks the newest one. The player chooses the design once, and it applies to all of these mods.
+**Want your mod's screens to look like a real book?** Bookbinder is a library for client-side Fabric mods: an open book with light, dark and resource pack designs, and everything you need to fill its pages.
 
 > [!NOTE]
 > Bookbinder is at an early stage. Until version 1.0.0, every new version may change the API.
+
+![A book with a searchable stock of blocks on the left page and the places of the selected one on the right](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-bookbinder/main/gallery/book.png)
+
+Players do not install Bookbinder. Every mod that uses it carries it inside its own jar, and Fabric Loader picks the newest one. The player chooses the design once, and it applies to all of these mods.
+
+## Features
+
+- **Building blocks:** tabs, buttons, text fields, lists that scroll, tables, item slots and tooltips.
+- **Pages in XML:** describe a page in a file and bind it to your model.
+- **Mobs, players, blocks and items** in 3D, which the player can turn.
+- **Notes** next to the book, and **toasts** that match it.
+- **Settings:** a finished book for the settings of your mod, with or without Mod Menu.
+
+| Mobs and players | Blocks and items |
+| --- | --- |
+| ![A list of mobs on the left page and a big creeper on the right](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-bookbinder/main/gallery/figures.png) | ![A list of blocks and items on the left page and a big furnace on the right](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-bookbinder/main/gallery/exhibits.png) |
+
+These mods use it: [Stashbook](https://github.com/tinyoverflow/minecraft-mod-stashbook) and [Pulseline](https://github.com/tinyoverflow/minecraft-mod-pulseline).
 
 ## Using it in your mod
 
@@ -300,6 +314,18 @@ You do not need an entrypoint for Mod Menu, Bookbinder adds the button there. Wi
 
 See [`ExampleSettings`](src/example/java/me/tinyoverflow/bookbinder/example/ExampleSettings.java).
 
+## Requirements
+
+- Minecraft 26.3 with [Fabric Loader](https://fabricmc.net/use/)
+
+## License
+
+Copyright © 2026 tinyoverflow. Bookbinder is open source under the [GNU Lesser General Public License, version 3](https://github.com/tinyoverflow/minecraft-mod-bookbinder/blob/main/COPYING.LESSER). Your mod can have any license as long as it only uses Bookbinder. If you change Bookbinder itself and pass it on, its source code must be available under the same license.
+
+The jar contains the interface of [Mod Menu](https://github.com/TerraformersMC/ModMenu), which is under the MIT license. It is only used if Mod Menu is not installed.
+
+<!-- modrinth:end -->
+
 ## Building
 
 You need JDK 25.
@@ -313,8 +339,4 @@ You need JDK 25.
 
 `api.txt` lists everything that mods can use. The tests write it again when something changes and fail once. Once a version is released, lines must not disappear or change. New lines are fine, except for abstract methods in what mods implement or extend.
 
-## License
-
-[LGPL-3.0-only](COPYING.LESSER). Your mod can have any license as long as it only uses Bookbinder. If you change Bookbinder itself, you have to share these changes under the same license.
-
-The jar contains the interface of [Mod Menu](https://github.com/TerraformersMC/ModMenu), which is under the MIT license. It is only used if Mod Menu is not installed.
+The page of every mod in this family follows the [same standard](tools/page/README.md): title, icons, pictures and the order of the README.

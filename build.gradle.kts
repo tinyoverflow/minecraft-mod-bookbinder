@@ -5,6 +5,12 @@ plugins {
     `maven-publish`
 }
 
+// Version and changelog, the same as in the mods. Uses the folder next to this one if it is there.
+val common = file("../common/gradle").takeIf { it.isDirectory }?.path
+    ?: "https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-common/${providers.gradleProperty("common_version").get()}/gradle"
+apply(from = "$common/mod.gradle")
+
+
 // The example mod is a template for developers and also drives the game tests. It is not part of the jar.
 val example: SourceSet by sourceSets.creating {
     compileClasspath += sourceSets["main"].output + sourceSets["main"].compileClasspath
@@ -46,28 +52,6 @@ sourceSets["gametest"].apply {
 }
 
 fun prop(name: String) = providers.gradleProperty(name).get()
-
-/** Output of a Git command, empty if it fails, for example without a repository. */
-fun git(vararg arguments: String): String {
-    val run = providers.exec {
-        commandLine("git", *arguments)
-        isIgnoreExitValue = true
-    }
-    return if (run.result.get().exitValue == 0) run.standardOutput.asText.get().trim() else ""
-}
-
-/** The tag GitHub is building for, otherwise null. */
-val releaseTag = providers.environmentVariable("GITHUB_REF_NAME").orNull
-    ?.takeIf { System.getenv("GITHUB_REF_TYPE") == "tag" }
-
-// The version comes from the Git tag: v0.2.0 gives 0.2.0, three commits later 0.2.0+3.g1a2b3c4.
-version = (releaseTag ?: git("describe", "--tags", "--match", "v[0-9]*")).removePrefix("v")
-    .replace(Regex("""-(\d+)-(g[0-9a-f]+)$"""), "+$1.$2").ifEmpty { "0.0.0" }
-if (releaseTag != null) {
-    require(Regex("""\d+\.\d+\.\d+(-rc[.\d]*)?""", RegexOption.IGNORE_CASE).matches(version.toString())) {
-        "Tag $releaseTag must look like v1.2.3 or v1.2.3-RC"
-    }
-}
 
 repositories {
     maven("https://maven.terraformersmc.com/releases") {

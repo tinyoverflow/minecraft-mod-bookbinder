@@ -6,7 +6,9 @@ import me.tinyoverflow.bookbinder.api.TabSide;
 /** Size and position of the book and its tabs. The origin is the top left corner of the cover. */
 public final class BookLayout {
     public static final int WIDTH = 396;
-    public static final int HEIGHT = 220;
+    /** The smallest and the largest height, the book is as high as the window allows. */
+    public static final int MIN_HEIGHT = 220;
+    public static final int MAX_HEIGHT = 320;
     /** How far tabs stick out. */
     public static final int TABS_WIDTH = 26;
     /** Inactive tabs are pushed this far into the book. */
@@ -18,8 +20,19 @@ public final class BookLayout {
     private static final int TAB_LENGTH = 26;
     private static final int TAB_DEPTH = 25;
     private static final int ARROW = 11;
+    /** Of the open book, only one can be on the screen. */
+    private static int height = MIN_HEIGHT;
 
     private BookLayout() {}
+
+    /** Height of the open book. */
+    public static int height() {
+        return height;
+    }
+
+    public static void setHeight(int height) {
+        BookLayout.height = Math.clamp(height, MIN_HEIGHT, MAX_HEIGHT);
+    }
 
     /** On half pixels, tiled textures show a line at every tile border. */
     public static float wholePixel(float value, int guiScale) {
@@ -30,12 +43,12 @@ public final class BookLayout {
     public static Area keepInside(Area area) {
         return area.at(
             Math.max(EDGE, Math.min(area.x(), WIDTH - EDGE - area.w())),
-            Math.max(EDGE, Math.min(area.y(), HEIGHT - EDGE - area.h())));
+            Math.max(EDGE, Math.min(area.y(), height - EDGE - area.h())));
     }
 
     /** How many tabs fit at this edge. */
     public static int tabs(TabSide side) {
-        return side.isHorizontal() ? 12 : 6;
+        return ((side.isHorizontal() ? WIDTH : height) - FIRST_TAB - 12) / TAB_STEP;
     }
 
     /** Something at the edge: {@code from} and {@code length} go along it, {@code in} is the distance to the book. */
@@ -44,7 +57,7 @@ public final class BookLayout {
             case LEFT -> new Area(-in - depth, from, depth, length);
             case RIGHT -> new Area(WIDTH + in, from, depth, length);
             case TOP -> new Area(from, -in - depth, length, depth);
-            case BOTTOM -> new Area(from, HEIGHT + in, length, depth);
+            case BOTTOM -> new Area(from, height + in, length, depth);
         };
     }
 
@@ -55,7 +68,7 @@ public final class BookLayout {
 
     /** The tab for the settings is set apart at the end. */
     public static Area lastTab(TabSide side) {
-        return atEdge(side, (side.isHorizontal() ? WIDTH : HEIGHT) - FIRST_TAB - TAB_LENGTH, TAB_LENGTH, 0, TAB_DEPTH);
+        return atEdge(side, (side.isHorizontal() ? WIDTH : height) - FIRST_TAB - TAB_LENGTH, TAB_LENGTH, 0, TAB_DEPTH);
     }
 
     /** Button in front of the first tab. */

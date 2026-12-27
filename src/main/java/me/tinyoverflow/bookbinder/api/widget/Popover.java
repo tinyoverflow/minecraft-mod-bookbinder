@@ -15,7 +15,7 @@ public final class Popover extends BookOverlay {
     private static final int MARGIN = 8;
 
     private final BookWidget content;
-    private Supplier<Area> anchor = () -> new Area(BookLayout.WIDTH / 2, BookLayout.HEIGHT / 2, 0, 0);
+    private Supplier<Area> anchor = () -> new Area(BookLayout.WIDTH / 2, BookLayout.height() / 2, 0, 0);
     private Runnable prepare = () -> {};
     private Align align = Align.START;
     private int padding = 8;
@@ -86,9 +86,9 @@ public final class Popover extends BookOverlay {
     /** The content can become higher or lower at any time, the width stays. */
     private void place() {
         int width = contentWidth + 2 * padding;
-        int height = Math.min(content.wantedHeight(contentWidth) + 2 * padding, BookLayout.HEIGHT - 2 * MARGIN);
+        int height = Math.min(content.wantedHeight(contentWidth) + 2 * padding, BookLayout.height() - 2 * MARGIN);
         Area from = anchor.get();
-        Area area = centered ? new Area((BookLayout.WIDTH - width) / 2, (BookLayout.HEIGHT - height) / 2, width, height)
+        Area area = centered ? new Area((BookLayout.WIDTH - width) / 2, (BookLayout.height() - height) / 2, width, height)
             : BookLayout.keepInside(new Area(from.x() + align.offset(from.w(), width), from.y() + from.h() + DISTANCE, width, height));
         setArea(area);
         content.setArea(new Area(area.x() + padding, area.y() + padding, contentWidth, height - 2 * padding));

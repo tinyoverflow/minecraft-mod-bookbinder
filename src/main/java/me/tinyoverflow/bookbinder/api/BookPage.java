@@ -48,21 +48,21 @@ public interface BookPage {
 
     /** With a heading that can change. */
     static BookPage left(Supplier<Component> title, BookWidget content) {
-        return new ContentPage(title, content, new Area(14, 32, 176, 172), 101);
+        return new ContentPage(title, content, 14);
     }
 
     /** The same on the right. */
     static BookPage right(Supplier<Component> title, BookWidget content) {
-        return new ContentPage(title, content, new Area(206, 32, 176, 172), 294);
+        return new ContentPage(title, content, 206);
     }
 
     /** Without a heading, so the widget fills the whole page. */
     static BookPage left(BookWidget content) {
-        return new ContentPage(null, content, new Area(14, 10, 176, 194), 101);
+        return new ContentPage(null, content, 14);
     }
 
     /** The same on the right. */
     static BookPage right(BookWidget content) {
-        return new ContentPage(null, content, new Area(206, 10, 176, 194), 294);
+        return new ContentPage(null, content, 206);
     }
 }

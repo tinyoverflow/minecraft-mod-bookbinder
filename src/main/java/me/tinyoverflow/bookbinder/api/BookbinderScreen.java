@@ -26,8 +26,8 @@ import net.minecraft.sounds.SoundEvents;
 
 /**
  * An open book with tabs at one edge, at the left if the player did not change it.
- * Pages use book coordinates: the origin is the top left corner of the cover, the book is 396 wide and 220 high,
- * and the fold is at 198. On small windows the whole book shrinks.
+ * Pages use book coordinates: the origin is the top left corner of the cover, the book is 396 wide and the fold is at 198.
+ * It is between 220 and 320 high, depending on the window, see {@link #getBookHeight}. On small windows the whole book shrinks.
  */
 public abstract class BookbinderScreen extends Screen {
     private static final int FOLD = BookLayout.WIDTH / 2;
@@ -50,6 +50,8 @@ public abstract class BookbinderScreen extends Screen {
 
     /** What looks out from behind the book. */
     private final NoteStack note = new NoteStack();
+    /** How high the player allows it to be. */
+    private int highest;
     /** Decided when the book opens, so it never moves afterwards. */
     private boolean hasNote;
 
@@ -194,19 +196,30 @@ public abstract class BookbinderScreen extends Screen {
             opens = true;
         }
         strip.reveal(tab);
-        int guiScale = minecraft.getWindow().getGuiScale();
         if (!shown) hasNote = tabs.stream().anyMatch(it -> noteOf(it) != null);
-        BookPlace place = BookPlace.of(width, height, guiScale, hasNote, strip.isNeeded() ? Config.get().tabSide() : null);
-        scale = place.scale();
-        originX = place.x();
-        originY = place.y();
-        note.place(place.noteWidth(), place.noteLeft(), scale * guiScale);
+        place();
         fields.clear();
         widgetBoxes.clear();
         initBook();
         shown = true;
         if (opens) tabOpened(tab);
         updateFields();
+    }
+
+    private void place() {
+        int guiScale = minecraft.getWindow().getGuiScale();
+        highest = Config.get().bookHeight().getHighest();
+        BookPlace place = BookPlace.of(width, height, guiScale, hasNote, strip.isNeeded() ? Config.get().tabSide() : null, highest);
+        scale = place.scale();
+        originX = place.x();
+        originY = place.y();
+        BookLayout.setHeight(place.height());
+        note.place(place.noteWidth(), place.noteLeft(), scale * guiScale);
+    }
+
+    /** Height of the open book, from 220 to 320. Only needed for pages that place everything themselves, it can change at any time. */
+    public static int getBookHeight() {
+        return BookLayout.height();
     }
 
     @Override
@@ -298,7 +311,7 @@ public abstract class BookbinderScreen extends Screen {
 
     private List<Part> parts(BookTab tab) {
         var all = new ArrayList<Part>();
-        var book = new Area(0, 0, BookLayout.WIDTH, BookLayout.HEIGHT);
+        var book = new Area(0, 0, BookLayout.WIDTH, BookLayout.height());
         for (BookWidget widget : tab.left().widgets()) collect(widget, book, all);
         for (BookWidget widget : tab.right().widgets()) collect(widget, book, all);
         if (tab == this.tab) all.addAll(noteParts());
@@ -385,6 +398,8 @@ public abstract class BookbinderScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+        // The player can change it in the settings, which are a book too.
+        if (highest != Config.get().bookHeight().getHighest()) place();
         updateFields();
         BookSkin skin = Skins.active();
         List<BookOverlay> above = showing();

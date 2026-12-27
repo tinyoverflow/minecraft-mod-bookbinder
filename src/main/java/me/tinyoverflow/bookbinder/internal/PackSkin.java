@@ -76,7 +76,7 @@ public final class PackSkin implements BookSkin {
 
     @Override
     public void background(GuiGraphicsExtractor g, int x, int y) {
-        draw(g, PANEL, x, y, BookLayout.WIDTH, BookLayout.HEIGHT);
+        draw(g, PANEL, x, y, BookLayout.WIDTH, BookLayout.height());
     }
 
     @Override

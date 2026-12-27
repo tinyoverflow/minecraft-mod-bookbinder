@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.BookIcon;
 import me.tinyoverflow.bookbinder.api.BookPage;
+import me.tinyoverflow.bookbinder.api.BookbinderScreen;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
 import me.tinyoverflow.bookbinder.api.Pen;
 import me.tinyoverflow.bookbinder.api.SearchQuery;
@@ -29,12 +30,13 @@ import net.minecraft.network.chat.Component;
 /** The open chapter of a mod: search and categories at the left, and the settings of the chosen category at the right. */
 final class ChapterPages implements Pages {
     private static final int CENTER = 101;
-    private static final Area RIGHT = new Area(206, 32, 176, 172);
 
     private final ModEntry mod;
     private final SettingsChapter chapter;
     private final List<BookWidget> leftWidgets = new ArrayList<>();
     private final EntryView<SettingsCategory> list;
+    /** Null if this book has no table of contents. */
+    private final TextButton all;
     private final Map<SettingsCategory, BookPage> pages = new HashMap<>();
     private final Map<SettingsCategory, Column> columns = new HashMap<>();
     private final Map<Setting<?>, Setting.Row<?>> rows = new HashMap<>();
@@ -52,14 +54,23 @@ final class ChapterPages implements Pages {
         this.chapter = chapter;
         leftWidgets.add(new IconButton(14, 8, BookIcon.PREVIOUS, Component.translatable(contents == null ? "bookbinder.settings.contents" : "bookbinder.settings.back"), back));
         leftWidgets.add(new SearchField(new Area(14, 29, 176, 16), Component.translatable("bookbinder.settings.search"), this::search));
-        int bottom = contents == null ? 204 : 182;
-        list = new EntryView<SettingsCategory>(new Area(14, 51, 176, bottom - 51), this::look, this::choose).setGap(2).setEntryHeight(17);
+        list = new EntryView<SettingsCategory>(new Area(14, 51, 176, 100), this::look, this::choose).setGap(2).setEntryHeight(17);
         if (chapter.getCategories().stream().anyMatch(it -> it.getGroup() != null)) {
             list.setGroups(it -> it.getGroup() == null ? null : it.getGroup().getString(), it -> new TextLine(it.getGroup()).setStyle(TextStyle.MUTED).setHeight(Length.fixed(13)));
         }
         leftWidgets.add(list);
-        if (contents != null) leftWidgets.add(new TextButton(new Area(14, 187, 176, 17), Component.translatable("bookbinder.settings.all"), ButtonStyle.NORMAL, contents));
+        all = contents == null ? null : new TextButton(Component.translatable("bookbinder.settings.all"), ButtonStyle.NORMAL, contents);
+        if (all != null) leftWidgets.add(all);
+        place();
         search(SearchQuery.EMPTY);
+    }
+
+    /** The book can become higher or lower at any time. */
+    private void place() {
+        int bottom = BookbinderScreen.getBookHeight() - 16;
+        if (all != null) all.setArea(new Area(14, bottom - 17, 176, 17));
+        var area = new Area(14, 51, 176, bottom - 51 - (all == null ? 0 : 22));
+        if (!area.equals(list.getArea())) list.setArea(area);
     }
 
     private EntryView.Entry look(SettingsCategory category) {
@@ -136,7 +147,7 @@ final class ChapterPages implements Pages {
 
     /** The setting below the mouse stays chosen until it is another one. */
     private void follow(Pen pen) {
-        if (!pen.hovers(RIGHT) || !columns.containsKey(category)) return;
+        if (!pen.hovers(new Area(206, 32, 176, BookbinderScreen.getBookHeight() - 48)) || !columns.containsKey(category)) return;
         for (Setting<?> setting : hits(category)) if (pen.hovers(row(setting).widget().getArea())) selected = setting;
     }
 
@@ -149,6 +160,7 @@ final class ChapterPages implements Pages {
 
         @Override
         public List<BookWidget> widgets() {
+            place();
             return leftWidgets;
         }
     };

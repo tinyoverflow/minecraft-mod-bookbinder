@@ -30,6 +30,7 @@ public final class Config {
     private boolean animations;
     private AllMods allMods;
     private TabSide tabSide;
+    private BookHeight bookHeight;
     private final Map<String, TabOrder> tabOrders = new HashMap<>();
     private final Set<String> toastsDisabled = new TreeSet<>();
 
@@ -53,6 +54,8 @@ public final class Config {
         allMods = all == null ? AllMods.AUTOMATIC : all;
         TabSide side = stored.has("tabs") ? parse(TabSide.values(), stored.get("tabs").getAsString()) : null;
         tabSide = side == null ? TabSide.LEFT : side;
+        BookHeight height = stored.has("bookHeight") ? parse(BookHeight.values(), stored.get("bookHeight").getAsString()) : null;
+        bookHeight = height == null ? BookHeight.AUTOMATIC : height;
         tabOrders.clear();
         if (stored.has("books")) for (var book : stored.getAsJsonObject("books").entrySet()) {
             var order = book.getValue().getAsJsonObject();
@@ -131,6 +134,16 @@ public final class Config {
     public void setTabSide(TabSide side) {
         tabSide = side;
         file.get().addProperty("tabs", side.name());
+        file.save();
+    }
+
+    public BookHeight bookHeight() {
+        return bookHeight;
+    }
+
+    public void setBookHeight(BookHeight height) {
+        bookHeight = height;
+        file.get().addProperty("bookHeight", height.name());
         file.save();
     }
 

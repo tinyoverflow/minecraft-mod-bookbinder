@@ -20,6 +20,10 @@ public final class PaperSkin implements BookSkin {
     private static final int CRUMPLES = 6;
     private static final int CRUMPLE_SIZE = 256;
 
+    /** The picture is as high as the largest book. A smaller one leaves out what is below this line. */
+    private static final int CUT = 110;
+    private static final int PICTURE = 512;
+
     private final String variant;
     private final boolean dark;
     private final Identifier book;
@@ -80,7 +84,15 @@ public final class PaperSkin implements BookSkin {
 
     @Override
     public void background(GuiGraphicsExtractor g, int x, int y) {
-        g.blit(RenderPipelines.GUI_TEXTURED, book, x, y, 0f, 0f, BookLayout.WIDTH, BookLayout.HEIGHT, 512, 256);
+        book(g, x, y, 0, 0, BookLayout.WIDTH, BookLayout.height(), -1);
+    }
+
+    /** A part of the book, {@code partX} and {@code partY} are in the book. */
+    private void book(GuiGraphicsExtractor g, int x, int y, int partX, int partY, int w, int h, int color) {
+        int above = Math.clamp(CUT - partY, 0, h);
+        int left = BookLayout.MAX_HEIGHT - BookLayout.height();
+        if (above > 0) g.blit(RenderPipelines.GUI_TEXTURED, book, x, y, partX, partY, w, above, PICTURE, PICTURE, color);
+        if (above < h) g.blit(RenderPipelines.GUI_TEXTURED, book, x, y + above, partX, partY + above + left, w, h - above, PICTURE, PICTURE, color);
     }
 
     /** Lists are written directly on the paper. */
@@ -177,7 +189,7 @@ public final class PaperSkin implements BookSkin {
         int alpha = (int) Math.round(255 * strength) << 24;
         if (ground == BookGround.NOTE) g.fill(x, y, x + w, y + h, alpha | note & 0xffffff);
         // The same part of the picture, so its pattern does not show where the cover ends.
-        else g.blit(RenderPipelines.GUI_TEXTURED, book, x, y, x, y, w, h, 512, 256, alpha | 0xffffff);
+        else book(g, x, y, x, y, w, h, alpha | 0xffffff);
     }
 
     @Override public int getColor(BookColor color) { return rgb(dark ? color.getDark() : color.getLight()); }

@@ -44,4 +44,16 @@ class BookLayoutTest {
     private static boolean overlap(Area a, Area b) {
         return a.x() < b.x() + b.w() && b.x() < a.x() + a.w() && a.y() < b.y() + b.h() && b.y() < a.y() + a.h();
     }
+
+    @Test void aHigherBookHasMoreTabs() {
+        assertEquals(6, BookLayout.tabs(TabSide.LEFT));
+        assertEquals(12, BookLayout.tabs(TabSide.TOP));
+        BookLayout.setHeight(320);
+        try {
+            assertEquals(9, BookLayout.tabs(TabSide.LEFT));
+            assertEquals(new Area(-25, 278, 25, 26), BookLayout.lastTab(TabSide.LEFT));
+        } finally {
+            BookLayout.setHeight(220);
+        }
+    }
 }

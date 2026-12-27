@@ -194,6 +194,7 @@ public abstract class BookbinderScreen extends net.minecraft.client.gui.screens.
     public final Area getTabArea(net.minecraft.resources.Identifier)
     public final BookTab getTab()
     public final void openTab(BookTab)
+    public static int getBookHeight()
     public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,float)
     public void removed()
 

@@ -15,7 +15,7 @@ import javax.imageio.ImageIO;
  */
 public class GenerateTextures {
     static final Path GUI = Path.of("src/main/resources/assets/bookbinder/textures/gui");
-    static final int W = 396, H = 220;
+    static final int W = 396, H = 320;
     static final int SHINE = 0x30FFFFFF;
     /** The number of patterns is also in PaperSkin. */
     static final int CRUMPLES = 6, CRUMPLE_SIZE = 256;
@@ -122,7 +122,7 @@ public class GenerateTextures {
     }
 
     static BufferedImage book(Theme t) {
-        var image = new BufferedImage(512, 256, BufferedImage.TYPE_INT_ARGB);
+        var image = new BufferedImage(512, 512, BufferedImage.TYPE_INT_ARGB);
         var g = image.createGraphics();
         // Leather cover with brass corners
         rect(g, t.outline, 1, 0, W - 2, H);
@@ -152,7 +152,7 @@ public class GenerateTextures {
         }
         // Paper grain with a fixed seed
         long s = left ? 7 : 19;
-        for (int i = 0; i < 150; i++) {
+        for (int i = 0; i < 225; i++) {
             s = (s * 16807) % 2147483647L;
             int px = (int) (x + 3 + s % (w - 8));
             s = (s * 16807) % 2147483647L;

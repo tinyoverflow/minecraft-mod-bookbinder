@@ -16,14 +16,11 @@ final class NoteStack {
     /** Each sheet is this much further to the right and to the bottom than the one above. */
     private static final int STEP = 2;
     private static final int TOP = 14;
-    private static final int HEIGHT = 190;
     /** So much is behind the book, more than the spring swings too far. */
     private static final int HIDDEN = 50;
     private static final int LINE = 10;
     /** From one tab to the next, more than any note has sheets. */
     private static final int TAB = 1_000_000;
-
-    private static final Area OPEN = new Area(14, TOP, 178, HEIGHT);
 
     private final Spring slide = new Spring(0);
     private int width;
@@ -50,6 +47,16 @@ final class NoteStack {
         this.pixel = pixel;
         if (width > 0) open = false;
         before = null;
+    }
+
+    /** As high as the pages, almost. */
+    private static int height() {
+        return BookLayout.height() - 30;
+    }
+
+    /** Where it lies on the page. */
+    private static Area open() {
+        return new Area(14, TOP, 178, height());
     }
 
     /** How many sheets are visible if there are {@code left} with the one on top. */
@@ -110,9 +117,10 @@ final class NoteStack {
         if (!there) return false;
         if (width > 0) {
             double away = left ? -x : x - BookLayout.WIDTH;
-            return away >= 0 && away < width + 2 * STEP && y >= TOP && y < TOP + HEIGHT + 2 * STEP;
+            return away >= 0 && away < width + 2 * STEP && y >= TOP && y < TOP + height() + 2 * STEP;
         }
-        return open && x >= OPEN.x() - 2 && x < OPEN.x() + OPEN.w() + 2 && y >= OPEN.y() - 2 && y < OPEN.y() + OPEN.h() + 2;
+        Area lying = open();
+        return open && x >= lying.x() - 2 && x < lying.x() + lying.w() + 2 && y >= lying.y() - 2 && y < lying.y() + lying.h() + 2;
     }
 
     /** What gets input at the moment. */
@@ -126,7 +134,7 @@ final class NoteStack {
 
     /** The part for everything that is written on a sheet. */
     Area getPaper() {
-        return width > 0 ? new Area((left ? -width : BookLayout.WIDTH) + 9, TOP + 12, width - 18, HEIGHT - 22) : new Area(OPEN.x() + 11, TOP + 12, OPEN.w() - 22, HEIGHT - 22);
+        return width > 0 ? new Area((left ? -width : BookLayout.WIDTH) + 9, TOP + 12, width - 18, height() - 22) : new Area(open().x() + 11, TOP + 12, open().w() - 22, height() - 22);
     }
 
     // Drawing
@@ -143,13 +151,13 @@ final class NoteStack {
             drawCorner(pen);
             return;
         }
-        Area sheet = new Area(left ? -width : BookLayout.WIDTH - HIDDEN, TOP, width + HIDDEN, HEIGHT);
+        Area sheet = new Area(left ? -width : BookLayout.WIDTH - HIDDEN, TOP, width + HIDDEN, height());
         float moved = side() * round((slide.getValue() - 1) * (width + 12));
         draw(isReady() ? pen : still, sheet, moved, delta);
     }
 
     void drawOpen(Pen pen, Pen still, float delta) {
-        if (open) draw(isReady() ? pen : still, OPEN, 0, delta);
+        if (open) draw(isReady() ? pen : still, open(), 0, delta);
     }
 
     /** Where away from the book is. */

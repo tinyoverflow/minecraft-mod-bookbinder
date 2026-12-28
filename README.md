@@ -15,13 +15,14 @@ Players do not install Bookbinder. Every mod that uses it carries it inside its 
 - **Pages in XML:** describe a page in a file and bind it to your model.
 - **Mobs, players, blocks and items** in 3D, which the player can turn.
 - **Notes** next to the book, and **toasts** that match it.
+- **Selections:** the player marks out a box of blocks in the world and pulls it into shape.
 - **Settings:** a finished book for the settings of your mod, with or without Mod Menu.
 
 | Mobs and players | Blocks and items |
 | --- | --- |
 | ![A list of mobs on the left page and a big creeper on the right](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-bookbinder/main/gallery/figures.png) | ![A list of blocks and items on the left page and a big furnace on the right](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-bookbinder/main/gallery/exhibits.png) |
 
-These mods use it: [Stashbook](https://github.com/tinyoverflow/minecraft-mod-stashbook) and [Pulseline](https://github.com/tinyoverflow/minecraft-mod-pulseline).
+These mods use it: [Stashbook](https://github.com/tinyoverflow/minecraft-mod-stashbook), [Pulseline](https://github.com/tinyoverflow/minecraft-mod-pulseline) and [Buildbook](https://github.com/tinyoverflow/minecraft-mod-buildbook).
 
 ## Using it in your mod
 
@@ -42,7 +43,7 @@ In your `fabric.mod.json`, require at least the version you build against:
 
 ```json
 "depends": {
-  "bookbinder": ">=0.3.0"
+  "bookbinder": ">=0.4.0"
 }
 ```
 
@@ -273,6 +274,31 @@ Toasts.show(toast.progress(1));
 - You can call `Toasts` from any thread and at any time, even while the game is starting. Minecraft only knows its items once a world was joined, before that `icon(Items.…)` is left out and a `new ItemStack(…)` throws. A sprite always works.
 - At most 20 toasts of each mod wait, more are dropped.
 - Position, time and turning off the toasts of single mods are up to the player and shared by all mods. They are in the first chapter of the [settings](#settings).
+
+## Selecting blocks in the world
+
+![Flying above an unfinished house, with a green frame and golden handles around it](https://raw.githubusercontent.com/tinyoverflow/minecraft-mod-bookbinder/main/gallery/selection.jpg)
+
+Let the player mark out a box of blocks. They choose two corners and the height, and then pull at the handles until it fits:
+
+```java
+Selection.of(Component.literal("Building site"))
+    .allow(box -> box.width() <= 64 && box.depth() <= 64)
+    .onDone(box -> save(box))
+    .onCancel(() -> client.gui.setScreen(new MyBook()))
+    .start();
+```
+
+- The view leaves the player and flies while they choose. With `flying(false)` they stay on foot.
+- `box(…)` skips the corners, so that they can change a box they chose before. `Selection.isInReach(…)` says if it is close enough.
+- A note at the top of the screen says what to do. Hide what your mod draws there while `Selection.getActive()` is not null.
+- Damage, another world, or `Selection.stop()` ends it, and then neither `onDone` nor `onCancel` is called.
+
+The handles are two [Blockbench](https://www.blockbench.net) projects with their textures and animations: [`corner.bbmodel` and `side.bbmodel`](https://github.com/tinyoverflow/minecraft-mod-bookbinder/tree/main/src/main/resources/assets/bookbinder/blockbench). Resource packs can replace them at the same place, `assets/bookbinder/blockbench/`:
+
+- The animation `show` plays when the player looks at a handle, and `hide` when they look away. Both have to be there.
+- Bookbinder uses cubes, groups and keyframes for position, rotation and scale. Keyframes need plain numbers, not formulas.
+- Textures have to be saved inside of the project, which is what Blockbench does unless you turn it off.
 
 ## Settings
 

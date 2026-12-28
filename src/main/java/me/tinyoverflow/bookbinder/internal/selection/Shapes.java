@@ -3,6 +3,7 @@ package me.tinyoverflow.bookbinder.internal.selection;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import me.tinyoverflow.bookbinder.internal.BookbinderClient;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
@@ -21,6 +22,9 @@ import net.minecraft.world.phys.Vec3;
 /** Solid things in the world with a texture and the light around them. Unlike gizmos they hide what is behind them, also water. */
 final class Shapes {
     private static final Identifier WHITE = BookbinderClient.id("textures/selection/plain.png");
+
+    /** Still far enough away that the camera does not cut it off. */
+    private static final double NEAR = .1;
 
     /** The place in the texture of each corner is from 0 to 1. */
     record Corners(Vec3[] points, float[] u, float[] v) {}
@@ -44,10 +48,19 @@ final class Shapes {
     }
 
     /** Shines through everything. */
-    static void addGhost(Corners corners, Identifier texture, int color, double alpha) {
+    static void addGhost(Corners corners, Identifier texture, int color, double alpha, double white) {
         // Minecraft only draws those on top if there is a gizmo among them, so this is one that nobody sees.
         if (ghosts.isEmpty()) Gizmos.point(corners.points[0], 0, 0).setAlwaysOnTop();
-        ghosts.add(new Face(corners, texture, (int) (alpha * 255) << 24 | color & 0xffffff, LightCoordsUtil.FULL_BRIGHT, 0));
+        ghosts.add(new Face(corners, texture, (int) (alpha * 255) << 24 | color & 0xffffff, LightCoordsUtil.FULL_BRIGHT, white));
+    }
+
+    /**
+     * Hides everything. It is drawn much smaller and nearer, which looks the same,
+     * but also other mods and shaders that draw something later see that it is in front of it.
+     */
+    static void addOnTop(Corners corners, Vec3 eye, Identifier texture, int color, double white) {
+        var points = Arrays.stream(corners.points).map(it -> eye.lerp(it, NEAR)).toArray(Vec3[]::new);
+        addGhost(new Corners(points, corners.u, corners.v), texture, color, 1, white);
     }
 
     /** Without a texture, always bright. */

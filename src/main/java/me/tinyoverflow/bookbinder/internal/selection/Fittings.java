@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import me.tinyoverflow.bookbinder.api.Animations;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,13 +19,15 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 
-/** The handles of a selection: a knot with an arrow along each edge at the corners, and a plate on each side. */
+/** The handles of a selection: a knot with an arrow along each edge at the corners, a plate on each side, and in the middle a grip and a ring. */
 final class Fittings {
     private static final int GLOW = 0xb4ffcf;
     /** Blocks for each unit of Blockbench. */
     private static final double PIXEL = 1 / 16.0;
     /** Up to here a handle always has the same size, further away it grows a little, but still looks smaller. */
     private static final double NEAR = 10;
+    /** Blocks from the middle of the ring to its edge. */
+    private static final double RADIUS = 22 * PIXEL;
 
     /** 0 is untouched, 1 is below the mouse. */
     private final Map<Handle, Double> glowing = new HashMap<>();
@@ -33,6 +36,14 @@ final class Fittings {
     private final HandleModel corner = HandleModel.load("corner");
     /** It lies on the ground at 0, 0, 0, and its upper side is outside. */
     private final HandleModel side = HandleModel.load("side");
+    /** Its middle is at 0, 0, 0. */
+    private final HandleModel middle = HandleModel.load("middle");
+    /** Goes up from the middle. */
+    private final HandleModel arrow = HandleModel.load("arrow");
+    /** Lies flat around 0, 0, 0. */
+    private final HandleModel ring = HandleModel.load("ring");
+    /** How far the ring still has to turn, clockwise. */
+    private double spin;
     /** What the player pulls at, or did until a moment ago. */
     private Handle focused;
     /** Seconds since the click. */
@@ -47,6 +58,9 @@ final class Fittings {
         focus = 1;
     }
 
+    /** The ring follows a turn. */
+    void spin(int quarters) { spin = Animations.areEnabled() ? spin + quarters * Math.PI / 2 : 0; }
+
     private static double pick(int side, double min, double max) {
         return side < 0 ? min : side > 0 ? max : (min + max) / 2;
     }
@@ -55,8 +69,9 @@ final class Fittings {
         return new Vec3(pick(handle.x(), box.minX, box.maxX), pick(handle.y(), box.minY, box.maxY), pick(handle.z(), box.minZ, box.maxZ));
     }
 
-    /** 1 is the usual size. On a thin box there is less room. */
+    /** 1 is the usual size. On a thin box there is less room, but what is in the middle can be seen through everything. */
     private static double size(Handle handle, AABB box, Vec3 eye) {
+        if (!handle.isSize()) return Math.max(1, Math.sqrt(place(handle, box).distanceTo(eye) / NEAR)) * 1.25;
         double room = Double.MAX_VALUE;
         if (handle.isCorner() || handle.x() == 0) room = Math.min(room, box.getXsize());
         if (handle.isCorner() || handle.y() == 0) room = Math.min(room, box.getYsize());
@@ -64,8 +79,16 @@ final class Fittings {
         return Math.min(Math.max(1, Math.sqrt(place(handle, box).distanceTo(eye) / NEAR)), room);
     }
 
-    /** The handle the player looks at, null if there is none. */
-    static Handle find(AABB box, Sight sight) {
+    /**
+     * The handle the player looks at, null if there is none.
+     * @param placing whether it can be moved and turned
+     * @param before the arrows in the middle are only there while the player looks at one of them, or at the grip
+     */
+    static Handle find(AABB box, Sight sight, boolean placing, Handle before) {
+        if (placing) {
+            var found = findInside(box, sight, before);
+            if (found != null) return found;
+        }
         Handle best = null;
         double least = Double.MAX_VALUE;
         for (Handle handle : Handle.ALL) {
@@ -79,12 +102,38 @@ final class Fittings {
         return best;
     }
 
+    /** It can be seen through everything, so it comes first. */
+    private static Handle findInside(AABB box, Sight sight, Handle before) {
+        Vec3 middle = place(Handle.MIDDLE, box);
+        double size = size(Handle.MIDDLE, box, sight.eye());
+        double around = size / middle.distanceTo(sight.eye());
+        if (sight.miss(middle) < Math.max(.28 * around, .02)) return Handle.MIDDLE;
+        Handle best = null;
+        double least = Math.max(.16 * around, .012);
+        if (before != null && before.kind() == Handle.Kind.MOVE) for (Handle arrow : Handle.ARROWS) {
+            Vec3 way = new Vec3(arrow.x(), arrow.y(), arrow.z());
+            for (int i = 2; i <= 8; i++) {
+                double miss = sight.miss(middle.add(way.scale(size * i / 8)));
+                if (miss >= least) continue;
+                least = miss;
+                best = arrow;
+            }
+        }
+        // The arrow towards the player is in front of the ring, so the nearer one counts.
+        for (int i = 0; i < 128; i++) {
+            double angle = i * Math.PI / 64;
+            if (sight.miss(middle.add(Math.cos(angle) * RADIUS * size, 0, Math.sin(angle) * RADIUS * size)) < least) return Handle.RING;
+        }
+        return best;
+    }
+
     /**
      * @param active the handle below the mouse or in the hand, null if there is none
      * @param held whether it is in the hand
+     * @param placing whether it can be moved and turned
      * @param sees whether nothing is between the player and a place
      */
-    void draw(AABB box, Handle active, boolean held, Vec3 eye, Predicate<Vec3> sees, BlockAndLightGetter level, double seconds) {
+    void draw(AABB box, Handle active, boolean held, boolean placing, Vec3 eye, Predicate<Vec3> sees, BlockAndLightGetter level, double seconds) {
         for (Handle handle : Handle.ALL) {
             double goal = handle.equals(active) ? 1 : 0;
             double glow = glowing.merge(handle, goal, (now, it) -> now + (goal - now) * (1 - Math.exp(-seconds * 16)));
@@ -95,13 +144,32 @@ final class Fittings {
             var pose = players.computeIfAbsent(handle, it -> new HandleModel.Player(look)).play(handle.equals(active), seconds);
             draw(look, pose, handle, box, at, eye, size * PIXEL, glow, light(level, at, glow), isHidden(handle, at, size, sees));
         }
-        if (focused == null) return;
+        if (placing) drawInside(box, active, eye, seconds);
+        if (focused == null || !focused.isSize()) return;
         age += seconds;
         // After a short click the wave still reaches the edge.
         if (age > Wave.SECONDS && !(held && focused.equals(active))) focus -= seconds * 5;
         if (focus <= 0) focused = null;
         else if (focused.isCorner()) drawEdges(focused, box.inflate(.01), Math.min(age / Wave.SECONDS, 1), focus);
         else new Wave(focused, box, eye, age, focus).draw();
+    }
+
+    /** Always on top, because it is in the middle of a building. */
+    private void drawInside(AABB box, Handle active, Vec3 eye, double seconds) {
+        spin *= Math.exp(-seconds * 14);
+        boolean moves = active != null && active.kind() == Handle.Kind.MOVE;
+        Vec3 at = place(Handle.MIDDLE, box);
+        double pixel = size(Handle.MIDDLE, box, eye) * PIXEL;
+        drawInside(middle, Handle.MIDDLE, moves, active, at, eye, pixel, seconds);
+        for (Handle handle : Handle.ARROWS) drawInside(arrow, handle, moves, active, at, eye, pixel, seconds);
+        drawInside(ring, Handle.RING, Handle.RING.equals(active), active, at, eye, pixel, seconds);
+    }
+
+    private void drawInside(HandleModel look, Handle handle, boolean shown, Handle active, Vec3 at, Vec3 eye, double pixel, double seconds) {
+        double goal = handle.equals(active) ? 1 : 0;
+        double glow = glowing.merge(handle, goal, (now, it) -> now + (goal - now) * (1 - Math.exp(-seconds * 16)));
+        var pose = players.computeIfAbsent(handle, it -> new HandleModel.Player(look)).play(shown, seconds);
+        draw(look, pose, handle, null, at, eye, pixel, glow, 0, true);
     }
 
     /** Whether a part of it is behind something. */
@@ -140,14 +208,19 @@ final class Fittings {
     }
 
     /** From the directions of the model to those of the world. */
-    private static Vector3d turn(Handle handle, Vector3d it) {
+    private Vector3d turn(Handle handle, Vector3d it) {
+        if (handle.kind() == Handle.Kind.TURN) return it.rotateY(spin);
+        if (handle.equals(Handle.MIDDLE)) return it;
         if (handle.isCorner()) return it.mul(-handle.x(), handle.y(), -handle.z());
         if (handle.x() != 0) return it.set(it.y * handle.x(), -it.z, it.x);
         return handle.y() != 0 ? it.mul(1, handle.y(), 1) : it.set(it.x, -it.z, it.y * handle.z());
     }
 
-    /** @param pixel blocks for each unit of the model */
-    private static void draw(HandleModel look, AnimatedModel.Pose pose, Handle handle, AABB box, Vec3 at, Vec3 eye, double pixel, double glow, int light, boolean hidden) {
+    /**
+     * @param box null if it is not on one
+     * @param pixel blocks for each unit of the model
+     */
+    private void draw(HandleModel look, AnimatedModel.Pose pose, Handle handle, AABB box, Vec3 at, Vec3 eye, double pixel, double glow, int light, boolean hidden) {
         var model = look.model();
         var moves = model.move(pose);
         List<Vector3d[]> placed = new ArrayList<>();
@@ -177,8 +250,12 @@ final class Fittings {
             int color = ARGB.color(shade, shade, shade);
             var corners = new Shapes.Corners(points, face.u(), face.v());
             var texture = look.textures().get(face.texture());
+            if (box == null) {
+                Shapes.addOnTop(corners, eye, texture, color, glow * .25);
+                continue;
+            }
             Shapes.add(corners, texture, color, light, glow * .15);
-            if (hidden) Shapes.addGhost(corners, texture, color, .35 + .3 * glow);
+            if (hidden) Shapes.addGhost(corners, texture, color, .35 + .3 * glow, 0);
         }
     }
 

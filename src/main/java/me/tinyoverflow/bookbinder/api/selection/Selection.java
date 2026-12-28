@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * Lets the player mark out a box of blocks in the world. They choose two corners and the height, and then pull at the handles until it fits.
- * Starts with {@link #start}, and there is only one at a time. Immutable, every method that changes something returns a changed copy.
+ * Or they place something with a fixed size, see {@link #placing}. Starts with {@link #start}, and there is only one at a time. Immutable, every method that changes something returns a changed copy.
  *
  * <p>Damage, another world, or something else that takes the camera ends it. Then neither {@link #onDone} nor {@link #onCancel} is called.
  */
@@ -17,11 +17,14 @@ public final class Selection {
     private final Component title;
     private BlockBox box;
     private BlockBox previous;
+    private Placement placement;
     private boolean flies = true;
     private Predicate<BlockBox> rule = it -> true;
     private BooleanSupplier wanted = () -> true;
     private Consumer<BlockBox> onDone = it -> {};
     private Runnable onCancel = () -> {};
+    private Consumer<Placement> onChange = it -> {};
+    private Consumer<Placement> onPlaced = it -> {};
 
     private Selection(Component title) {
         this.title = Objects.requireNonNull(title, "title");
@@ -36,11 +39,14 @@ public final class Selection {
         var copy = new Selection(title);
         copy.box = box;
         copy.previous = previous;
+        copy.placement = placement;
         copy.flies = flies;
         copy.rule = rule;
         copy.wanted = wanted;
         copy.onDone = onDone;
         copy.onCancel = onCancel;
+        copy.onChange = onChange;
+        copy.onPlaced = onPlaced;
         return copy;
     }
 
@@ -48,6 +54,16 @@ public final class Selection {
     public Selection box(BlockBox box) {
         var copy = copy();
         copy.box = Objects.requireNonNull(box, "box");
+        return copy;
+    }
+
+    /**
+     * Skips the corners, and the player places something with a fixed size: a grip in the middle moves it, a ring turns it, and the other handles cut something off.
+     * Draw it yourself, {@link #onChange} says where. The result comes with {@link #onPlaced}.
+     */
+    public Selection placing(Placement placement) {
+        var copy = copy();
+        copy.placement = Objects.requireNonNull(placement, "placement");
         return copy;
     }
 
@@ -86,6 +102,20 @@ public final class Selection {
         return copy;
     }
 
+    /** Only with {@link #placing}. Called when it starts, and each time the player has moved, turned or cut it. */
+    public Selection onChange(Consumer<Placement> onChange) {
+        var copy = copy();
+        copy.onChange = Objects.requireNonNull(onChange, "onChange");
+        return copy;
+    }
+
+    /** Only with {@link #placing}. Like {@link #onDone}, but it also knows how the box is turned and what was cut off. */
+    public Selection onPlaced(Consumer<Placement> onPlaced) {
+        var copy = copy();
+        copy.onPlaced = Objects.requireNonNull(onPlaced, "onPlaced");
+        return copy;
+    }
+
     /** Called when the player presses Escape. */
     public Selection onCancel(Runnable onCancel) {
         var copy = copy();
@@ -109,9 +139,13 @@ public final class Selection {
     /** Null if the player starts with the corners. */
     public BlockBox getBox() { return box; }
     public BlockBox getPrevious() { return previous; }
+    /** Null if it is not about something with a fixed size. */
+    public Placement getPlacement() { return placement; }
     public boolean isFlying() { return flies; }
     public boolean allows(BlockBox box) { return rule.test(box); }
     public boolean isWanted() { return wanted.getAsBoolean(); }
     public Consumer<BlockBox> getOnDone() { return onDone; }
     public Runnable getOnCancel() { return onCancel; }
+    public Consumer<Placement> getOnChange() { return onChange; }
+    public Consumer<Placement> getOnPlaced() { return onPlaced; }
 }

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import me.tinyoverflow.bookbinder.api.Skins;
 import me.tinyoverflow.bookbinder.api.TextLayout;
 import me.tinyoverflow.bookbinder.api.selection.BlockBox;
+import me.tinyoverflow.bookbinder.api.selection.Placement;
 import me.tinyoverflow.bookbinder.api.selection.Selection;
 import me.tinyoverflow.bookbinder.internal.BookbinderClient;
 import me.tinyoverflow.bookbinder.internal.mixin.CameraAccessor;
@@ -32,7 +33,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Runs a {@link Selection}: two corners on the ground, then the height, and at the end the player can pull at each corner and side.
- * The mouse wheel moves everything block by block.
+ * Something with a fixed size can also be moved and turned. The mouse wheel moves everything block by block.
  */
 public final class SelectionTool {
     private enum Step { FIRST, SECOND, HEIGHT, ADJUST }
@@ -41,6 +42,10 @@ public final class SelectionTool {
     public static final int RANGE = 128;
     /** How far away the corner is if there is nothing in sight. */
     private static final int AHEAD = 8;
+    /** A hand on the mouse is never completely still. */
+    private static final double SAME = .02;
+    /** For a box that can be as large as the player wants. */
+    private static final BlockBox EVERYWHERE = new BlockBox(Integer.MIN_VALUE / 4, Integer.MIN_VALUE / 4, Integer.MIN_VALUE / 4, Integer.MAX_VALUE / 4, Integer.MAX_VALUE / 4, Integer.MAX_VALUE / 4);
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final int WIDTH = 150;
     /** Bright enough to stand out from grass, also with shaders. */
@@ -64,13 +69,26 @@ public final class SelectionTool {
     private static double scrolled;
     /** Null until there is a corner. */
     private static BlockBox box;
+    /** How far the box can go. */
+    private static BlockBox limit;
+    private static int turns;
+    /** What {@link #turned} is about, and how it was before. Otherwise it would end up somewhere else after four turns. */
+    private static Placement unturned;
+    private static Placement turned;
+    private static int turnedBy;
     /** Follows the box smoothly. */
     private static AABB shown;
     private static Fittings fittings;
     private static Handle hovered;
+    /** Where the player looked when the wheel moved a handle away. It stays theirs until they look somewhere else. */
+    private static Vec3 scrolledAt;
+    /** Where they look now. */
+    private static Vec3 direction;
     /** What the player pulls at, and the box and the place where they began. */
     private static Handle held;
-    private static BlockBox heldBox;
+    private static Placement heldStart;
+    /** If they do not pull at the ring, a click is one turn. */
+    private static boolean heldStill;
     private static Vec3 heldAt;
     /** Where they looked at that moment. The height uses the first one too. */
     private static double heldAlong;
@@ -99,6 +117,9 @@ public final class SelectionTool {
     public static Entity getCamera() { return camera; }
     /** What is marked so far, null if there is nothing yet. */
     public static BlockBox getBox() { return box; }
+    /** How far the box can go and how often it is turned, null if it is not something with a fixed size. */
+    public static Placement getPlacement() { return selection == null || selection.getPlacement() == null ? null : current(); }
+    private static Placement current() { return new Placement(box, limit, turns); }
     /** False while the camera is still inside of the player, or almost. */
     public static boolean isPlayerInView() {
         var player = Minecraft.getInstance().player;
@@ -116,18 +137,24 @@ public final class SelectionTool {
         stop();
         selection = chosen;
         level = client.level;
-        box = chosen.getBox();
+        var place = chosen.getPlacement();
+        box = place != null ? place.box() : chosen.getBox();
+        limit = place != null ? place.limit() : EVERYWHERE;
+        turns = place != null ? place.turns() : 0;
+        turned = null;
         step = box == null ? Step.FIRST : Step.ADJUST;
         first = target = aim = null;
         raised = 0;
         scrolled = 0;
         shown = null;
         fittings = new Fittings();
+        scrolledAt = null;
         hovered = held = null;
         tooLarge = false;
         health = client.player.getHealth();
         hurtTime = client.player.hurtTime;
         client.gui.setScreen(null);
+        if (place != null) chosen.getOnChange().accept(place);
         if (!chosen.isFlying()) return;
         before = client.options.getCameraType();
         client.options.setCameraType(CameraType.FIRST_PERSON);
@@ -162,9 +189,10 @@ public final class SelectionTool {
 
     private static void finish() {
         Selection chosen = selection;
-        BlockBox last = box;
+        Placement last = current();
         stop();
-        chosen.getOnDone().accept(last);
+        chosen.getOnDone().accept(last.box());
+        if (chosen.getPlacement() != null) chosen.getOnPlaced().accept(last);
     }
 
     /** Before anything else in a tick can move the camera away. */
@@ -245,9 +273,16 @@ public final class SelectionTool {
         if (steps == 0) return;
         if (step == Step.FIRST || step == Step.HEIGHT) raise(steps);
         if (step != Step.ADJUST || hovered == null) return;
+        scrolledAt = direction;
+        if (hovered.kind() == Handle.Kind.TURN) {
+            heldStill = false;
+            turn(steps);
+            if (held != null) heldStart = current();
+            return;
+        }
         BlockBox before = box;
-        change(hovered.step(box, steps));
-        if (held != null && !box.equals(before)) heldBox = hovered.step(heldBox, steps);
+        change(hovered.step(current(), steps));
+        if (held != null && !box.equals(before)) heldStart = hovered.step(heldStart, steps);
     }
 
     /** Moves what the player would choose now up or down, but never out of the world. */
@@ -266,33 +301,67 @@ public final class SelectionTool {
     }
 
     /** Only if it is still in the world and not too large. */
-    private static void change(BlockBox wanted) {
-        var next = new BlockBox(wanted.minX(), Math.clamp(wanted.minY(), level.getMinY(), level.getMaxY()), wanted.minZ(), wanted.maxX(), Math.clamp(wanted.maxY(), level.getMinY(), level.getMaxY()), wanted.maxZ());
-        tooLarge = isTooLarge(next);
-        if (!tooLarge) box = next;
+    private static void change(Placement wanted) {
+        BlockBox it = wanted.box();
+        if (it.minX() - wanted.limit().minX() == box.minX() - limit.minX() && it.height() == box.height() && !wanted.limit().equals(limit)) {
+            // It keeps its size, so it stops at the end of the world.
+            int up = Math.max(level.getMinY() - it.minY(), 0);
+            wanted = wanted.moved(0, up > 0 ? up : Math.min(level.getMaxY() - it.maxY(), 0), 0);
+        } else {
+            wanted = wanted.withBox(new BlockBox(it.minX(), Math.clamp(it.minY(), level.getMinY(), level.getMaxY()), it.minZ(), it.maxX(), Math.clamp(it.maxY(), level.getMinY(), level.getMaxY()), it.maxZ()));
+        }
+        tooLarge = isTooLarge(wanted.box());
+        if (tooLarge || wanted.equals(current())) return;
+        box = wanted.box();
+        limit = wanted.limit();
+        turns = wanted.turns();
+        if (selection.getPlacement() != null) selection.getOnChange().accept(wanted);
+    }
+
+    private static void turn(int quarters) {
+        if (!current().equals(turned)) {
+            unturned = current();
+            turnedBy = 0;
+        }
+        turnedBy = Math.floorMod(turnedBy + quarters, 4);
+        fittings.spin(quarters);
+        change(unturned.turned(turnedBy));
+        turned = current();
     }
 
     private static boolean isTooLarge(BlockBox box) { return !selection.allows(box); }
 
     private static void pull(Minecraft client, Sight sight) {
         if (held != null && !client.options.keyAttack.isDown()) {
+            if (heldStill && held.kind() == Handle.Kind.TURN) turn(1);
             held = null;
             tooLarge = false;
         }
+        direction = sight.direction();
         if (held == null) {
-            hovered = Fittings.find(boundsOf(box), sight);
+            if (scrolledAt != null && scrolledAt.distanceTo(direction) < SAME) return;
+            scrolledAt = null;
+            hovered = Fittings.find(boundsOf(box), sight, selection.getPlacement() != null, hovered);
             if (hovered == null) tooLarge = false;
             return;
         }
-        if (held.isCorner()) {
+        if (held.kind() == Handle.Kind.TURN) {
+            double angle = angle(sight);
+            if (Double.isNaN(angle)) return;
+            int quarters = (int) Math.round(Math.IEEEremainder(angle - heldAlong, 2 * Math.PI) / (Math.PI / 2));
+            int by = Math.floorMod(quarters - (turns - heldStart.turns()), 4);
+            if (by == 0) return;
+            heldStill = false;
+            turn(by == 3 ? -1 : by);
+        } else if (held.isFree()) {
             Vec3 place = follow(sight);
             if (place == null) return;
-            change(held.move(heldBox, (int) Math.round(place.x - heldPlace.x), (int) Math.round(place.y - heldPlace.y), (int) Math.round(place.z - heldPlace.z)));
+            change(held.move(heldStart, (int) Math.round(place.x - heldPlace.x), (int) Math.round(place.y - heldPlace.y), (int) Math.round(place.z - heldPlace.z)));
         } else {
             double along = slide(sight);
             if (Double.isNaN(along)) return;
             int blocks = (int) Math.round(along - heldAlong);
-            change(held.move(heldBox, held.x() * blocks, held.y() * blocks, held.z() * blocks));
+            change(held.move(heldStart, held.x() * blocks, held.y() * blocks, held.z() * blocks));
         }
     }
 
@@ -301,10 +370,13 @@ public final class SelectionTool {
     private static void grab(Sight sight) {
         held = hovered;
         fittings.focus(held);
-        heldBox = box;
+        heldStart = current();
+        heldStill = true;
         heldAt = Fittings.place(held, boundsOf(box));
         Vec3 way = heldAt.subtract(sight.eye());
-        if (held.isCorner()) {
+        if (held.kind() == Handle.Kind.TURN) {
+            heldAlong = angle(sight);
+        } else if (held.isFree()) {
             heldAhead = sight.direction().y < -.85;
             heldDistance = heldAhead ? -way.y : way.horizontalDistance();
             heldPlace = follow(sight);
@@ -313,6 +385,13 @@ public final class SelectionTool {
             heldDistance = way.length();
             heldAlong = slide(sight);
         }
+    }
+
+    /** Where on the ring they look, clockwise as seen from above. NaN if they do not look at its height. */
+    private static double angle(Sight sight) {
+        Vec3 middle = Fittings.place(Handle.RING, boundsOf(box));
+        Vec3 place = sight.at(middle.y, RANGE * 2);
+        return place == null ? Double.NaN : Math.atan2(place.z - middle.z, place.x - middle.x);
     }
 
     /** Where a corner is pulled to: on an upright wall around the player, or on the ground if they look down at it. Null if that is too far away. */
@@ -351,13 +430,18 @@ public final class SelectionTool {
         double part = 1 - Math.exp(-seconds * 22);
         shown = new AABB(Mth.lerp(part, shown.minX, goal.minX), Mth.lerp(part, shown.minY, goal.minY), Mth.lerp(part, shown.minZ, goal.minZ),
             Mth.lerp(part, shown.maxX, goal.maxX), Mth.lerp(part, shown.maxY, goal.maxY), Mth.lerp(part, shown.maxZ, goal.maxZ));
-        drawFrame(shown.inflate(.01));
-        if (step == Step.ADJUST) fittings.draw(shown, held != null ? held : hovered, held != null, sight.eye(), it -> sees(sight.eye(), it), level, seconds);
+        boolean placing = selection.getPlacement() != null;
+        drawFrame(shown.inflate(.01), placing ? 0x14 : 0x38);
+        if (step != Step.ADJUST) return;
+        Handle active = held != null ? held : hovered;
+        // How far they can pull.
+        if (placing && active != null && active.isSize() && !box.equals(limit)) Gizmos.cuboid(boundsOf(limit).inflate(.005), GizmoStyle.stroke(0x90ffffff, line));
+        fittings.draw(shown, active, held != null, placing, sight.eye(), it -> sees(sight.eye(), it), level, seconds);
     }
 
     /** The edges are thin bars, because some shaders draw every line equally thin. */
-    private static void drawFrame(AABB box) {
-        Gizmos.cuboid(box, GizmoStyle.fill(0x38000000 | GREEN));
+    private static void drawFrame(AABB box, int alpha) {
+        Gizmos.cuboid(box, GizmoStyle.fill(alpha << 24 | GREEN));
         double half = Fittings.thickness(box, Minecraft.getInstance().gameRenderer.mainCamera().position());
         // The lower edges lie on the ground instead of half inside of it.
         for (double y : new double[] {box.minY + half, box.maxY}) {
@@ -430,7 +514,11 @@ public final class SelectionTool {
             case FIRST -> "first";
             case SECOND -> "second";
             case HEIGHT -> "top";
-            case ADJUST -> hovered == null ? "adjust" : "handle";
+            case ADJUST -> hovered == null ? "adjust" : switch (hovered.kind()) {
+                case SIZE -> "handle";
+                case MOVE -> "move";
+                case TURN -> "turn";
+            };
         }));
         if (step == Step.FIRST) lines.add(raised == 0 ? text("height") : text(raised > 0 ? "higher" : "lower", Math.abs(raised)));
         else if (box != null) lines.add(Component.translatable("bookbinder.selection.size", box.width(), box.height(), box.depth()).getString());

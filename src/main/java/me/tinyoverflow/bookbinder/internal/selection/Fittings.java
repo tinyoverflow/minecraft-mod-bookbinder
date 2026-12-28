@@ -108,24 +108,40 @@ final class Fittings {
         double size = size(Handle.MIDDLE, box, sight.eye());
         double around = size / middle.distanceTo(sight.eye());
         if (sight.miss(middle) < Math.max(.28 * around, .02)) return Handle.MIDDLE;
-        Handle best = null;
+        Handle near = null;
+        Handle on = null;
         double least = Math.max(.16 * around, .012);
+        double nearest = least;
+        double middlemost = 1;
+        double depth = 0;
         if (before != null && before.kind() == Handle.Kind.MOVE) for (Handle arrow : Handle.ARROWS) {
             Vec3 way = new Vec3(arrow.x(), arrow.y(), arrow.z());
-            for (int i = 2; i <= 8; i++) {
-                double miss = sight.miss(middle.add(way.scale(size * i / 8)));
-                if (miss >= least) continue;
-                least = miss;
-                best = arrow;
+            for (int pixel = 4; pixel <= 18; pixel++) {
+                Vec3 at = middle.add(way.scale(size * pixel * PIXEL));
+                double miss = sight.miss(at);
+                double part = miss / (getWidth(pixel) * PIXEL * around);
+                if (part < middlemost) {
+                    middlemost = part;
+                    on = arrow;
+                    depth = at.distanceTo(sight.eye());
+                }
+                if (miss < nearest) {
+                    nearest = miss;
+                    near = arrow;
+                }
             }
         }
-        // The arrow towards the player is in front of the ring, so the nearer one counts.
+        // Of an arrow and the ring the one in front counts. Next to an arrow the player means the ring.
         for (int i = 0; i < 128; i++) {
             double angle = i * Math.PI / 64;
-            if (sight.miss(middle.add(Math.cos(angle) * RADIUS * size, 0, Math.sin(angle) * RADIUS * size)) < least) return Handle.RING;
+            Vec3 at = middle.add(Math.cos(angle) * RADIUS * size, 0, Math.sin(angle) * RADIUS * size);
+            if (sight.miss(at) < least && (on == null || at.distanceTo(sight.eye()) < depth)) return Handle.RING;
         }
-        return best;
+        return on == null ? near : on;
     }
+
+    /** From the middle of an arrow to its side, and a bit more. Its head gets smaller towards the end. */
+    private static double getWidth(int pixel) { return (pixel < 12 ? 1 : pixel < 14 ? 3 : pixel < 16 ? 2 : 1) + .75; }
 
     /**
      * @param active the handle below the mouse or in the hand, null if there is none

@@ -53,7 +53,7 @@ record Handle(Kind kind, int x, int y, int z) {
             Math.min(box.maxX(), limit.maxX()), Math.min(box.maxY(), limit.maxY()), Math.min(box.maxZ(), limit.maxZ())));
     }
 
-    /** One step of the mouse wheel: a side goes outwards, a corner and the middle go up. */
+    /** One step of the mouse wheel: a side goes outwards, a corner goes up. The middle needs to know where the player is, see {@link Sight#away}. */
     public Placement step(Placement place, int steps) {
         if (kind == Kind.TURN) return place.turned(steps);
         return isFree() ? move(place, 0, steps, 0) : move(place, x * steps, y * steps, z * steps);

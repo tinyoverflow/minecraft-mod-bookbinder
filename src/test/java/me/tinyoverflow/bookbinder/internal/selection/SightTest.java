@@ -46,4 +46,11 @@ class SightTest {
         assertNull(new Sight(new Vec3(0, 5, 0), new Vec3(1, 0, 0)).at(0, 50));
         assertNull(new Sight(new Vec3(0, 5, 0), new Vec3(1, 1, 0)).at(0, 50));
     }
+
+    @Test
+    void awayIsAlongTheGround() {
+        assertEquals(new Vec3(0, 0, 1), new Sight(Vec3.ZERO, new Vec3(0, -.6, .8)).away());
+        assertEquals(new Vec3(-1, 0, .5), new Sight(Vec3.ZERO, new Vec3(-.8, 0, .4)).away());
+        assertEquals(new Vec3(0, -1, 0), new Sight(Vec3.ZERO, new Vec3(.1, -.99, 0)).away());
+    }
 }

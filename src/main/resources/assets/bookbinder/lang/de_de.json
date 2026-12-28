@@ -14,6 +14,7 @@
   "bookbinder.selection.higher": "Mausrad: %s höher",
   "bookbinder.selection.large": "Zu groß, wähle näher",
   "bookbinder.selection.lower": "Mausrad: %s tiefer",
+  "bookbinder.selection.middle": "Ziehen, Mausrad ändert die Entfernung",
   "bookbinder.selection.move": "Ziehen zum Verschieben, oder Mausrad",
   "bookbinder.selection.second": "Gegenüberliegende Ecke anklicken",
   "bookbinder.selection.size": "%s × %s × %s Blöcke",

@@ -34,6 +34,16 @@ record Sight(Vec3 eye, Vec3 direction) {
         return eye.add(direction.x / flat * distance, Math.clamp(direction.y / flat * distance, -reach, reach), direction.z / flat * distance);
     }
 
+    /**
+     * One step away from them. Along the ground, so that nothing sinks into it, unless they look almost straight up or down.
+     * The longer direction is always a whole block, otherwise some steps would do nothing.
+     */
+    Vec3 away() {
+        if (Math.abs(direction.y) > .85) return new Vec3(0, Math.signum(direction.y), 0);
+        double longest = Math.max(Math.abs(direction.x), Math.abs(direction.z));
+        return new Vec3(direction.x / longest, 0, direction.z / longest);
+    }
+
     /** How far something can be pulled at once. For more they have to fly there. */
     static double reach(double distance) { return 2 * distance + 8; }
 

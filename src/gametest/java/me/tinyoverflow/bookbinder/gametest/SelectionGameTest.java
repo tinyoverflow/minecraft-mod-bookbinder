@@ -199,9 +199,10 @@ public class SelectionGameTest implements FabricClientGameTest {
         aim(EYE, middle);
         context.waitTicks(12);
         context.takeScreenshot("placing-middle");
+        // Away from the player, at the same height. They look a bit to the side, so it goes there too.
         context.getInput().scroll(2);
         context.waitTicks(10);
-        expect(new BlockBox(-3, FLOOR + 2, 7, 3, FLOOR + 5, 9));
+        expect(new BlockBox(-2, FLOOR, 9, 4, FLOOR + 3, 11));
         context.getInput().scroll(-2);
         context.waitTicks(10);
         // The arrow to the west only moves it along its axis.

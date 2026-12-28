@@ -83,7 +83,9 @@ public final class SelectionTool {
     /** Where the player looked when the wheel moved a handle away. It stays theirs until they look somewhere else. */
     private static Vec3 scrolledAt;
     /** Where they look now. */
-    private static Vec3 direction;
+    private static Sight view;
+    /** What was left of a block when the wheel moved the middle. */
+    private static Vec3 rest = Vec3.ZERO;
     /** What the player pulls at, and the box and the place where they began. */
     private static Handle held;
     private static Placement heldStart;
@@ -273,16 +275,36 @@ public final class SelectionTool {
         if (steps == 0) return;
         if (step == Step.FIRST || step == Step.HEIGHT) raise(steps);
         if (step != Step.ADJUST || hovered == null) return;
-        scrolledAt = direction;
+        scrolledAt = view.direction();
         if (hovered.kind() == Handle.Kind.TURN) {
             heldStill = false;
             turn(steps);
             if (held != null) heldStart = current();
             return;
         }
+        if (hovered.equals(Handle.MIDDLE)) {
+            push(steps);
+            return;
+        }
         BlockBox before = box;
         change(hovered.step(current(), steps));
         if (held != null && !box.equals(before)) heldStart = hovered.step(heldStart, steps);
+    }
+
+    /** Everything goes away from the player, or comes closer. It never gets behind them. */
+    private static void push(int steps) {
+        Vec3 away = view.away();
+        double distance = boundsOf(box).getCenter().subtract(view.eye()).dot(away) / away.length();
+        if (steps < 0) steps = -Math.min(-steps, (int) Math.max(0, (distance - 1) / away.length()));
+        if (steps == 0) return;
+        Vec3 way = away.scale(steps).add(rest);
+        int x = (int) Math.round(way.x);
+        int y = (int) Math.round(way.y);
+        int z = (int) Math.round(way.z);
+        rest = way.subtract(x, y, z);
+        change(current().moved(x, y, z));
+        // From now on it follows them at the new distance.
+        if (held != null) grab(view);
     }
 
     /** Moves what the player would choose now up or down, but never out of the world. */
@@ -337,10 +359,11 @@ public final class SelectionTool {
             held = null;
             tooLarge = false;
         }
-        direction = sight.direction();
+        view = sight;
         if (held == null) {
-            if (scrolledAt != null && scrolledAt.distanceTo(direction) < SAME) return;
+            if (scrolledAt != null && scrolledAt.distanceTo(sight.direction()) < SAME) return;
             scrolledAt = null;
+            rest = Vec3.ZERO;
             hovered = Fittings.find(boundsOf(box), sight, selection.getPlacement() != null, hovered);
             if (hovered == null) tooLarge = false;
             return;
@@ -516,7 +539,7 @@ public final class SelectionTool {
             case HEIGHT -> "top";
             case ADJUST -> hovered == null ? "adjust" : switch (hovered.kind()) {
                 case SIZE -> "handle";
-                case MOVE -> "move";
+                case MOVE -> hovered.equals(Handle.MIDDLE) ? "middle" : "move";
                 case TURN -> "turn";
             };
         }));

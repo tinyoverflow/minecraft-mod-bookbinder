@@ -14,6 +14,7 @@
   "bookbinder.selection.higher": "Mouse wheel: %s higher",
   "bookbinder.selection.large": "Too large, choose closer",
   "bookbinder.selection.lower": "Mouse wheel: %s lower",
+  "bookbinder.selection.middle": "Pull to move, mouse wheel: distance",
   "bookbinder.selection.move": "Pull to move, or turn the mouse wheel",
   "bookbinder.selection.second": "Click the opposite corner",
   "bookbinder.selection.size": "%s × %s × %s blocks",

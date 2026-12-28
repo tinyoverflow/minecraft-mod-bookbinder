@@ -53,6 +53,7 @@ public final enum BookGround extends java.lang.Enum<BookGround>
 public final enum BookIcon extends java.lang.Enum<BookIcon>
     public int getHeight()
     public int getWidth()
+    public static final BookIcon ARCHIVE
     public static final BookIcon ARROW
     public static final BookIcon ASCENDING
     public static final BookIcon CHECK

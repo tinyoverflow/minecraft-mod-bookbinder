@@ -774,6 +774,7 @@
               <xs:enumeration value="Delete"/>
               <xs:enumeration value="Corners"/>
               <xs:enumeration value="Nothing"/>
+              <xs:enumeration value="Archive"/>
             </xs:restriction>
           </xs:simpleType>
         </xs:union>
@@ -1446,6 +1447,7 @@
               <xs:enumeration value="Delete"/>
               <xs:enumeration value="Corners"/>
               <xs:enumeration value="Nothing"/>
+              <xs:enumeration value="Archive"/>
             </xs:restriction>
           </xs:simpleType>
         </xs:union>

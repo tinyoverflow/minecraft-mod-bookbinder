@@ -66,7 +66,7 @@ dependencies {
     minecraft("com.mojang:minecraft:${prop("minecraft_version")}")
     implementation("net.fabricmc:fabric-loader:${prop("loader_version")}")
     // Only the parts of Fabric API that are needed, embedded, so mods need nothing else.
-    for (module in listOf("fabric-api-base", "fabric-key-mapping-api-v1", "fabric-lifecycle-events-v1", "fabric-resource-loader-v1", "fabric-screen-api-v1")) {
+    for (module in listOf("fabric-api-base", "fabric-key-mapping-api-v1", "fabric-lifecycle-events-v1", "fabric-rendering-v1", "fabric-resource-loader-v1", "fabric-screen-api-v1")) {
         val dependency = fabricApi.module(module, prop("fabric_api_version"))
         implementation(dependency)
         include(dependency)

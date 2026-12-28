@@ -2,6 +2,22 @@
   "required": true,
   "package": "me.tinyoverflow.bookbinder.internal.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["BossHealthOverlayAccessor", "NowPlayingToastMixin", "RenderSetupAccessor", "RenderTypeAccessor", "TextureBindingAccessor", "ToastManagerMixin"],
+  "client": [
+    "BossHealthOverlayAccessor",
+    "CameraAccessor",
+    "HandsMixin",
+    "HudMixin",
+    "KeyboardInputMixin",
+    "LevelExtractorMixin",
+    "LivingEntityRendererMixin",
+    "LocalPlayerMixin",
+    "MinecraftMixin",
+    "MouseHandlerMixin",
+    "NowPlayingToastMixin",
+    "RenderSetupAccessor",
+    "RenderTypeAccessor",
+    "TextureBindingAccessor",
+    "ToastManagerMixin"
+  ],
   "injectors": { "defaultRequire": 1 }
 }

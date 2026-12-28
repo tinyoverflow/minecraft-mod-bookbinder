@@ -1,5 +1,6 @@
 package me.tinyoverflow.bookbinder.internal;
 
+import me.tinyoverflow.bookbinder.internal.selection.SelectionTool;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -11,9 +12,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class BookbinderClient implements ClientModInitializer {
-    static final Logger LOGGER = LoggerFactory.getLogger("Bookbinder");
+    public static final Logger LOGGER = LoggerFactory.getLogger("Bookbinder");
 
-    static Identifier id(String path) {
+    public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath("bookbinder", path);
     }
 
@@ -25,6 +26,7 @@ public final class BookbinderClient implements ClientModInitializer {
     public void onInitializeClient() {
         BookClock.animated = () -> Config.get().animations();
         Menus.register();
+        SelectionTool.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> JsonFile.tick());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> JsonFile.flush());
         ResourceLoader.get(PackType.CLIENT_RESOURCES)

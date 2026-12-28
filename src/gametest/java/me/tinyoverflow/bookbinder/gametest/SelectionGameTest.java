@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import javax.imageio.ImageIO;
 import me.tinyoverflow.bookbinder.api.selection.BlockBox;
+import me.tinyoverflow.bookbinder.api.selection.Placement;
 import me.tinyoverflow.bookbinder.api.selection.Selection;
 import me.tinyoverflow.bookbinder.internal.selection.SelectionTool;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -59,6 +60,7 @@ public class SelectionGameTest implements FabricClientGameTest {
             camera();
             corners();
             handles();
+            placing();
             rules();
             packs();
             onFoot();
@@ -180,6 +182,60 @@ public class SelectionGameTest implements FabricClientGameTest {
         context.getInput().scroll(2);
         context.waitTicks(3);
         check(apply().equals(BlockBox.between(-3, FLOOR - 1, 6, 5, FLOOR + 1, 11)), "Box " + done);
+    }
+
+    /** Something with a fixed size: moved, turned and cut. */
+    private void placing() {
+        var changes = new ArrayList<Placement>();
+        var placed = new ArrayList<Placement>();
+        // Its middle is at .5, FLOOR + 2, 8.5.
+        var all = BlockBox.between(-3, FLOOR, 7, 3, FLOOR + 3, 9);
+        start(selection().placing(Placement.of(all)).onChange(changes::add).onPlaced(placed::add));
+        check(changes.equals(List.of(Placement.of(all))), "Not told about the start: " + changes);
+        aim(EYE, new Vec3(-2.5, FLOOR + 6, 8));
+        context.waitTicks(10);
+        context.takeScreenshot("placing-rest");
+        var middle = new Vec3(.5, FLOOR + 2, 8.5);
+        aim(EYE, middle);
+        context.waitTicks(12);
+        context.takeScreenshot("placing-middle");
+        context.getInput().scroll(2);
+        context.waitTicks(10);
+        expect(new BlockBox(-3, FLOOR + 2, 7, 3, FLOOR + 5, 9));
+        context.getInput().scroll(-2);
+        context.waitTicks(10);
+        // The arrow to the west only moves it along its axis.
+        aim(EYE, middle.add(-1, 0, 0));
+        context.waitTicks(10);
+        context.takeScreenshot("placing-arrow");
+        drag(EYE, middle.add(-1, 0, 0), middle.add(-4, 1, 0), null);
+        expect(new BlockBox(-6, FLOOR, 7, 0, FLOOR + 3, 9));
+        context.waitTicks(10);
+        // Pulled at a side, but never further than it was.
+        var up = EYE.add(-3, 0, 0);
+        drag(up, new Vec3(-2.5, FLOOR + 4, 8.5), new Vec3(-2.5, FLOOR + 2, 8.5), "placing-cut");
+        expect(new BlockBox(-6, FLOOR, 7, 0, FLOOR + 1, 9));
+        drag(up, new Vec3(1, FLOOR + 1, 8.5), new Vec3(5, FLOOR + 1, 8.5), null);
+        expect(new BlockBox(-6, FLOOR, 7, 0, FLOOR + 1, 9));
+        // A click on the ring turns it, four of them end where they began.
+        for (int i = 1; i <= 4; i++) {
+            var box = context.computeOnClient(client -> SelectionTool.getBox());
+            var ring = new Vec3((box.minX() + box.maxX() + 1) / 2.0, (box.minY() + box.maxY() + 1) / 2.0, (box.minZ() + box.maxZ() + 1) / 2.0);
+            double size = 1.25 * Math.max(1, Math.sqrt(ring.distanceTo(up) / 10));
+            aim(up, ring.add(0, 0, -22 / 16.0 * size));
+            context.waitTicks(12);
+            if (i == 1) context.takeScreenshot("placing-ring");
+            click();
+            context.waitTicks(1);
+            if (i == 1) context.takeScreenshot("placing-turning");
+            context.waitTicks(12);
+            int turns = i % 4;
+            context.runOnClient(client -> check(SelectionTool.getPlacement().turns() == turns, "Turns: " + SelectionTool.getPlacement()));
+        }
+        expect(new BlockBox(-6, FLOOR, 7, 0, FLOOR + 1, 9));
+        apply();
+        var last = new Placement(new BlockBox(-6, FLOOR, 7, 0, FLOOR + 1, 9), new BlockBox(-6, FLOOR, 7, 0, FLOOR + 3, 9), 0);
+        check(placed.equals(List.of(last)) && changes.getLast().equals(last) && done.equals(last.box()), "Placed " + placed);
     }
 
     private void hold(Vec3 handle, String screenshot) {

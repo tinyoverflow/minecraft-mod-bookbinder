@@ -6,6 +6,7 @@
   "environment": "client",
   "description": "Shows what books can do.",
   "authors": ["tinyoverflow"],
+  "contact": { "sources": "https://github.com/bookbinder-example/bookbinder-example" },
   "license": "LGPL-3.0-only",
   "entrypoints": {
     "client": ["me.tinyoverflow.bookbinder.example.ExampleMod"],

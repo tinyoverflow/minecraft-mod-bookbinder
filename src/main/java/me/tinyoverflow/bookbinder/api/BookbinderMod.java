@@ -16,4 +16,9 @@ public interface BookbinderMod {
     default List<BookInfo> getBooks() {
         return List.of();
     }
+
+    /** Tells players about new versions of your mod, for example {@code UpdateSource.github("someone/their-mod")}. Null if it should not. */
+    default UpdateSource getUpdates() {
+        return null;
+    }
 }

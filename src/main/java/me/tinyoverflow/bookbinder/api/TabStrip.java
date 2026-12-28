@@ -4,6 +4,7 @@ import java.util.List;
 import me.tinyoverflow.bookbinder.internal.BookLayout;
 import me.tinyoverflow.bookbinder.internal.Stacks;
 import me.tinyoverflow.bookbinder.internal.TabOrder;
+import me.tinyoverflow.bookbinder.internal.Updates;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -20,6 +21,7 @@ final class TabStrip {
     private List<BookTab> visible;
     private TabSide side = TabSide.LEFT;
     private boolean settings;
+    private String mod;
     private int page;
 
     TabStrip(List<BookTab> all) {
@@ -28,8 +30,12 @@ final class TabStrip {
         icons = all.stream().map(it -> it.icon().get()).toList();
     }
 
-    /** @param settings whether there is a tab for the settings at the end */
-    void arrange(TabOrder order, TabSide side, boolean settings) {
+    /**
+     * @param settings whether there is a tab for the settings at the end
+     * @param mod whose book it is, null if nobody knows
+     */
+    void arrange(TabOrder order, TabSide side, boolean settings, String mod) {
+        this.mod = mod;
         visible = order.arrange(all, it -> it.id().toString());
         this.side = side;
         this.settings = settings;
@@ -81,7 +87,10 @@ final class TabStrip {
 
     void draw(Pen pen, BookTab open) {
         for (BookTab tab : shown()) draw(pen, getArea(tab), icons.get(all.indexOf(tab)), tab.title(), tab == open);
-        if (settings) draw(pen, getSettingsArea(), settingsIcon, SETTINGS, false);
+        if (settings) {
+            draw(pen, getSettingsArea(), settingsIcon, SETTINGS, false);
+            drawUpdate(pen, Updates.of(mod));
+        }
         drawArrow(pen, previous(), side.isHorizontal() ? BookIcon.PREVIOUS : BookIcon.UP, PREVIOUS);
         drawArrow(pen, next(), side.isHorizontal() ? BookIcon.NEXT : BookIcon.ARROW, NEXT);
     }
@@ -92,6 +101,16 @@ final class TabStrip {
         pen.getSkin().tab(pen.getGraphics(), drawn.x(), drawn.y(), side, active);
         pen.getGraphics().fakeItem(item, icon.x(), icon.y());
         if (pen.hovers(area)) pen.setTooltip(List.of(title));
+    }
+
+    /** Only a dot, everything else is in the settings. */
+    private void drawUpdate(Pen pen, Updates.Update update) {
+        if (update == null) return;
+        Area icon = BookLayout.tabIcon(side, getSettingsArea(), false);
+        int x = icon.x() + icon.w() - 4;
+        pen.getGraphics().fill(x - 1, icon.y() - 1, x + 5, icon.y() + 5, 0xff2a1712);
+        pen.getGraphics().fill(x, icon.y(), x + 4, icon.y() + 4, 0xfff0c050);
+        if (pen.hovers(getSettingsArea())) pen.setTooltip(List.of(SETTINGS, Component.translatable("bookbinder.update.version", update.version())));
     }
 
     private static void drawArrow(Pen pen, Area area, BookIcon icon, Component title) {

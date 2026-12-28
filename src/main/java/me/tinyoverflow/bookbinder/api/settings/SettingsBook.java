@@ -15,6 +15,7 @@ import me.tinyoverflow.bookbinder.internal.Errors;
 import me.tinyoverflow.bookbinder.internal.ForeignSettings;
 import me.tinyoverflow.bookbinder.internal.JsonFile;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -77,10 +78,13 @@ final class SettingsBook extends BookbinderScreen {
     }
 
     private void openContents() {
+        ModEntry before = mod;
         start = null;
         mod = null;
         boolean all = Config.get().allMods().isActive();
-        if (contents == null || contents.isAll() != all) contents = new ContentsPages(all, this::open, this::openForeign);
+        if (contents == null || contents.isAll() != all) contents = new ContentsPages(all, this::open, this::openForeign, it -> ConfirmLinkScreen.confirmLinkNow(this, it));
+        // Whoever comes from a chapter wants to know more about that mod.
+        if (before != null) contents.show(before);
         pages = contents;
     }
 

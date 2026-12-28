@@ -28,6 +28,7 @@ public final class BookbinderClient implements ClientModInitializer {
         Menus.register();
         SelectionTool.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> JsonFile.tick());
+        ClientLifecycleEvents.CLIENT_STARTED.register(client -> Updates.start());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> JsonFile.flush());
         ResourceLoader.get(PackType.CLIENT_RESOURCES)
             .registerReloadListener(id("skins"), (ResourceManagerReloadListener) SkinManager::reload);

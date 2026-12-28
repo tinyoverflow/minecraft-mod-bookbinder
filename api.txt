@@ -170,6 +170,7 @@ public final class BookToast extends java.lang.Object
 public abstract interface BookbinderMod
     public abstract settings.SettingsChapter createSettings()
     public default java.util.List<BookInfo> getBooks()
+    public default UpdateSource getUpdates()
 
 public abstract class BookbinderScreen extends net.minecraft.client.gui.screens.Screen
     protected abstract java.util.List<BookTab> tabs()
@@ -375,6 +376,15 @@ public final class TextLayout extends java.lang.Object
 public final class Toasts extends java.lang.Object
     public static void close(java.lang.String,java.lang.String)
     public static void show(BookToast)
+
+public final class UpdateSource extends java.lang.Object
+    public java.lang.String getMetadata()
+    public java.lang.String getModrinth()
+    public java.lang.String getRepository()
+    public UpdateSource withMetadata(java.lang.String)
+    public UpdateSource withModrinth(java.lang.String)
+    public static final java.lang.String METADATA
+    public static UpdateSource github(java.lang.String)
 
 public final record selection.BlockBox extends java.lang.Record
     public boolean contains(int,int,int)

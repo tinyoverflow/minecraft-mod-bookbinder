@@ -33,6 +33,9 @@ public final class Config {
     private BookHeight bookHeight;
     private final Map<String, TabOrder> tabOrders = new HashMap<>();
     private final Set<String> toastsDisabled = new TreeSet<>();
+    private boolean updateCheck;
+    private boolean updateToast;
+    private final Map<String, String> updatesTold = new HashMap<>();
 
     public Config(Path file) {
         this.file = new JsonFile(file, this::read);
@@ -65,6 +68,11 @@ public final class Config {
         toastSeconds = DEFAULT_SECONDS;
         toastsDisabled.clear();
         if (stored.has("toasts")) readToasts(stored.getAsJsonObject("toasts"));
+        JsonObject updates = stored.has("updates") ? stored.getAsJsonObject("updates") : new JsonObject();
+        updateCheck = !updates.has("check") || updates.get("check").getAsBoolean();
+        updateToast = !updates.has("toast") || updates.get("toast").getAsBoolean();
+        updatesTold.clear();
+        if (updates.has("told")) for (var mod : updates.getAsJsonObject("told").entrySet()) updatesTold.put(mod.getKey(), mod.getValue().getAsString());
     }
 
     private static List<String> strings(JsonObject json, String name) {
@@ -201,6 +209,41 @@ public final class Config {
         if (enabled) toastsDisabled.remove(modId);
         else toastsDisabled.add(modId);
         file.part("toasts").add("disabled", strings(toastsDisabled));
+        file.save();
+    }
+
+    /** Whether GitHub and Modrinth are asked for newer versions. */
+    public boolean updateCheck() {
+        return updateCheck;
+    }
+
+    public void setUpdateCheck(boolean check) {
+        updateCheck = check;
+        file.part("updates").addProperty("check", check);
+        file.save();
+    }
+
+    /** Whether there is a toast for a new version. */
+    public boolean updateToast() {
+        return updateToast;
+    }
+
+    public void setUpdateToast(boolean toast) {
+        updateToast = toast;
+        file.part("updates").addProperty("toast", toast);
+        file.save();
+    }
+
+    /** The last version of a mod that the player was told about, or null. */
+    public String updateTold(String modId) {
+        return updatesTold.get(modId);
+    }
+
+    public void setUpdateTold(String modId, String version) {
+        updatesTold.put(modId, version);
+        JsonObject updates = file.part("updates");
+        if (!updates.has("told")) updates.add("told", new JsonObject());
+        updates.getAsJsonObject("told").addProperty(modId, version);
         file.save();
     }
 }

@@ -11,6 +11,7 @@
     "fabric-client-gametest": [
       "me.tinyoverflow.bookbinder.gametest.StartGameTest",
       "me.tinyoverflow.bookbinder.gametest.SettingsGameTest",
+      "me.tinyoverflow.bookbinder.gametest.UpdateGameTest",
       "me.tinyoverflow.bookbinder.gametest.SkinGameTest",
       "me.tinyoverflow.bookbinder.gametest.BookGameTest",
       "me.tinyoverflow.bookbinder.gametest.WidgetGameTest",

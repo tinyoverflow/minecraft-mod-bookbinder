@@ -13,6 +13,7 @@ import me.tinyoverflow.bookbinder.api.ButtonStyle;
 import me.tinyoverflow.bookbinder.api.Pen;
 import me.tinyoverflow.bookbinder.api.SearchQuery;
 import me.tinyoverflow.bookbinder.api.widget.TextStyle;
+import me.tinyoverflow.bookbinder.internal.Updates;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.api.widget.Column;
 import me.tinyoverflow.bookbinder.api.widget.EmptyHint;
@@ -37,6 +38,8 @@ final class ChapterPages implements Pages {
     private final EntryView<SettingsCategory> list;
     /** Null if this book has no table of contents. */
     private final TextButton all;
+    /** Leads to the download, null if there is nothing newer. */
+    private final TextButton update;
     private final Map<SettingsCategory, BookPage> pages = new HashMap<>();
     private final Map<SettingsCategory, Column> columns = new HashMap<>();
     private final Map<Setting<?>, Setting.Row<?>> rows = new HashMap<>();
@@ -61,6 +64,9 @@ final class ChapterPages implements Pages {
         leftWidgets.add(list);
         all = contents == null ? null : new TextButton(Component.translatable("bookbinder.settings.all"), ButtonStyle.NORMAL, contents);
         if (all != null) leftWidgets.add(all);
+        var newer = contents == null ? null : Updates.of(mod.id());
+        update = newer == null ? null : new TextButton(Component.translatable("bookbinder.update.version", newer.version()), ButtonStyle.NORMAL, contents);
+        if (update != null) leftWidgets.add(update);
         place();
         search(SearchQuery.EMPTY);
     }
@@ -69,7 +75,8 @@ final class ChapterPages implements Pages {
     private void place() {
         int bottom = BookbinderScreen.getBookHeight() - 16;
         if (all != null) all.setArea(new Area(14, bottom - 17, 176, 17));
-        var area = new Area(14, 51, 176, bottom - 51 - (all == null ? 0 : 22));
+        if (update != null) update.setArea(new Area(14, bottom - 38, 176, 17));
+        var area = new Area(14, 51, 176, bottom - 51 - (all == null ? 0 : 22) - (update == null ? 0 : 21));
         if (!area.equals(list.getArea())) list.setArea(area);
     }
 

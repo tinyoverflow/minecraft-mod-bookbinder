@@ -1,13 +1,17 @@
 package me.tinyoverflow.bookbinder.api.settings;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import me.tinyoverflow.bookbinder.api.Area;
+import me.tinyoverflow.bookbinder.api.BookIcon;
 import me.tinyoverflow.bookbinder.api.BookPage;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
+import me.tinyoverflow.bookbinder.api.Pen;
 import me.tinyoverflow.bookbinder.api.SearchQuery;
 import me.tinyoverflow.bookbinder.api.widget.Align;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
@@ -24,12 +28,14 @@ import me.tinyoverflow.bookbinder.api.widget.TextLine;
 import me.tinyoverflow.bookbinder.api.widget.TextStyle;
 import me.tinyoverflow.bookbinder.internal.ForeignSettings;
 import me.tinyoverflow.bookbinder.internal.ModIcon;
+import me.tinyoverflow.bookbinder.internal.Updates;
 import net.minecraft.network.chat.Component;
 
 /** The table of contents: the mods at the left, and more about the chosen one at the right. */
 final class ContentsPages implements Pages {
     private final Consumer<ModEntry> open;
     private final Predicate<ModEntry> openForeign;
+    private final Consumer<URI> openLink;
     /** Whether mods without a chapter are there too. */
     private final boolean all;
     private final List<ModEntry> mods;
@@ -43,7 +49,8 @@ final class ContentsPages implements Pages {
     private boolean libraries;
 
     /** @param openForeign opens the settings of a mod without a chapter, false if that fails */
-    ContentsPages(boolean all, Consumer<ModEntry> open, Predicate<ModEntry> openForeign) {
+    ContentsPages(boolean all, Consumer<ModEntry> open, Predicate<ModEntry> openForeign, Consumer<URI> openLink) {
+        this.openLink = openLink;
         this.all = all;
         this.open = open;
         this.openForeign = openForeign;
@@ -67,7 +74,31 @@ final class ContentsPages implements Pages {
     private BookWidget createEntry(ModEntry mod) {
         return new Row(6)
             .add(new ModIcon(16, mod.id(), mod.name()))
-            .add(new TextLine(Component.literal(mod.name())).setQuery(() -> query).setWidth(Length.FILL));
+            .add(new TextLine(Component.literal(mod.name())).setQuery(() -> query).setWidth(Length.FILL))
+            .add(new UpdateMark(mod.id()));
+    }
+
+    void show(ModEntry mod) {
+        if (!found.contains(mod)) return;
+        list.setSelected(mod);
+        refresh();
+    }
+
+    /** An arrow behind a mod with a newer version. */
+    private static final class UpdateMark extends BookWidget {
+        private final String mod;
+
+        private UpdateMark(String mod) {
+            super(new Area(0, 0, BookIcon.ASCENDING.getWidth(), BookIcon.ASCENDING.getHeight()));
+            this.mod = mod;
+            setVisible(() -> Updates.of(mod) != null);
+        }
+
+        @Override
+        public void draw(Pen pen, float delta) {
+            pen.icon(BookIcon.ASCENDING, getArea().x(), getArea().y() + (getArea().h() - BookIcon.ASCENDING.getHeight()) / 2, pen.getSkin().getYes());
+            if (pen.hovers(getArea())) pen.setTooltip(List.of(Component.translatable("bookbinder.update.version", Updates.of(mod).version())));
+        }
     }
 
     private void search(SearchQuery query) {
@@ -97,6 +128,14 @@ final class ContentsPages implements Pages {
             widgets.add(new Spacer(0));
             widgets.add(new ModIcon(32, mod.id(), mod.name()));
             if (!mod.version().isEmpty()) widgets.add(new TextLine(Component.literal(mod.version())).setStyle(TextStyle.MUTED));
+            var update = Updates.of(mod.id());
+            if (update != null) {
+                widgets.add(new Paragraph(Component.translatable("bookbinder.update.version", update.version())).setAlign(Align.CENTER));
+                var links = new Row(4);
+                if (update.modrinth() != null) links.add(createLink("Modrinth", update.modrinth()));
+                links.add(createLink("GitHub", update.github()));
+                widgets.add(links);
+            }
             widgets.add(new Column(0).setScrolling().add(new Paragraph(Component.literal(mod.description())).setAlign(Align.CENTER).setQuery(() -> query)));
             if (mod.hasChapter()) {
                 widgets.add(createButton("bookbinder.settings.open", () -> open.accept(mod)));
@@ -113,6 +152,10 @@ final class ContentsPages implements Pages {
             }
         }
         about.setWidgets(widgets);
+    }
+
+    private BookWidget createLink(String name, URI address) {
+        return new TextButton(Component.literal(name), ButtonStyle.NORMAL, () -> openLink.accept(address)).setWidth(Length.FILL);
     }
 
     private static BookWidget createButton(String text, Runnable action) {

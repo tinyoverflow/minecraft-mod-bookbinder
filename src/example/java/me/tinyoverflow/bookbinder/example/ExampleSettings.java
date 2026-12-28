@@ -4,6 +4,7 @@ import java.util.List;
 import me.tinyoverflow.bookbinder.api.BookInfo;
 import me.tinyoverflow.bookbinder.api.BookPage;
 import me.tinyoverflow.bookbinder.api.BookbinderMod;
+import me.tinyoverflow.bookbinder.api.UpdateSource;
 import me.tinyoverflow.bookbinder.api.settings.Setting;
 import me.tinyoverflow.bookbinder.api.settings.SettingValue;
 import me.tinyoverflow.bookbinder.api.settings.SettingsChapter;
@@ -59,6 +60,11 @@ public final class ExampleSettings implements BookbinderMod {
             .setPage(() -> BookPage.right(Component.literal("World"), new Column(6).add(new Paragraph(() -> Component.literal("Time: " + Minecraft.getInstance().level.getGameTime())))),
                 Component.literal("time"));
         return chapter;
+    }
+
+    @Override
+    public UpdateSource getUpdates() {
+        return UpdateSource.github("bookbinder-example/bookbinder-example").withModrinth("example").withMetadata("fabric/fabric.mod.json");
     }
 
     @Override

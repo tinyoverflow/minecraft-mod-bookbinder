@@ -12,10 +12,11 @@ import me.tinyoverflow.bookbinder.internal.AllMods;
 import me.tinyoverflow.bookbinder.internal.BookHeight;
 import me.tinyoverflow.bookbinder.internal.Config;
 import me.tinyoverflow.bookbinder.internal.ToastPosition;
+import me.tinyoverflow.bookbinder.internal.Updates;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
-/** What applies to all mods: the look, the tabs and the toasts. */
+/** What applies to all mods: the look, the tabs, the toasts and the updates. */
 final class OwnChapter {
     private static final Component GENERAL = tr("general");
 
@@ -55,6 +56,13 @@ final class OwnChapter {
             toasts.add(Setting.toggle(Component.literal(name), SettingValue.of(true, () -> config.toastsEnabled(mod), it -> config.setToastsEnabled(mod, it)))
                 .setDescription(tr("toasts.mod.description", name)));
         }
+        chapter.addCategory("updates", tr("updates")).setGroup(GENERAL).setDescription(tr("updates.description")).add(
+            Setting.toggle(tr("updates.check"), SettingValue.of(true, config::updateCheck, it -> {
+                config.setUpdateCheck(it);
+                Updates.refresh();
+            })).setDescription(tr("updates.check.description")),
+            Setting.toggle(tr("updates.toast"), SettingValue.of(true, config::updateToast, config::setUpdateToast))
+                .setDescription(tr("updates.toast.description")).setVisible(config::updateCheck));
         for (BookInfo book : Registry.books()) {
             chapter.addCategory("book." + book.getId(), book.getTitle()).setGroup(tr("books")).setDescription(tr("books.description"))
                 .setPage(() -> new TabsPage(book).getPage(), book.getTabs().stream().map(BookInfo.Tab::getTitle).toArray(Component[]::new));

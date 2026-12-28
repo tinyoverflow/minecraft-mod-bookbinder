@@ -136,7 +136,7 @@ public abstract class BookbinderScreen extends Screen {
 
     private void arrangeTabs() {
         Identifier id = getBookId();
-        strip.arrange(Config.get().tabOrder(id == null ? null : id.toString()), Config.get().tabSide(), hasSettings());
+        strip.arrange(Config.get().tabOrder(id == null ? null : id.toString()), Config.get().tabSide(), hasSettings(), id == null ? null : id.getNamespace());
     }
 
     private boolean hasSettings() {

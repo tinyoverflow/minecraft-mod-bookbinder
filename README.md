@@ -335,6 +335,21 @@ public final class MySettings implements BookbinderMod {
 - The chapter is created whenever it is opened, also in the main menu. If your code fails, only your chapter is replaced by a hint.
 - `BookbinderSettings.createScreen(parent, "my-mod")` opens your chapter from anywhere.
 
+Players can be told about new releases of your mod on GitHub. Add this to the same class:
+
+```java
+@Override
+public UpdateSource getUpdates() {
+    return UpdateSource.github("<owner>/<repository>").withModrinth("<id of the project>");
+}
+```
+
+- Once per start, Bookbinder looks for a newer release. Each one is reported once with a toast. After that, only a dot stays on the tab for the settings.
+- The table of contents has links to the release, and to Modrinth as soon as the same version is there. Without a project on Modrinth, leave `withModrinth` out.
+- Tags have to look like `v1.2.3` or `1.2.3`. Pre-releases are only offered to players who already have one, or a version below 1.0.
+- A release is only offered to players whose version of the game fits `depends.minecraft` in `fabric.mod.json` at its tag. The version has to stand there as it is, not as a placeholder for your build. If the file is not at `src/main/resources/fabric.mod.json`, name its place with `withMetadata("fabric/src/main/resources/fabric.mod.json")`.
+- Players can turn all of it off, then nothing is asked. While you develop your mod, nothing is asked either.
+
 To let players arrange the tabs of your book, return an id from `getBookId()` in your screen and describe the book in `getBooks()`. Its namespace is the id of your mod, then the book also gets a tab for the settings.
 
 You do not need an entrypoint for Mod Menu, Bookbinder adds the button there. Without Mod Menu, the table of contents lists all installed mods and opens the settings that they describe for Mod Menu.

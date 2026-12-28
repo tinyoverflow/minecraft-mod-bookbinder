@@ -228,8 +228,8 @@ public class SettingsGameTest implements FabricClientGameTest {
         open("bookbinder");
         context.waitTicks(15);
         context.takeScreenshot("settings-own");
-        for (int i = 1; i < 4; i++) {
-            driver.click(60, 51 + 13 + 2 + i * 19 + 8 + (i == 3 ? 21 : 0));
+        for (int i = 1; i < 5; i++) {
+            driver.click(60, 51 + 13 + 2 + i * 19 + 8 + (i == 4 ? 21 : 0));
             context.waitTicks(15);
             context.takeScreenshot("settings-own-" + i);
         }

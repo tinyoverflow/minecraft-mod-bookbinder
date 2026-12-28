@@ -1,5 +1,7 @@
 {
   "key.bookbinder-example.widgets": "Musterbuch öffnen",
   "key.bookbinder-example.stock": "Bestandsbuch öffnen",
-  "key.bookbinder-example.notes": "Buch mit Notizzetteln öffnen"
+  "key.bookbinder-example.notes": "Buch mit Notizzetteln öffnen",
+  "key.bookbinder-example.selection": "Blöcke auswählen",
+  "bookbinder-example.selection": "Auswahl"
 }

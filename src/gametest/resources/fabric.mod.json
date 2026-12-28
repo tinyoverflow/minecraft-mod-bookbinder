@@ -20,6 +20,7 @@
       "me.tinyoverflow.bookbinder.gametest.TabGameTest",
       "me.tinyoverflow.bookbinder.gametest.HeightGameTest",
       "me.tinyoverflow.bookbinder.gametest.ToastGameTest",
+      "me.tinyoverflow.bookbinder.gametest.SelectionGameTest",
       "me.tinyoverflow.bookbinder.gametest.GalleryGameTest"
     ]
   },

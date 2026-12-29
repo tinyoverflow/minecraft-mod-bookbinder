@@ -10,8 +10,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.BookColor;
 import me.tinyoverflow.bookbinder.api.widget.Align;
@@ -22,6 +24,7 @@ import me.tinyoverflow.bookbinder.api.widget.EntryView;
 import me.tinyoverflow.bookbinder.api.widget.Popover;
 import me.tinyoverflow.bookbinder.api.widget.SortOrder;
 import me.tinyoverflow.bookbinder.api.widget.Spacer;
+import me.tinyoverflow.bookbinder.api.widget.TreeView;
 import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.BeforeEach;
@@ -314,6 +317,59 @@ class XmlBuilderTest {
         assertTrue(view.click(10, 15, true));
         assertTrue(view.click(10, 15, true));
         assertEquals("a", shelves.opened, "The third click starts again");
+    }
+
+    public record Folder(String name, List<Folder> inside) {
+        @Override public boolean equals(Object other) { return other instanceof Folder it && it.name.equals(name); }
+        @Override public int hashCode() { return name.hashCode(); }
+    }
+    public static class Folders {
+        public List<Folder> folders = List.of(new Folder("a", List.of(new Folder("b", List.of(new Folder("c", List.of()))))), new Folder("d", List.of()));
+        public final Set<Folder> open = new HashSet<>();
+        public Folder selected;
+        public String text = "";
+    }
+
+    private static List<String> names(TreeView<Folder> tree) { return tree.getEntries().stream().map(Folder::name).toList(); }
+
+    @Test void treesOpenAndClose() {
+        var folders = new Folders();
+        var page = builder();
+        files.put("bookbinder/page.xml", "<Page xmlns=\"bookbinder\"><TreeView Items=\"{Binding folders}\" Selected=\"{Binding selected}\" Open=\"{Binding open}\" Query=\"{Binding text}\" RowHeight=\"20\"><Node Title=\"{Binding name}\" Children=\"{Binding inside}\"/></TreeView></Page>");
+        @SuppressWarnings("unchecked") var tree = (TreeView<Folder>) page.page(PAGE, Value.of(Folders.class, () -> folders)).content();
+        tree.setArea(new Area(0, 0, 100, 40));
+        page.updates.forEach(Runnable::run);
+        assertEquals(List.of("a", "d"), names(tree));
+        assertTrue(tree.click(50, 10, false));
+        assertEquals("a", folders.selected.name());
+        assertEquals(List.of("a", "b", "d"), names(tree));
+        assertTrue(tree.click(50, 10, false));
+        assertEquals(List.of("a", "d"), names(tree), "The second click closes it");
+
+        folders.text = "c";
+        page.updates.forEach(Runnable::run);
+        assertEquals(List.of("a", "b", "c"), names(tree));
+        assertTrue(tree.click(50, 10, false));
+        folders.text = "";
+        page.updates.forEach(Runnable::run);
+        assertEquals(List.of("a", "d"), names(tree), "While searching, nothing is opened");
+
+        tree.reveal(new Folder("c", List.of()));
+        assertEquals(List.of("a", "b", "c", "d"), names(tree));
+        tree.getEntryArea(new Folder("c", List.of()));
+        assertEquals(20, tree.getScroll().getTarget(), "It does not scroll to it");
+
+        // Something that is not there yet.
+        tree.reveal(new Folder("f", List.of()));
+        folders.folders = List.of(new Folder("e", List.of(new Folder("f", List.of()))));
+        page.updates.forEach(Runnable::run);
+        assertEquals(List.of("e", "f"), names(tree));
+    }
+
+    @Test void findsMistakesInTrees() {
+        fails("<TreeView Items=\"{Binding chests}\"/>", "It needs a <Node>");
+        fails("<TreeView Items=\"{Binding chests}\"><Node Title=\"{Binding name}\"/></TreeView>", "Children");
+        fails("<TreeView Items=\"{Binding chests}\"><Node Title=\"{Binding nme}\" Children=\"{Binding name}\"/></TreeView>", "Chest has no public part \"nme\"");
     }
 
     @Test void findsMistakesInGroups() {

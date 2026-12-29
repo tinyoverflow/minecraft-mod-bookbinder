@@ -98,6 +98,7 @@ BookPage left = BookPage.left(Component.literal("Settings"), new Column(4).setSc
 | `TextInput`, `TextArea`, `NumberField` | text with one line or several, or a number, without a title |
 | `SearchField` | typing right away, a cross to clear it, and an optional symbol for sorting |
 | `EntryView` | entries to select from, as a list or a grid. With icon, second line and number, or made of any widgets. `setGroups` puts headers between them |
+| `TreeView` | entries with others inside, like folders. It remembers what is open, and while the player searches it shows everything that was found |
 | `DataGrid` | a table with titles that sort, any widgets in its cells, and lines and a frame if you want them |
 | `ItemGrid` | items in slots, nine in a row even next to a scroll bar |
 | `ColorPicker`, `ItemPicker` | what `ColorRow` and `ItemRow` open, directly on the page |
@@ -163,6 +164,7 @@ BookPage left = XmlPage.left(Identifier.fromNamespaceAndPath("my-mod", "settings
 - **You do not have to report changes.** Widgets read their values with every frame. So keep getters fast, and calculate expensive things only when something changes.
 - **`{Text key}`** is a translation from your language files. `Format="%s blocks"` or the key of a translation says how a value is shown.
 - **Lists** describe one entry: `<EntryView Items="{Binding chests}"><Entry Title="{Binding name}"/></EntryView>`. Inside, `{Binding …}` means the entry and `{Binding $root.…}` still the page. `<Entry Group="{Binding world}">` together with a `<GroupHeader>` puts a header above entries that belong together. `<Repeat>` does the same without scrolling and selecting.
+- **Trees** have entries with others inside: `<TreeView Items="{Binding folders}" Open="{Binding open}"><Node Title="{Binding name}" Children="{Binding inside}"/></TreeView>`. `open` is a `Set` of yours that the tree changes, so you decide how long it is remembered.
 - **Your own look for entries:** instead of a `Title`, put any widgets into `<Entry>`, for example a `<Row>` with an `<ItemIcon>` and two texts. `EntryHeight="32"` sets the height of all entries, and `Query` belongs to the texts then.
 - **Grids** are the same with `Columns="6"`, for example with an `<ItemIcon>` above a `<TextLine>`. Only the visible entries are created, so there can be thousands. [`stock.xml`](src/example/resources/assets/bookbinder-example/bookbinder/stock.xml) shows a grid and a list.
 - **Tables** have a part for each column: `<DataGrid Items="{Binding chests}" RowLines="True"><GridColumn Title="Items" Text="{Binding amount}" Sort="{Binding amount}" Width="Auto" Align="End"/></DataGrid>`. Instead of a `Text`, any widgets can stand inside of `<GridColumn>`. Turn `Frame`, `HeaderLine`, `RowLines` and `ColumnLines` on or off, only `HeaderLine` is on by default. See [`table.xml`](src/example/resources/assets/bookbinder-example/bookbinder/table.xml).

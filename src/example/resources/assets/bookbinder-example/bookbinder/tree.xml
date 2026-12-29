@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Entries with others inside. The tree remembers in "open" what the player has opened. -->
+<Page xmlns="bookbinder" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="bookbinder ../../../../../main/resources/assets/bookbinder/schema/bookbinder.xsd"
+      Title="Tree">
+    <Column Gap="6">
+        <SearchField Hint="Search places" Text="{Binding query}"/>
+        <TreeView Name="tree" Items="{Binding places}" Selected="{Binding selected}" Open="{Binding open}" Query="{Binding query}" Height="*">
+            <Node Title="{Binding name}" Children="{Binding inside}" Branch="{Binding area}" Icon="Globe" BranchIcon="Folder" Number="{Binding count}"/>
+        </TreeView>
+        <TextLine Text="{Binding title}" Style="Muted"/>
+    </Column>
+</Page>

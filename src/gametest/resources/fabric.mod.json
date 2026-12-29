@@ -15,6 +15,7 @@
       "me.tinyoverflow.bookbinder.gametest.SkinGameTest",
       "me.tinyoverflow.bookbinder.gametest.BookGameTest",
       "me.tinyoverflow.bookbinder.gametest.WidgetGameTest",
+      "me.tinyoverflow.bookbinder.gametest.TreeGameTest",
       "me.tinyoverflow.bookbinder.gametest.NoteGameTest",
       "me.tinyoverflow.bookbinder.gametest.FigureGameTest",
       "me.tinyoverflow.bookbinder.gametest.ExhibitGameTest",

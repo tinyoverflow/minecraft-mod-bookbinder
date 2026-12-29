@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -327,6 +328,21 @@ public final class Elements {
                 value("Group", "What entries of the same group have in common. Needs a <GroupHeader>, and entries that are in the right order already.")).withWidgets())
             .with("GroupHeader", "Items", Element.part("What stands above each group. {Binding …} means the first entry of the group, {Binding $root.…} still the page.").withWidgets())
             .checking(Elements::checkEntry));
+        OWN.put("TreeView", Element.widget("Entries that can have others inside, for example folders. A click opens and closes them. <Node> says how an entry looks and what is inside of it.", Elements::treeView)
+            .with(list("Items", "The outermost entries.").required(),
+                value("Selected", "The selected entry, or null.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks an entry.").passesEntryOf("Items"), command("DoubleClick", "Called when the player clicks the same entry twice.").passesEntryOf("Items"),
+                value("Open", "A Set with the entries that are open. The player changes it, so if you keep it, they are open the next time too."),
+                query("Query", "Only shows entries with a matching title and what they are in. All of them are open then."),
+                flag("Panel", "Whether the entries have a background of their own, if the design has one.").fallback("False"),
+                number("RowHeight", "Height of an entry. Without it, there is enough space for the icons.").atLeast(1),
+                text("EmptyTitle", "Shown if there are no entries."), text("EmptyText", "What the player can do."))
+            .with("Node", "Items", Element.part("How an entry looks. {Binding …} means the entry, {Binding $root.…} still the page.").with(text("Title", "What it is called.").required(),
+                list("Children", "The entries inside of it, of the same kind.").required(), flag("Branch", "Whether it can be opened even if there is nothing inside, like an empty folder.").fallback("False"),
+                choice("Icon", BookIcon.class, "A symbol at the left."), choice("BranchIcon", BookIcon.class, "The symbol of entries that can be opened. Without it, they have the same."), item("Item", "An item instead of the symbol."),
+                text("Number", "At the right edge, for example how much is inside."), text("Tooltip", "Shown next to the mouse. Can be bound to a list with several lines.")))
+            .checking(a -> {
+                if (a.parts("Node").isEmpty()) throw new IllegalArgumentException("It needs a <Node>");
+            }));
         OWN.put("DataGrid", Element.widget("A table with a <GridColumn> for each column. The titles stay at the top while the rows scroll.", Elements::dataGrid)
             .with(list("Items", "The entries, one in each row.").required(),
                 value("Selected", "The selected entry, or null. Without it and Select, rows cannot be selected.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks a row.").passesEntryOf("Items"),
@@ -458,6 +474,54 @@ public final class Elements {
             if (hasQuery) list.setQuery(query.get());
         });
         return list;
+    }
+
+    private static TreeView<Object> treeView(Attributes a) {
+        var children = a.perEntry("Node", e -> e.list("Children"));
+        var look = a.perEntry("Node", e -> {
+            var title = e.text("Title");
+            var branch = e.flag("Branch");
+            var item = e.stack("Item");
+            var number = e.has("Number") ? e.text("Number") : null;
+            var tooltip = e.lines("Tooltip");
+            var icon = choose(e, "Icon", BookIcon.class, null);
+            var branchIcon = choose(e, "BranchIcon", BookIcon.class, null);
+            return () -> {
+                var node = TreeView.Node.of(title.get()).withIcon(icon).withBranchIcon(branchIcon).withIcon(item.get()).withTooltip(tooltip.get());
+                if (branch.getAsBoolean()) node = node.asBranch();
+                return number == null ? node : node.withNumber(number.get().getString());
+            };
+        });
+        var select = a.action("Select");
+        var changeSelected = a.changeValue("Selected");
+        var tree = new TreeView<Object>(look, children, it -> {
+            changeSelected.accept(it);
+            select.accept(it);
+        });
+        tree.setDoubleClick(a.action("DoubleClick")).setPanel(a.flag("Panel").getAsBoolean());
+        if (a.has("RowHeight")) tree.setRowHeight(a.number("RowHeight").getAsInt());
+        if (a.has("EmptyTitle")) tree.setHint(a.text("EmptyTitle"), a.text("EmptyText"));
+        var items = a.list("Items");
+        var selected = a.value("Selected");
+        var open = a.value("Open");
+        var query = queryOf(a);
+        boolean hasSelected = a.has("Selected");
+        boolean hasOpen = a.has("Open");
+        boolean hasQuery = a.has("Query");
+        var refresh = new Refresh(tree::setRoots);
+        a.onFrame(() -> {
+            if (hasOpen) tree.setOpen(openOf(open.get()));
+            if (hasQuery) tree.setQuery(query.get());
+            refresh.show(items.get());
+            if (hasSelected) tree.setSelected(selected.get());
+        });
+        return tree;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Set<Object> openOf(Object value) {
+        if (value instanceof Set<?> set) return (Set<Object>) set;
+        throw new IllegalArgumentException("Open needs a Set");
     }
 
     /** What stands in {@code <Entry>} or {@code <GridColumn>} for one entry. */

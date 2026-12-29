@@ -1,0 +1,33 @@
+package me.tinyoverflow.bookbinder.example;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
+import me.tinyoverflow.bookbinder.api.SearchQuery;
+
+/** What {@code tree.xml} shows. */
+public final class TreeModel {
+    /** Something in the world, with everything that is inside of it. */
+    public record Place(String name, boolean area, List<Place> inside) {
+        /** How many places there are in an area, and in the areas in it. */
+        public String count() { return area ? String.valueOf(all().filter(it -> !it.area).count()) : ""; }
+
+        private Stream<Place> all() { return Stream.concat(Stream.of(this), inside.stream().flatMap(Place::all)); }
+    }
+
+    private static Place area(String name, Place... inside) { return new Place(name, true, List.of(inside)); }
+    private static Place place(String name) { return new Place(name, false, List.of()); }
+
+    public final List<Place> places = List.of(
+        area("Overworld", area("Harbor", place("Lighthouse"), place("Shipyard"), place("Fish market")), area("Old town", place("Library"), place("Town hall")), place("Windmill")),
+        area("Nether", place("Fortress"), place("Gold farm")),
+        area("The End"),
+        place("Spawn"));
+    /** The tree adds and removes places. Kept in a static field, they would still be open the next time. */
+    public final Set<Place> open = new HashSet<>();
+    public SearchQuery query = SearchQuery.EMPTY;
+    public Place selected;
+
+    public String getTitle() { return selected == null ? "Nothing selected" : selected.name(); }
+}

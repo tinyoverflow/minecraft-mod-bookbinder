@@ -357,6 +357,7 @@ public final class SelectionTool {
         if (held != null && !client.options.keyAttack.isDown()) {
             if (heldStill && held.kind() == Handle.Kind.TURN) turn(1);
             held = null;
+            fittings.hold(0);
             tooLarge = false;
         }
         view = sight;
@@ -373,9 +374,10 @@ public final class SelectionTool {
             if (Double.isNaN(angle)) return;
             int quarters = (int) Math.round(Math.IEEEremainder(angle - heldAlong, 2 * Math.PI) / (Math.PI / 2));
             int by = Math.floorMod(quarters - (turns - heldStart.turns()), 4);
-            if (by == 0) return;
-            heldStill = false;
-            turn(by == 3 ? -1 : by);
+            // Whoever turns it only a little and lets go did not want a click.
+            if (Math.abs(Math.IEEEremainder(angle - heldAlong, 2 * Math.PI)) > .1) heldStill = false;
+            if (by != 0) turn(by == 3 ? -1 : by);
+            fittings.hold(Math.IEEEremainder(angle - heldAlong - (turns - heldStart.turns()) * Math.PI / 2, 2 * Math.PI));
         } else if (held.isFree()) {
             Vec3 place = follow(sight);
             if (place == null) return;

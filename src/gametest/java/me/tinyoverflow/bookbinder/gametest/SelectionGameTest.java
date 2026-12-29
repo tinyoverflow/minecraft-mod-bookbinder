@@ -234,9 +234,25 @@ public class SelectionGameTest implements FabricClientGameTest {
             context.runOnClient(client -> check(SelectionTool.getPlacement().turns() == turns, "Turns: " + SelectionTool.getPlacement()));
         }
         expect(new BlockBox(-6, FLOOR, 7, 0, FLOOR + 1, 9));
+        // Pulled along, the ring stays below the mouse, but the box only turns in quarters.
+        turnRing(up, 35, 0, "placing-ring-35");
+        turnRing(up, 65, 1, "placing-ring-65");
+        turnRing(up, -65, 0, "placing-ring-back");
+        expect(new BlockBox(-6, FLOOR, 7, 0, FLOOR + 1, 9));
         apply();
         var last = new Placement(new BlockBox(-6, FLOOR, 7, 0, FLOOR + 1, 9), new BlockBox(-6, FLOOR, 7, 0, FLOOR + 3, 9), 0);
         check(placed.equals(List.of(last)) && changes.getLast().equals(last) && done.equals(last.box()), "Placed " + placed);
+    }
+
+    /** @param degrees clockwise from above */
+    private void turnRing(Vec3 eye, double degrees, int turns, String screenshot) {
+        var box = context.computeOnClient(client -> SelectionTool.getBox());
+        var middle = new Vec3((box.minX() + box.maxX() + 1) / 2.0, (box.minY() + box.maxY() + 1) / 2.0, (box.minZ() + box.maxZ() + 1) / 2.0);
+        double size = 22 / 16.0 * 1.25 * Math.max(1, Math.sqrt(middle.distanceTo(eye) / 10));
+        double angle = Math.toRadians(degrees);
+        drag(eye, middle.add(0, 0, -size), middle.add(Math.sin(angle) * size, 0, -Math.cos(angle) * size), screenshot);
+        context.waitTicks(12);
+        context.runOnClient(client -> check(SelectionTool.getPlacement().turns() == turns, "Turns after " + degrees + "°: " + SelectionTool.getPlacement()));
     }
 
     private void hold(Vec3 handle, String screenshot) {

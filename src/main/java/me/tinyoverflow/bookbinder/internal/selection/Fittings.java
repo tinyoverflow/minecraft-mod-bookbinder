@@ -44,6 +44,8 @@ final class Fittings {
     private final HandleModel ring = HandleModel.load("ring");
     /** How far the ring still has to turn, clockwise. */
     private double spin;
+    /** What stays of it, because the player holds the ring between two steps. */
+    private double held;
     /** What the player pulls at, or did until a moment ago. */
     private Handle focused;
     /** Seconds since the click. */
@@ -58,8 +60,11 @@ final class Fittings {
         focus = 1;
     }
 
+    /** The ring stays below the mouse. @param angle clockwise from the last step, 0 if the player lets go */
+    void hold(double angle) { held = -angle; }
+
     /** The ring follows a turn. */
-    void spin(int quarters) { spin = Animations.areEnabled() ? spin + quarters * Math.PI / 2 : 0; }
+    void spin(int quarters) { spin = Animations.areEnabled() ? spin + quarters * Math.PI / 2 : held; }
 
     private static double pick(int side, double min, double max) {
         return side < 0 ? min : side > 0 ? max : (min + max) / 2;
@@ -172,7 +177,8 @@ final class Fittings {
 
     /** Always on top, because it is in the middle of a building. */
     private void drawInside(AABB box, Handle active, Vec3 eye, double seconds) {
-        spin *= Math.exp(-seconds * 14);
+        // Slow enough to see it after a click, but in the hand it has to be right below the mouse.
+        spin = Animations.areEnabled() ? held + (spin - held) * Math.exp(-seconds * (held == 0 ? 11 : 40)) : held;
         boolean moves = active != null && active.kind() == Handle.Kind.MOVE;
         Vec3 at = place(Handle.MIDDLE, box);
         double pixel = size(Handle.MIDDLE, box, eye) * PIXEL;

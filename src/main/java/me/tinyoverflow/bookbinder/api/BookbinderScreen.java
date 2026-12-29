@@ -519,9 +519,9 @@ public abstract class BookbinderScreen extends Screen {
     /** The innermost widget that has something for it. */
     private boolean rightClick(double x, double y) {
         updateFields();
-        // Right next to an open menu, the player wants the one of something else.
-        if (!overlays.isEmpty() && overlays.getLast() instanceof ContextMenu open && !open.getArea().contains(x, y)) {
-            open.hide();
+        // Right next to an open menu, the player wants the one of something else. One that is closing does not matter anymore.
+        if (!showing().isEmpty() && showing().getLast() instanceof ContextMenu menu && (!menu.isOpen() || !menu.getArea().contains(x, y))) {
+            menu.hide();
             updateFields();
         }
         if (held != null || marking != null || overlays.size() < showing().size()) return false;

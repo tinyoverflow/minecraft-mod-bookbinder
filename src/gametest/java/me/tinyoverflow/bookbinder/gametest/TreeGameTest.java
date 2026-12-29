@@ -131,10 +131,13 @@ public class TreeGameTest implements FabricClientGameTest {
         }
         check("Move to Overworld".equals(done()) && !menu.isOpen(), "With the keyboard: " + done());
 
+        // The one before is still closing.
         menu = menu("Windmill");
+        check(menu.isOpen(), "It does not open while another one is closing");
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitTicks(10);
-        check(!menu.isShowing() && context.computeOnClient(client -> client.gui.screen() instanceof TreeBook), "Escape");
+        check(context.computeOnClient(client -> client.gui.screen() instanceof TreeBook), "Escape closes the whole book");
+        check(!menu.isShowing(), "Escape does not close the menu");
         click("Shipyard");
     }
 

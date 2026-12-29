@@ -331,6 +331,7 @@ public final class Elements {
         OWN.put("TreeView", Element.widget("Entries that can have others inside, for example folders. A click opens and closes them. <Node> says how an entry looks and what is inside of it.", Elements::treeView)
             .with(list("Items", "The outermost entries.").required(),
                 value("Selected", "The selected entry, or null.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks an entry.").passesEntryOf("Items"), command("DoubleClick", "Called when the player clicks the same entry twice.").passesEntryOf("Items"),
+                command("Moved", "Lets the player drag entries into others. Gets a TreeView.Move with the entry and what it should be in now, null for the outermost ones.").passes(TreeView.Move.class),
                 value("Open", "A Set with the entries that are open. The player changes it, so if you keep it, they are open the next time too."),
                 query("Query", "Only shows entries with a matching title and what they are in. All of them are open then."),
                 flag("Panel", "Whether the entries have a background of their own, if the design has one.").fallback("False"),
@@ -499,6 +500,7 @@ public final class Elements {
             select.accept(it);
         });
         tree.setDoubleClick(a.action("DoubleClick")).setPanel(a.flag("Panel").getAsBoolean());
+        if (a.has("Moved")) tree.setMoved(a.action("Moved")::accept);
         if (a.has("RowHeight")) tree.setRowHeight(a.number("RowHeight").getAsInt());
         if (a.has("EmptyTitle")) tree.setHint(a.text("EmptyTitle"), a.text("EmptyText"));
         var items = a.list("Items");

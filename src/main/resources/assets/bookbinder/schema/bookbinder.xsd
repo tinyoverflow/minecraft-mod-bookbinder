@@ -1729,6 +1729,9 @@
     <xs:attribute name="DoubleClick" type="Binding">
       <xs:annotation><xs:documentation>Called when the player clicks the same entry twice.</xs:documentation></xs:annotation>
     </xs:attribute>
+    <xs:attribute name="Moved" type="Binding">
+      <xs:annotation><xs:documentation>Lets the player drag entries into others. Gets a TreeView.Move with the entry and what it should be in now, null for the outermost ones.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="Open" type="xs:string">
       <xs:annotation><xs:documentation>A Set with the entries that are open. The player changes it, so if you keep it, they are open the next time too.</xs:documentation></xs:annotation>
     </xs:attribute>

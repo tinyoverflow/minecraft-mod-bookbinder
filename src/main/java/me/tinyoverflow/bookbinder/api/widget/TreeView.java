@@ -17,7 +17,9 @@ import me.tinyoverflow.bookbinder.api.ScrollArea;
 import me.tinyoverflow.bookbinder.api.SearchQuery;
 import me.tinyoverflow.bookbinder.api.TextLayout;
 import me.tinyoverflow.bookbinder.internal.Stacks;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
@@ -66,9 +68,25 @@ public final class TreeView<T> extends Container {
         boolean isBranch() { return branch; }
     }
 
+    /**
+     * The player has dragged an entry somewhere else.
+     *
+     * @param target what it should be in now, null for the outermost entries
+     */
+    public record Move<T>(T value, T target) {}
+
     private static final int STEP = 9;
+    /** So far the mouse has to go, otherwise it is a click. */
+    private static final int DRAGGED = 4;
+    /** Near the upper and the lower edge, the view scrolls while something is dragged. */
+    private static final int EDGE = 12;
+    /** So far above and below the view still counts as next to the outermost entries. Otherwise there is no place for that if the view is full. */
+    private static final int AROUND = 20;
+    private static final double SCROLL_SPEED = 120;
+    /** Milliseconds until an entry opens that something is held above. */
+    private static final long OPENS_AFTER = 600;
     /** So much is always left for an entry, no matter how deep it is. */
-    private static final int NARROWEST = 110;
+    private static final int NARROWEST = 70;
     private static final int ROW = 16;
     private static final int ROW_WITH_ITEM = 20;
 
@@ -85,6 +103,19 @@ public final class TreeView<T> extends Container {
     private int rowHeight;
     /** Null if there is nothing to scroll to. */
     private T wanted;
+    /** Null if entries cannot be dragged. */
+    private Consumer<Move<T>> moved;
+    /** Where the mouse was pressed, and on what. */
+    private T pressed;
+    private double pressedX;
+    private double pressedY;
+    private double mouseX;
+    private double mouseY;
+    private boolean dragging;
+    /** Above which entry the mouse is, and since when. */
+    private T above;
+    private long since;
+    private long lastFrame;
 
     /** @param look how an entry looks
      *  @param children what is inside of an entry, in the right order. Often called, so it should be quick
@@ -182,6 +213,15 @@ public final class TreeView<T> extends Container {
         return this;
     }
 
+    /**
+     * Lets the player drag entries into others, and next to the outermost ones. Only offered if it would change something, and never into itself.
+     * Entries that cannot be opened stand for the one they are in.
+     */
+    public TreeView<T> setMoved(Consumer<Move<T>> moved) {
+        this.moved = moved;
+        return this;
+    }
+
     /** Shown if there are no entries. */
     public void setHint(Component title, Component text) { view.setHint(title, text); }
     /** With texts that can change. */
@@ -194,17 +234,90 @@ public final class TreeView<T> extends Container {
     }
 
     private void click(T value) {
+        pressed = value;
+        // If it can be dragged, it only opens when the mouse is released.
+        if (moved == null) toggle(value);
+        select.accept(value);
+    }
+
+    private void toggle(T value) {
+        if (!rows.containsKey(value)) return;
         boolean opens = query.isEmpty() && rows.get(value).branch();
         if (opens && !open.remove(value)) open.add(value);
         // The rows follow as soon as they are needed, because the view still works with them.
-        select.accept(value);
+    }
+
+    /** What an entry is in, null for the outermost ones. */
+    private T around(T value) {
+        var all = view.getEntries();
+        int depth = rows.get(value).depth();
+        for (int i = all.indexOf(value) - 1; i >= 0 && depth > 0; i--) if (rows.get(all.get(i)).depth() < depth) return all.get(i);
+        return null;
+    }
+
+    private T entryAt(double x, double y) {
+        if (!getArea().contains(x, y)) return null;
+        return view.getEntries().stream().filter(it -> view.getEntryArea(it).contains(x, y)).findFirst().orElse(null);
+    }
+
+    private boolean isAround(double x, double y) {
+        Area area = getArea();
+        return new Area(area.x(), area.y() - AROUND, area.w(), area.h() + 2 * AROUND).contains(x, y);
+    }
+
+    /** Where it would go if the player lets go now. Null if that is nowhere. */
+    private Move<T> getMove() {
+        if (!dragging || !rows.containsKey(pressed) || !isAround(mouseX, mouseY)) return null;
+        T target = entryAt(mouseX, mouseY);
+        if (target != null && !rows.get(target).branch()) target = around(target);
+        if (Objects.equals(target, around(pressed))) return null;
+        for (T it = target; it != null; it = around(it)) if (it.equals(pressed)) return null;
+        return new Move<>(pressed, target);
+    }
+
+    /** While something is held near an edge or above an entry that is closed. */
+    private void drag() {
+        long now = Util.getMillis();
+        double seconds = Math.min(now - lastFrame, 100) / 1000.0;
+        lastFrame = now;
+        Area area = getArea();
+        if (!isAround(mouseX, mouseY)) return;
+        if (mouseY < area.y() + EDGE) view.getScroll().scrollBy(-SCROLL_SPEED * seconds);
+        else if (mouseY > area.y() + area.h() - EDGE) view.getScroll().scrollBy(SCROLL_SPEED * seconds);
+        T entry = entryAt(mouseX, mouseY);
+        if (!Objects.equals(entry, above)) {
+            above = entry;
+            since = now;
+        }
+        if (entry != null && now - since > OPENS_AFTER && rows.get(entry).branch() && !entry.equals(pressed)) open.add(entry);
+    }
+
+    private void drawDragged(Pen pen) {
+        var g = pen.getGraphics();
+        var move = getMove();
+        if (move != null) {
+            Area area = move.target == null ? getArea() : view.getEntryArea(move.target).intersect(getArea());
+            int color = pen.getColors().number();
+            g.fill(area.x(), area.y(), area.x() + area.w(), area.y() + 1, color);
+            g.fill(area.x(), area.y() + area.h() - 1, area.x() + area.w(), area.y() + area.h(), color);
+            g.fill(area.x(), area.y() + 1, area.x() + 1, area.y() + area.h() - 1, color);
+            g.fill(area.x() + area.w() - 1, area.y() + 1, area.x() + area.w(), area.y() + area.h() - 1, color);
+        }
+        if (!rows.containsKey(pressed)) return;
+        String title = TextLayout.fit(rows.get(pressed).node().title.getString(), NARROWEST, pen::measure);
+        int x = (int) mouseX + 8;
+        int y = (int) mouseY + 4;
+        g.nextStratum();
+        pen.getSkin().note(g, x, y, pen.measure(title) + 10, 15, 1);
+        pen.text(title, x + 5, y + 4, move == null ? pen.getColors().muted() : pen.getColors().text());
     }
 
     private void update() {
         if (!open.equals(shown)) refresh();
         if (wanted == null || getArea().h() <= 0 || !rows.containsKey(wanted)) return;
         Area area = view.getEntryArea(wanted);
-        view.getScroll().reveal(area.y() - getArea().y() + view.getScroll().getOffset(), area.h());
+        // With one more at each side, because the edges fade out.
+        view.getScroll().reveal(area.y() - getArea().y() + view.getScroll().getOffset() - area.h(), 3 * area.h());
         wanted = null;
     }
 
@@ -236,12 +349,51 @@ public final class TreeView<T> extends Container {
 
     @Override
     public void draw(Pen pen, float delta) {
+        if (dragging) drag();
         update();
         view.draw(pen, delta);
+        if (dragging) drawDragged(pen);
     }
 
     @Override
-    public boolean click(double x, double y, boolean isDouble) { return view.click(x, y, isDouble); }
+    public boolean click(double x, double y, boolean isDouble) {
+        pressed = null;
+        dragging = false;
+        pressedX = x;
+        pressedY = y;
+        return view.click(x, y, isDouble);
+    }
+
+    @Override
+    public void drag(double x, double y) {
+        if (moved == null || pressed == null) return;
+        mouseX = x;
+        mouseY = y;
+        if (dragging || Math.hypot(x - pressedX, y - pressedY) < DRAGGED) return;
+        dragging = true;
+        lastFrame = Util.getMillis();
+    }
+
+    @Override
+    public void release() {
+        T value = pressed;
+        var move = getMove();
+        boolean dragged = dragging;
+        pressed = null;
+        dragging = false;
+        if (moved == null || value == null) return;
+        if (!dragged) toggle(value);
+        else if (move != null) moved.accept(move);
+    }
+
+    /** Escape puts back what is dragged. */
+    @Override
+    public boolean key(KeyEvent event) {
+        if (!dragging || !event.isEscape()) return view.key(event);
+        dragging = false;
+        pressed = null;
+        return true;
+    }
 
     @Override
     public void setArea(Area area) {
@@ -289,7 +441,7 @@ public final class TreeView<T> extends Container {
                 x += icon.getWidth() + 4;
             }
             String title = TextLayout.fit(node.title.getString(), right - x, pen::measure);
-            pen.marked(title, x, middle - 4, colors.text(), colors.shadow(), query);
+            pen.marked(title, x, middle - 4, dragging && value.equals(pressed) ? colors.muted() : colors.text(), colors.shadow(), query);
             if (node.tooltip.isEmpty() && pen.hovers(area) && !title.equals(node.title.getString())) pen.setTooltip(List.of(node.title));
         }
     }

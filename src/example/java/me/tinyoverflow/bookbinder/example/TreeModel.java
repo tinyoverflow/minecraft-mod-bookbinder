@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 import me.tinyoverflow.bookbinder.api.SearchQuery;
+import me.tinyoverflow.bookbinder.api.widget.TreeView;
 
 /** What {@code tree.xml} shows. */
 public final class TreeModel {
@@ -28,6 +29,10 @@ public final class TreeModel {
     public final Set<Place> open = new HashSet<>();
     public SearchQuery query = SearchQuery.EMPTY;
     public Place selected;
+    /** What the player has dragged last. A real page would now change its places. */
+    public TreeView.Move<Place> moved;
+
+    public void move(TreeView.Move<Place> move) { moved = move; }
 
     public String getTitle() { return selected == null ? "Nothing selected" : selected.name(); }
 }

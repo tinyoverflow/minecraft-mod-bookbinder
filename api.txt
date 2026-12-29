@@ -1096,6 +1096,7 @@ public final class widget.TreeView<T> extends widget.Container
     public ScrollArea getScroll()
     public widget.TreeView(java.util.function.Function<T, widget.TreeView$Node>,java.util.function.Function<T, ? extends java.util.Collection<T>>,java.util.function.Consumer<T>)
     public widget.TreeView<T> setDoubleClick(java.util.function.Consumer<T>)
+    public widget.TreeView<T> setMoved(java.util.function.Consumer<widget.TreeView$Move<T>>)
     public widget.TreeView<T> setOpen(java.util.Set<T>)
     public widget.TreeView<T> setPanel(boolean)
     public widget.TreeView<T> setRowHeight(int)
@@ -1108,6 +1109,14 @@ public final class widget.TreeView<T> extends widget.Container
     public void setQuery(SearchQuery)
     public void setRoots(java.util.Collection<T>)
     public void setSelected(T)
+
+public static final record widget.TreeView$Move<T> extends java.lang.Record
+    public T target()
+    public T value()
+    public final boolean equals(java.lang.Object)
+    public final int hashCode()
+    public final java.lang.String toString()
+    public widget.TreeView$Move(T,T)
 
 public static final class widget.TreeView$Node extends java.lang.Object
     public widget.TreeView$Node asBranch()

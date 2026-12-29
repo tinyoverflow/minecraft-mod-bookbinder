@@ -317,7 +317,8 @@ public final class TreeView<T> extends Container {
         if (wanted == null || getArea().h() <= 0 || !rows.containsKey(wanted)) return;
         Area area = view.getEntryArea(wanted);
         // With one more at each side, because the edges fade out.
-        view.getScroll().reveal(area.y() - getArea().y() + view.getScroll().getOffset() - area.h(), 3 * area.h());
+        int margin = Math.clamp((getArea().h() - area.h()) / 2, 0, area.h());
+        view.getScroll().reveal(area.y() - getArea().y() + view.getScroll().getOffset() - margin, area.h() + 2 * margin);
         wanted = null;
     }
 

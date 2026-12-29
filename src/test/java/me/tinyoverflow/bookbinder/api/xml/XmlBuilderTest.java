@@ -357,7 +357,7 @@ class XmlBuilderTest {
         tree.reveal(new Folder("c", List.of()));
         assertEquals(List.of("a", "b", "c", "d"), names(tree));
         tree.getEntryArea(new Folder("c", List.of()));
-        assertEquals(20, tree.getScroll().getTarget(), "It does not scroll to it");
+        assertEquals(30, tree.getScroll().getTarget(), "It does not scroll to it");
 
         // Something that is not there yet.
         tree.reveal(new Folder("f", List.of()));

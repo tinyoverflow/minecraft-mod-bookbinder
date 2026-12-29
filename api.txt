@@ -73,6 +73,7 @@ public final enum BookIcon extends java.lang.Enum<BookIcon>
     public static final BookIcon PLUS
     public static final BookIcon PREVIOUS
     public static final BookIcon RELOAD
+    public static final BookIcon SAVE
     public static final BookIcon SEARCH
     public static final BookIcon SORT
     public static final BookIcon UP

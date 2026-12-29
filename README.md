@@ -307,18 +307,18 @@ The handles are two [Blockbench](https://www.blockbench.net) projects with their
 
 ## Choosing files
 
-`FilePicker` is a large note above the book, with the usual folders, a search, and space for a preview of your own:
+`FilePicker` is a large note above the book, with the usual folders, a table that the player can sort, a path they can type, and space for a preview of your own:
 
 ```java
 var picker = new FilePicker(Component.literal("Add schematics"), files -> read(files))
-    .setEndings(List.of(".schem", ".nbt"))
+    .setEndings(Component.literal("Schematics"), List.of(".schem", ".nbt"))
     .setMany()
     .setFolder(() -> lastFolder, it -> lastFolder = it);
 picker.setPreview(new TextLine(() -> nameOf(picker.getShown())));
-var button = new IconButton(BookIcon.IMPORT, () -> Component.literal("Add"), picker.getOverlay());
+var button = new IconButton(BookIcon.IMPORT, () -> Component.literal("Add"), picker);
 ```
 
-Some launchers, for example those from Flatpak, hide a part of the folders from the game. The window of the system can still open them. `setSystem` adds a button that leads there, and you can also use it alone:
+Some launchers, for example those from Flatpak, hide a part of the folders from the game. The window of the system can still open them. A button in the note leads there, and from then on it opens right away, for all mods. The player can change that in the settings. You can also use the window alone:
 
 ```java
 FileChooser.of(files -> read(files))

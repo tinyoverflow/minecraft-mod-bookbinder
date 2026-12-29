@@ -1,13 +1,14 @@
 package me.tinyoverflow.bookbinder.api.widget;
 
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.text.Collator;
+import java.text.NumberFormat;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -18,36 +19,56 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.BookIcon;
+import me.tinyoverflow.bookbinder.api.BookToast;
+import me.tinyoverflow.bookbinder.api.BookbinderScreen;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
+import me.tinyoverflow.bookbinder.api.FileChooser;
 import me.tinyoverflow.bookbinder.api.Pen;
 import me.tinyoverflow.bookbinder.api.SearchQuery;
 import me.tinyoverflow.bookbinder.api.TextLayout;
+import me.tinyoverflow.bookbinder.api.Toasts;
+import me.tinyoverflow.bookbinder.api.widget.DataGrid.GridColumn;
 import me.tinyoverflow.bookbinder.internal.BookLayout;
-import me.tinyoverflow.bookbinder.internal.files.Folders;
+import me.tinyoverflow.bookbinder.internal.Config;
+import me.tinyoverflow.bookbinder.internal.FieldBox;
+import me.tinyoverflow.bookbinder.internal.PickerPlace;
 import me.tinyoverflow.bookbinder.internal.files.Folders.File;
-import me.tinyoverflow.bookbinder.internal.files.Places;
+import me.tinyoverflow.bookbinder.internal.files.Folders;
 import me.tinyoverflow.bookbinder.internal.files.Places.Place;
+import me.tinyoverflow.bookbinder.internal.files.Places;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
 /**
  * A large note above the book where the player chooses files of their computer. It has the usual folders, a search, and space for a preview of your own.
- * Give {@link #getOverlay} to an {@link IconButton}, or return it from {@link BookWidget#getOverlay} and call {@link #open}.
+ * Give it to an {@link IconButton}, or return {@link #getOverlay} from {@link BookWidget#getOverlay} and call {@link #open}.
  *
- * <p>Some launchers may not show all folders to the game. With {@link #setSystem} the player can still go to the window of their system,
- * see {@link me.tinyoverflow.bookbinder.api.FileChooser}.
+ * <p>Some launchers do not show all folders to the game. That is why the player can change to the window of their system, here and in the settings of
+ * Bookbinder. It is the same for all mods. With {@link FileChooser} you can also open that window yourself.
  */
 public final class FilePicker {
+    /** Between the note and the edge of the screen. */
     private static final int MARGIN = 8;
+    /** The note is wider than the book if there is space. */
+    private static final int WIDEST = 640;
+    private static final int HIGHEST = 380;
     private static final int PADDING = 10;
     private static final int GAP = 10;
-    private static final int TREE = 108;
-    private static final int PREVIEW = 108;
-    private static final int ROW = 24;
+    /** The tree and the preview. */
+    private static final int NARROWEST_SIDE = 96;
+    private static final int WIDEST_SIDE = 132;
+    private static final int ROW = 16;
+    /** From this width of the table on, a column has space. */
+    private static final int DATE = 170;
+    private static final int KIND = 235;
+    private static final int SIZE = 290;
     private static final int TICK = 9;
     /** Milliseconds between two looks into the folder, because files can appear while it is open. */
     private static final long INTERVAL = 2000;
@@ -62,11 +83,12 @@ public final class FilePicker {
     private final Consumer<List<Path>> chosen;
     private final Popover note;
     private final TreeView<Node> tree = new TreeView<>(this::look, this::childrenOf, it -> go(it.place, it.path));
-    private final EntryView<File> list = new EntryView<File>(1, FileRow::new, this::click).setPadding(0).setEntryHeight(ROW);
+    private final DataGrid<File> list;
     private final SearchField search;
     private final Row columns = new Row(GAP);
-    private final TextButton system;
-    private final TextLine missing;
+    private final PathLine path = new PathLine();
+    /** Null for all files. */
+    private Component kind;
     private final Folders folders = new Folders(Util.ioPool());
 
     private List<String> endings = List.of();
@@ -74,7 +96,8 @@ public final class FilePicker {
     private IntFunction<Component> confirm = it -> it > 1 ? Component.translatable("bookbinder.files.choose.many", it) : Component.translatable("bookbinder.files.choose");
     private Supplier<Path> first = () -> null;
     private Consumer<Path> visited = it -> {};
-    private Runnable outside;
+    /** Null without one. */
+    private BookWidget preview;
 
     private CompletableFuture<Start> starting;
     private List<Place> places = List.of();
@@ -84,53 +107,96 @@ public final class FilePicker {
     private Path shown;
     private final Set<Path> ticked = new HashSet<>();
     private SearchQuery query = SearchQuery.EMPTY;
-    private SortOrder order = new SortOrder(1, true);
+    /** A file to scroll to as soon as the folder is read. */
+    private Path wanted;
     private long looked;
     private long went;
 
-    /** @param chosen called with at least one file after the player has confirmed */
+    /** @param chosen called with at least one file after the player has confirmed. The book can be closed by then if they have used the window of their system */
     public FilePicker(Component title, Consumer<List<Path>> chosen) {
         this.chosen = Objects.requireNonNull(chosen, "chosen");
         search = new SearchField(text("search"), it -> {
             query = it;
             fill();
         });
-        search.setSorting(List.of(SortField.of(text("name")), SortField.of(text("date")).withDescendingFirst()), () -> order, it -> {
-            order = it;
-            fill();
-        });
         search.setEnter(this::confirm);
-        search.setWidth(Length.fixed(150));
+        search.setWidth(Length.fixed(140));
         tree.setOpen(open);
-        tree.setWidth(Length.fixed(TREE));
         tree.setHint(() -> text("reading"), Component::empty);
+        list = new DataGrid<>(List.of(
+            GridColumn.<File>of(text("name"), NameCell::new).withSort(Comparator.comparing(File::name, names())),
+            GridColumn.<File>of(text("date"), it -> cell(it.folder() ? "" : dateOf(it))).withWidth(Length.CONTENT).withSort(Comparator.comparingLong(File::modified)).withDescendingFirst().withVisible(() -> hasSpace(DATE)),
+            GridColumn.<File>of(text("kind"), it -> cell(it.folder() ? text("folder").getString() : endingOf(it))).withWidth(Length.CONTENT).withSort(Comparator.comparing(FilePicker::endingOf, String.CASE_INSENSITIVE_ORDER)).withVisible(() -> hasSpace(KIND)),
+            GridColumn.<File>of(text("size"), it -> cell(it.folder() ? "" : sizeOf(it))).withWidth(Length.CONTENT).withAlign(Align.END).withSort(Comparator.comparingLong(File::size)).withDescendingFirst().withVisible(() -> hasSpace(SIZE))
+        ), this::click).setRowHeight(ROW).setFirst(Comparator.comparing(it -> !it.folder())).setOrder(new SortOrder(1, true));
         list.setHint(this::noneTitle, this::noneText);
         list.setDoubleClick(it -> {
             if (!it.folder()) choose(List.of(it.path()));
         });
         columns.add(tree).add(list).setHeight(Length.FILL);
-        missing = new TextLine(text("missing")).setStyle(TextStyle.MUTED);
-        missing.setVisible(() -> outside != null);
-        system = new TextButton(text("system"), ButtonStyle.NORMAL, () -> {
-            close();
-            outside.run();
-        }).setIcon(BookIcon.OPEN);
-        system.setVisible(() -> outside != null);
+        var wrong = new BookWidget(new Area(0, 0, 0, 9)) {
+            @Override
+            public void draw(Pen pen, float delta) {
+                pen.text(text("wrong").getString(), getArea().x() + IconButton.SIZE + 5, getArea().y(), pen.getSkin().getNo());
+            }
+        };
+        wrong.setWidth(Length.FILL);
+        wrong.setVisible(() -> path.wrong);
         note = new Popover(new Content(new Column(6)
             .add(new TextLine(title).setStyle(TextStyle.HEADING).setAlign(Align.CENTER).setWidth(Length.FILL))
-            .add(new Row(5).add(new IconButton(BookIcon.UP, text("up"), this::goUp).setEnabled(() -> folder != null && folder.getParent() != null)).add(new PathLine()).add(search))
+            .add(new Row(5).add(new IconButton(BookIcon.UP, text("up"), this::goUp).setEnabled(() -> folder != null && folder.getParent() != null)).add(path).add(search))
+            .add(wrong)
             .add(columns)
-            .add(new Row(5).add(missing).add(system).add(new Spacer())
+            .add(new Row(5).add(new TextLine(text("missing")).setStyle(TextStyle.MUTED)).add(new TextButton(text("system"), ButtonStyle.NORMAL, this::changeToSystem).setIcon(BookIcon.OPEN)).add(new Spacer())
                 .add(new TextButton(Component.translatable("gui.cancel"), ButtonStyle.NORMAL, this::close))
                 .add(new TextButton(() -> confirm.apply(Math.max(1, getChosen().size())), ButtonStyle.PRIMARY, this::confirm).setEnabled(() -> !getChosen().isEmpty())))))
             .setCentered().setPadding(PADDING).setPrepare(this::prepare)
-            .setPlace(() -> new Area(MARGIN, MARGIN, BookLayout.WIDTH - 2 * MARGIN, BookLayout.height() - 2 * MARGIN));
+            .setPlace(this::place);
+    }
+
+    /** In the middle of the screen, no matter where the book is. */
+    private Area place() {
+        Area screen = BookLayout.screen();
+        int width = Math.min(WIDEST, screen.w() - 2 * MARGIN);
+        int height = Math.min(HIGHEST, screen.h() - 2 * MARGIN);
+        var side = Length.fixed(Math.clamp((width - 2 * PADDING) / 5, NARROWEST_SIDE, WIDEST_SIDE));
+        tree.setWidth(side);
+        if (preview != null) preview.setWidth(side);
+        return new Area(screen.x() + (screen.w() - width) / 2, screen.y() + (screen.h() - height) / 2, width, height);
+    }
+
+    private boolean hasSpace(int width) { return list.getArea().w() >= width; }
+
+    private static BookWidget cell(String text) { return new TextLine(Component.literal(text)).setStyle(TextStyle.MUTED); }
+
+    /** Without the dot. */
+    private static String endingOf(File file) {
+        int dot = file.folder() ? -1 : file.name().lastIndexOf('.');
+        return dot > 0 ? file.name().substring(dot + 1) : "";
+    }
+
+    private static String dateOf(File file) {
+        // Java separates the time with a narrow space that the font of Minecraft does not have.
+        return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withLocale(locale()).format(Instant.ofEpochMilli(file.modified()).atZone(ZoneId.systemDefault())).replace('\u202f', ' ');
+    }
+
+    private static String sizeOf(File file) {
+        double size = Math.ceil(file.size() / 1024.0);
+        var number = NumberFormat.getInstance(locale());
+        number.setMaximumFractionDigits(size < 1024 ? 0 : 1);
+        return size < 1024 ? number.format(size) + " KB" : size < 1024 * 1024 ? number.format(size / 1024) + " MB" : number.format(size / 1024 / 1024) + " GB";
     }
 
     private static Component text(String key) { return Component.translatable("bookbinder.files." + key); }
 
-    /** Shows only files with one of these endings, with or without the dot. */
-    public FilePicker setEndings(List<String> endings) {
+    /**
+     * Shows only files with one of these endings.
+     *
+     * @param kind what such files are, for example "Schematics"
+     * @param endings with or without the dot
+     */
+    public FilePicker setEndings(Component kind, List<String> endings) {
+        this.kind = kind;
         this.endings = endings.stream().map(it -> (it.startsWith(".") ? it : "." + it).toLowerCase(Locale.ROOT)).toList();
         return this;
     }
@@ -161,18 +227,37 @@ public final class FilePicker {
 
     /** At the right, next to the files. Ask {@link #getShown} what it has to show. */
     public FilePicker setPreview(BookWidget preview) {
-        columns.add(preview.setWidth(Length.fixed(PREVIEW)).setHeight(Length.FILL));
-        return this;
-    }
-
-    /** Adds a button that leads to the window of the system. The note is closed already when it is called. */
-    public FilePicker setSystem(Runnable system) {
-        outside = system;
+        this.preview = preview;
+        columns.add(preview.setHeight(Length.FILL));
         return this;
     }
 
     public BookOverlay getOverlay() { return note; }
-    public void open() { note.open(); }
+
+    /** Opens this note, or the window of the system if the player prefers that. */
+    public void open() {
+        if (Config.get().filePicker() == PickerPlace.SYSTEM) openSystem();
+        else note.open();
+    }
+
+    /** From now on, because the player will miss the same folders the next time. */
+    private void changeToSystem() {
+        close();
+        Config.get().setFilePicker(PickerPlace.SYSTEM);
+        Toasts.show(BookToast.of("bookbinder", text("changed")).text(text("changed.text")).id("files"));
+        openSystem();
+    }
+
+    private void openSystem() {
+        var window = FileChooser.of(chosen).onFailed(() -> {
+            // Without such a window, there is still this one.
+            Config.get().setFilePicker(PickerPlace.BOOK);
+            note.open();
+        });
+        if (!endings.isEmpty()) window = window.withEndings(kind, endings);
+        (many ? window.withMany() : window).show();
+    }
+
     public void close() { note.close(); }
 
     /** The file the player has clicked last, null without one. */
@@ -182,7 +267,7 @@ public final class FilePicker {
     /** What the button at the end would take. */
     public List<Path> getChosen() {
         if (ticked.isEmpty()) return shown == null ? List.of() : List.of(shown);
-        return list(it -> ticked.contains(it.path()), SearchQuery.EMPTY).stream().map(File::path).toList();
+        return list(it -> ticked.contains(it.path()), SearchQuery.EMPTY).stream().sorted(Comparator.comparing(File::name, names())).map(File::path).toList();
     }
 
     private void confirm() { choose(getChosen()); }
@@ -195,8 +280,10 @@ public final class FilePicker {
 
     private void prepare() {
         search.setText("");
+        path.leave();
         ticked.clear();
         shown = null;
+        this.wanted = null;
         Path wanted = folder != null ? folder : first.get();
         starting = CompletableFuture.supplyAsync(() -> {
             var places = Places.find();
@@ -210,6 +297,7 @@ public final class FilePicker {
         if (!path.equals(folder)) {
             folder = path;
             shown = null;
+            wanted = null;
             ticked.clear();
             search.setText("");
             list.getScroll().reset();
@@ -227,6 +315,18 @@ public final class FilePicker {
         if (around != null && !path.equals(around.path())) for (Path it = path.getParent(); it != null && it.startsWith(around.path()); it = it.getParent()) open.add(new Node(around, it));
         go(around, path);
         if (around != null) tree.reveal(new Node(around, path));
+    }
+
+    /** What the player has typed. A file leads to its folder. */
+    private void go(Path to, boolean isFile) {
+        if (!isFile) {
+            go(to);
+            return;
+        }
+        go(to.getParent());
+        shown = to;
+        wanted = to;
+        fill();
     }
 
     private void goUp() { go(folder.getParent()); }
@@ -279,16 +379,9 @@ public final class FilePicker {
         return !file.hidden() && (file.folder() || endings.isEmpty() || endings.stream().anyMatch(name::endsWith));
     }
 
-    /** Folders come first. */
-    private List<File> list(java.util.function.Predicate<File> filter, SearchQuery query) {
+    private List<File> list(Predicate<File> filter, SearchQuery query) {
         var inside = folder == null ? null : folders.get(folder);
-        if (inside == null) return List.of();
-        var byName = Comparator.comparing(File::name, names());
-        var field = order.field() == 0 ? byName : Comparator.comparingLong(File::modified);
-        var files = new ArrayList<File>();
-        inside.files().stream().filter(it -> it.folder() && fits(it) && filter.test(it) && query.matches(it.name())).sorted(byName).forEach(files::add);
-        inside.files().stream().filter(it -> !it.folder() && fits(it) && filter.test(it) && query.matches(it.name())).sorted(order.descending() ? field.reversed() : field).forEach(files::add);
-        return files;
+        return inside == null ? List.of() : inside.files().stream().filter(it -> fits(it) && filter.test(it) && query.matches(it.name())).toList();
     }
 
     private void fill() {
@@ -299,7 +392,10 @@ public final class FilePicker {
         var there = new HashSet<Path>();
         for (File it : inside.files()) there.add(it.path());
         ticked.retainAll(there);
-        if (shown != null && !there.contains(shown)) shown = null;
+        if (shown != null && list(it -> it.path().equals(shown), SearchQuery.EMPTY).isEmpty()) shown = null;
+        if (wanted == null) return;
+        list.getEntries().stream().filter(it -> it.path().equals(wanted)).findFirst().ifPresent(list::reveal);
+        wanted = null;
     }
 
     private Component noneTitle() {
@@ -338,11 +434,98 @@ public final class FilePicker {
         }
     }
 
-    /** Where the player is. The end matters most, so the beginning is left out if it is too long. */
-    private final class PathLine extends BookWidget {
+    /** Where the player is. After a click they can type where they want to go. */
+    private final class PathLine extends Container {
+        private static final int SIDE = 5;
+
+        private String typed = "";
+        private final TextInput input = new TextInput(text("path"), () -> typed, it -> {
+            typed = it;
+            wrong = false;
+        }).setMaxLength(4096).setEnter(this::use);
+        private boolean editing;
+        /** Whether the field had the cursor already. */
+        private boolean focused;
+        private boolean wrong;
+        /** Null if it does not look for anything. */
+        private CompletableFuture<Found> looking;
+
+        /** @param isFile whether it is not a folder. The path is null if there is no such file */
+        private record Found(Path path, boolean isFile) {}
+
         private PathLine() {
             super(new Area(0, 0, 0, IconButton.SIZE));
             setWidth(Length.FILL);
+        }
+
+        @Override
+        public List<BookWidget> getChildren() {
+            if (!editing) return List.of();
+            input.setArea(getArea());
+            return List.of(input);
+        }
+
+        private void leave() {
+            editing = false;
+            wrong = false;
+            looking = null;
+        }
+
+        @Override
+        public boolean click(double x, double y, boolean doubleClick) {
+            if (editing || folder == null) return super.click(x, y, doubleClick);
+            typed = folder.toString();
+            input.load();
+            editing = true;
+            focused = false;
+            if (Minecraft.getInstance().gui.screen() instanceof BookbinderScreen book) book.focus(input);
+            return true;
+        }
+
+        /** In the background, because a drive can be slow or far away. */
+        private void use() {
+            String text = typed.strip();
+            Path from = folder;
+            looking = CompletableFuture.supplyAsync(() -> find(text, from), Util.ioPool());
+        }
+
+        private static Found find(String text, Path from) {
+            // Windows copies paths like this.
+            if (text.length() > 1 && text.startsWith("\"") && text.endsWith("\"")) text = text.substring(1, text.length() - 1);
+            if (text.equals("~") || text.startsWith("~/") || text.startsWith("~\\")) text = System.getProperty("user.home") + text.substring(1);
+            try {
+                Path path = from.resolve(text).normalize();
+                if (Files.isDirectory(path)) return new Found(path, false);
+                return new Found(Files.exists(path) ? path : null, true);
+            } catch (InvalidPathException | SecurityException e) {
+                return new Found(null, false);
+            }
+        }
+
+        /** Escape only leaves the field. */
+        @Override
+        public boolean key(KeyEvent event) {
+            if (!editing || !event.isEscape()) return false;
+            leave();
+            return true;
+        }
+
+        private void update() {
+            if (looking != null && looking.isDone()) {
+                var found = looking.join();
+                looking = null;
+                wrong = found.path == null;
+                if (!wrong) {
+                    leave();
+                    go(found.path, found.isFile);
+                }
+            }
+            if (!editing) return;
+            var box = (FieldBox) input.getField().box();
+            if (box.isFocused() && !focused) {
+                focused = true;
+                box.selectAll();
+            } else if (!box.isFocused() && focused) leave();
         }
 
         private String name() {
@@ -355,64 +538,73 @@ public final class FilePicker {
         @Override
         public void draw(Pen pen, float delta) {
             if (folder == null) return;
+            update();
+            if (editing) {
+                super.draw(pen, delta);
+                return;
+            }
+            Area area = getArea();
+            boolean hovered = pen.hovers(area);
+            FieldBox.background(pen, area);
+            // The end matters most, so the beginning is left out if it is too long.
+            int room = area.w() - 2 * SIDE;
             String text = name();
-            while (pen.measure(text) > getArea().w()) {
+            while (pen.measure(text) > room) {
                 int next = text.indexOf(" / ", 2);
                 if (next < 0) {
-                    text = TextLayout.fit(text, getArea().w(), pen::measure);
+                    text = TextLayout.fit(text, room, pen::measure);
                     break;
                 }
                 text = "…" + text.substring(next);
             }
-            pen.text(text, getArea().x(), getArea().y() + getArea().h() / 2 - 4, pen.getColors().text());
-            if (pen.hovers(getArea())) pen.setTooltip(List.of(Component.literal(folder.toString())));
+            var ink = pen.getSkin().getField();
+            pen.text(text, area.x() + SIDE, area.y() + (area.h() - 7) / 2, ink.color(), ink.shadow());
+            if (hovered) pen.setTooltip(List.of(Component.literal(folder.toString()), text("path.edit").copy().withStyle(ChatFormatting.GRAY)));
         }
     }
 
-    private final class FileRow extends BookWidget {
+    /** The name of a file, with a box if the player can choose several. */
+    private final class NameCell extends BookWidget {
         private final File file;
 
-        private FileRow(File file) {
-            super(new Area(0, 0, 0, 0));
+        private NameCell(File file) {
+            super(new Area(0, 0, 60, ROW));
             this.file = file;
+            setWidth(Length.FILL);
+            setHeight(Length.FILL);
         }
 
         private boolean canBeTicked() { return many && !file.folder(); }
-
-        private Area getTick() { return new Area(getArea().x() + 4, getArea().y() + (getArea().h() - TICK) / 2, TICK, TICK); }
 
         @Override
         public void draw(Pen pen, float delta) {
             Area area = getArea();
             var colors = pen.getColors();
-            var g = pen.getGraphics();
-            int x = area.x() + 4;
+            int x = area.x();
+            int middle = area.y() + area.h() / 2;
             if (canBeTicked()) {
-                Area box = getTick();
+                Area box = new Area(x, middle - TICK / 2, TICK, TICK);
                 int color = pen.hovers(tickArea()) ? colors.text() : colors.muted();
+                var g = pen.getGraphics();
                 g.fill(box.x(), box.y(), box.x() + TICK, box.y() + 1, color);
                 g.fill(box.x(), box.y() + TICK - 1, box.x() + TICK, box.y() + TICK, color);
                 g.fill(box.x(), box.y() + 1, box.x() + 1, box.y() + TICK - 1, color);
                 g.fill(box.x() + TICK - 1, box.y() + 1, box.x() + TICK, box.y() + TICK - 1, color);
                 if (ticked.contains(file.path())) pen.icon(BookIcon.CHECK, box.x() + 1, box.y() + 2, pen.getSkin().getYes());
             } else if (file.folder()) {
-                pen.icon(BookIcon.FOLDER, x, area.y() + (area.h() - BookIcon.FOLDER.getHeight()) / 2, colors.number());
+                pen.icon(BookIcon.FOLDER, x, middle - BookIcon.FOLDER.getHeight() / 2, colors.number());
             }
-            x += many || file.folder() ? TICK + 5 : 0;
-            int room = area.x() + area.w() - 4 - x;
-            int dot = file.folder() ? -1 : file.name().lastIndexOf('.');
-            String name = dot > 0 ? file.name().substring(0, dot) : file.name();
-            String fitted = TextLayout.fit(name, room, pen::measure);
-            pen.marked(fitted, x, area.y() + (file.folder() ? area.h() / 2 - 4 : 4), colors.text(), colors.shadow(), query);
-            if (!file.folder()) {
-                String date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale()).format(Instant.ofEpochMilli(file.modified()).atZone(ZoneId.systemDefault()));
-                pen.text(TextLayout.fit((dot > 0 ? file.name().substring(dot) + ", " : "") + date, room, pen::measure), x, area.y() + 14, colors.muted());
-            }
+            if (many || file.folder()) x += TICK + 5;
+            // The ending has a column of its own, as long as there is space for it.
+            String ending = endingOf(file);
+            String name = ending.isEmpty() || !hasSpace(KIND) ? file.name() : file.name().substring(0, file.name().length() - ending.length() - 1);
+            String fitted = TextLayout.fit(name, area.x() + area.w() - x, pen::measure);
+            pen.marked(fitted, x, middle - 4, colors.text(), colors.shadow(), query);
             if (!fitted.equals(name) && pen.hovers(area)) pen.setTooltip(List.of(Component.literal(file.name())));
         }
 
         /** Larger than the box, so it is easy to hit. */
-        private Area tickArea() { return new Area(getArea().x(), getArea().y(), TICK + 8, getArea().h()); }
+        private Area tickArea() { return new Area(getArea().x(), getArea().y(), TICK + 5, getArea().h()); }
 
         @Override
         public boolean click(double x, double y, boolean doubleClick) {

@@ -11,6 +11,7 @@ import me.tinyoverflow.bookbinder.api.widget.NumberRange;
 import me.tinyoverflow.bookbinder.internal.AllMods;
 import me.tinyoverflow.bookbinder.internal.BookHeight;
 import me.tinyoverflow.bookbinder.internal.Config;
+import me.tinyoverflow.bookbinder.internal.PickerPlace;
 import me.tinyoverflow.bookbinder.internal.ToastPosition;
 import me.tinyoverflow.bookbinder.internal.Updates;
 import net.minecraft.network.chat.Component;
@@ -44,7 +45,10 @@ final class OwnChapter {
         chapter.addCategory("tabs", tr("tabs")).setGroup(GENERAL).setDescription(tr("tabs.description")).add(
             Setting.choice(tr("tabs.side"), List.of(TabSide.values()), it -> name("tabs.side", it), SettingValue.of(TabSide.LEFT, config::tabSide, config::setTabSide))
                 .setDescription(tr("tabs.side.description")));
-        var toasts = chapter.addCategory("toasts", tr("toasts")).setGroup(GENERAL).setDescription(tr("toasts.description")).add(
+        chapter.addCategory("files", tr("files")).setGroup(tr("usage")).setDescription(tr("files.description")).add(
+            Setting.choice(tr("files.place"), List.of(PickerPlace.values()), it -> name("files.place", it), SettingValue.of(PickerPlace.BOOK, config::filePicker, config::setFilePicker))
+                .setDescription(it -> tr("files.place." + it.name().toLowerCase(Locale.ROOT) + ".description")));
+        var toasts = chapter.addCategory("toasts", tr("toasts")).setGroup(tr("notices")).setDescription(tr("toasts.description")).add(
             Setting.choice(tr("toasts.position"), List.of(ToastPosition.values()), it -> name("toasts.position", it), SettingValue.of(ToastPosition.TOP_RIGHT, config::toastPosition, config::setToastPosition))
                 .setDescription(tr("toasts.position.description")),
             Setting.slider(tr("toasts.seconds"), new NumberRange(2, 15, 1), it -> tr("seconds", it), SettingValue.of(Config.DEFAULT_SECONDS, config::toastSeconds, config::setToastSeconds))

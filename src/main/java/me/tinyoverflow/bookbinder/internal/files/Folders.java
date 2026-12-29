@@ -16,8 +16,9 @@ import java.util.concurrent.Executor;
 public final class Folders {
     private static final int MOST = 10_000;
 
-    /** @param modified in milliseconds */
-    public record File(Path path, String name, boolean folder, boolean hidden, long modified) {}
+    /** @param modified in milliseconds
+     *  @param size in bytes */
+    public record File(Path path, String name, boolean folder, boolean hidden, long modified, long size) {}
 
     /** @param readable false if the system does not allow it, or if it is gone */
     public record Content(List<File> files, boolean readable) {}
@@ -60,7 +61,7 @@ public final class Folders {
                 if (files.size() == MOST) break;
                 try {
                     var about = Files.readAttributes(it, BasicFileAttributes.class);
-                    files.add(new File(it, it.getFileName().toString(), about.isDirectory(), Files.isHidden(it), about.lastModifiedTime().toMillis()));
+                    files.add(new File(it, it.getFileName().toString(), about.isDirectory(), Files.isHidden(it), about.lastModifiedTime().toMillis(), about.size()));
                 } catch (IOException | SecurityException e) {
                     // For example a link to something that is gone.
                 }

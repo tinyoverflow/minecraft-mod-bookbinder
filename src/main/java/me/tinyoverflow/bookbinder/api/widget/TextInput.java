@@ -58,7 +58,8 @@ public class TextInput extends Container {
         return now == null ? "" : now;
     }
 
-    private void load() {
+    /** Takes over a changed value right away, and not only with the next frame. */
+    void load() {
         last = read();
         if (last.equals(box.getValue())) return;
         loading = true;

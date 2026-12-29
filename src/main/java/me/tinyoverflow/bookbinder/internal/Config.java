@@ -31,6 +31,7 @@ public final class Config {
     private AllMods allMods;
     private TabSide tabSide;
     private BookHeight bookHeight;
+    private PickerPlace filePicker;
     private final Map<String, TabOrder> tabOrders = new HashMap<>();
     private final Set<String> toastsDisabled = new TreeSet<>();
     private boolean updateCheck;
@@ -59,6 +60,8 @@ public final class Config {
         tabSide = side == null ? TabSide.LEFT : side;
         BookHeight height = stored.has("bookHeight") ? parse(BookHeight.values(), stored.get("bookHeight").getAsString()) : null;
         bookHeight = height == null ? BookHeight.AUTOMATIC : height;
+        PickerPlace picker = stored.has("filePicker") ? parse(PickerPlace.values(), stored.get("filePicker").getAsString()) : null;
+        filePicker = picker == null ? PickerPlace.BOOK : picker;
         tabOrders.clear();
         if (stored.has("books")) for (var book : stored.getAsJsonObject("books").entrySet()) {
             var order = book.getValue().getAsJsonObject();
@@ -152,6 +155,17 @@ public final class Config {
     public void setBookHeight(BookHeight height) {
         bookHeight = height;
         file.get().addProperty("bookHeight", height.name());
+        file.save();
+    }
+
+    /** Where the player chooses files, for all mods. */
+    public PickerPlace filePicker() {
+        return filePicker;
+    }
+
+    public void setFilePicker(PickerPlace place) {
+        filePicker = place;
+        file.get().addProperty("filePicker", place.name());
         file.save();
     }
 

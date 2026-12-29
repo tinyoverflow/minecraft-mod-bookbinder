@@ -48,7 +48,7 @@ public final class Popover extends BookOverlay {
         return this;
     }
 
-    /** Always covers this part of the book, whatever its content needs. */
+    /** Always covers this area, whatever its content needs. It can be larger than the book, see {@link me.tinyoverflow.bookbinder.api.BookbinderScreen#getVisibleArea}. */
     public Popover setPlace(Supplier<Area> place) {
         this.place = place;
         return this;
@@ -94,7 +94,7 @@ public final class Popover extends BookOverlay {
     /** The content can become higher or lower at any time, the width stays. */
     private void place() {
         if (place != null) {
-            Area area = BookLayout.keepInside(place.get());
+            Area area = BookLayout.keepOnScreen(place.get(), 0);
             contentWidth = area.w() - 2 * padding;
             setArea(area);
             content.setArea(new Area(area.x() + padding, area.y() + padding, contentWidth, area.h() - 2 * padding));

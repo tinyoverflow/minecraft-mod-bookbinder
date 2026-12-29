@@ -56,6 +56,12 @@ public final class IconButton extends BookWidget {
         this.overlay = overlay;
     }
 
+    /** Lets the player choose files. */
+    public IconButton(BookIcon icon, Supplier<Component> tooltip, FilePicker picker) {
+        this(icon, tooltip, picker::open);
+        overlay = picker.getOverlay();
+    }
+
     /** Red, for something that deletes. */
     public IconButton setRemoves() {
         removes = true;

@@ -1,7 +1,5 @@
 package me.tinyoverflow.bookbinder.gametest;
 
-import static me.tinyoverflow.bookbinder.gametest.SkinGameTest.check;
-
 import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -19,7 +17,7 @@ import me.tinyoverflow.bookbinder.api.BookbinderScreen;
 import me.tinyoverflow.bookbinder.api.Design;
 import me.tinyoverflow.bookbinder.api.Pen;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
-import me.tinyoverflow.bookbinder.api.widget.EntryView;
+import me.tinyoverflow.bookbinder.api.widget.DataGrid;
 import me.tinyoverflow.bookbinder.api.widget.FilePicker;
 import me.tinyoverflow.bookbinder.api.widget.IconButton;
 import me.tinyoverflow.bookbinder.api.widget.TextButton;
@@ -33,23 +31,24 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import static me.tinyoverflow.bookbinder.gametest.SkinGameTest.check;
+
 /** Chooses files in the note above the book. */
 public class FileGameTest implements FabricClientGameTest {
     private static final class FileBook extends BookbinderScreen {
         private final List<Path> chosen = new ArrayList<>();
         private final List<Path> visited = new ArrayList<>();
-        private int asked;
         private final FilePicker picker;
 
         private FileBook(Path folder) {
             super(Component.literal("Files"));
-            picker = new FilePicker(Component.literal("Add schematics"), chosen::addAll).setEndings(List.of("schem", ".nbt")).setMany().setFolder(() -> folder, visited::add).setSystem(() -> asked++);
+            picker = new FilePicker(Component.literal("Add schematics"), chosen::addAll).setEndings(Component.literal("Schematics"), List.of("schem", ".nbt")).setMany().setFolder(() -> folder, visited::add);
             picker.setPreview(new TextLine(() -> Component.literal(picker.getShown() == null ? "Nothing" : picker.getShown().getFileName().toString())));
         }
 
         @Override
         protected List<BookTab> tabs() {
-            var opens = new IconButton(BookIcon.IMPORT, () -> Component.literal("Add"), picker.getOverlay());
+            var opens = new IconButton(BookIcon.IMPORT, () -> Component.literal("Add"), picker);
             opens.setArea(new Area(20, 20, IconButton.SIZE, IconButton.SIZE));
             return List.of(new BookTab(Identifier.fromNamespaceAndPath("bookbinder-example", "files"), Component.literal("Files"), () -> new ItemStack(Items.MAP), new BookPage() {
                 @Override
@@ -75,7 +74,7 @@ public class FileGameTest implements FabricClientGameTest {
     }
 
     @SuppressWarnings("unchecked")
-    private EntryView<Folders.File> list(FileBook book) { return (EntryView<Folders.File>) widget(book, EntryView.class::isInstance); }
+    private DataGrid<Folders.File> list(FileBook book) { return (DataGrid<Folders.File>) widget(book, DataGrid.class::isInstance); }
 
     private List<String> names(FileBook book) {
         var list = list(book);
@@ -172,16 +171,50 @@ public class FileGameTest implements FabricClientGameTest {
         context.takeScreenshot("files-small");
         driver.window(1920, 1080, 3);
         context.waitTicks(3);
-        button(book, 3);
-        check(book.asked == 1 && !book.picker.getOverlay().isOpen(), "The window of the system");
-        open(book);
+        path(book, folder);
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitTicks(10);
         check(book.chosen.size() == 2 && !book.picker.getOverlay().isOpen(), "Escape");
     }
 
+    private void type(FileBook book, String path) {
+        var line = widget(book, it -> it.getClass().getSimpleName().equals("PathLine"));
+        if (context.computeOnClient(client -> !line.getChildren().isEmpty())) context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        driver.click(line.getArea());
+        context.waitTicks(3);
+        // What is there already is selected.
+        context.getInput().typeChars(path);
+        context.waitTicks(2);
+    }
+
+    private void path(FileBook book, Path folder) {
+        type(book, "Towns/nowhere");
+        context.getInput().pressKey(InputConstants.KEY_RETURN);
+        context.waitTicks(10);
+        context.takeScreenshot("files-path");
+        check(folder.equals(book.picker.getFolder()), "It went somewhere: " + book.picker.getFolder());
+        type(book, "Towns/church.schem");
+        context.getInput().pressKey(InputConstants.KEY_RETURN);
+        context.waitTicks(15);
+        check(folder.resolve("Towns").equals(book.picker.getFolder()) && folder.resolve("Towns/church.schem").equals(book.picker.getShown()), "Typed: " + book.picker.getFolder() + ", " + book.picker.getShown());
+        type(book, folder.toString());
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(5);
+        check(book.picker.getOverlay().isOpen() && folder.resolve("Towns").equals(book.picker.getFolder()), "Escape does more than to leave the field");
+
+        // By name, folders first.
+        var list = list(book);
+        Area title = context.computeOnClient(client -> list.getArea());
+        driver.click(title.x() + 20, title.y() + 6);
+        context.waitTicks(3);
+        check(names(book).equals(List.of("Old", "church.schem", "new.schem", "tower.schem", "wall.nbt")), "By name: " + names(book));
+        driver.click(title.x() + 20, title.y() + 6);
+        context.waitTicks(3);
+        check(names(book).equals(List.of("Old", "wall.nbt", "tower.schem", "new.schem", "church.schem")), "The other way around: " + names(book));
+    }
+
     @SuppressWarnings("unchecked")
     private static List<String> names(net.minecraft.client.Minecraft client, FileBook book) {
-        return ((EntryView<Folders.File>) all(book.picker.getOverlay()).stream().filter(EntryView.class::isInstance).findFirst().orElseThrow()).getEntries().stream().map(Folders.File::name).toList();
+        return ((DataGrid<Folders.File>) all(book.picker.getOverlay()).stream().filter(DataGrid.class::isInstance).findFirst().orElseThrow()).getEntries().stream().map(Folders.File::name).toList();
     }
 }

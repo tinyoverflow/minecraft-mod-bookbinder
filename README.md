@@ -106,6 +106,7 @@ BookPage left = BookPage.left(Component.literal("Settings"), new Column(4).setSc
 | `ConfirmButton` | actions that cannot be undone, asks first |
 | `Popover` | a note that a button opens, with any widgets on it, even some that open another note |
 | `FilePicker` | a large note where the player chooses files, see [below](#choosing-files) |
+| `ContextMenu` | what a click with the right mouse button opens. `TreeView`, `EntryView` and `DataGrid` have one with `setMenu` |
 | `ChoiceSheet` | the note of `ChoiceRow` with its choices, for a button or widget of your own |
 
 Every widget has a sensible size. Change it with `setWidth` and `setHeight`:
@@ -166,6 +167,7 @@ BookPage left = XmlPage.left(Identifier.fromNamespaceAndPath("my-mod", "settings
 - **`{Text key}`** is a translation from your language files. `Format="%s blocks"` or the key of a translation says how a value is shown.
 - **Lists** describe one entry: `<EntryView Items="{Binding chests}"><Entry Title="{Binding name}"/></EntryView>`. Inside, `{Binding …}` means the entry and `{Binding $root.…}` still the page. `<Entry Group="{Binding world}">` together with a `<GroupHeader>` puts a header above entries that belong together. `<Repeat>` does the same without scrolling and selecting.
 - **Trees** have entries with others inside: `<TreeView Items="{Binding folders}" Open="{Binding open}"><Node Title="{Binding name}" Children="{Binding inside}"/></TreeView>`. `open` is a `Set` of yours that the tree changes, so you decide how long it is remembered. With `Moved="{Binding move}"` the player can drag entries into others, and you get a `TreeView.Move`.
+- **Menus** open with the right mouse button. `Menu="{Binding menu}"` at a `TreeView`, `EntryView` or `DataGrid` calls your method with a `ContextMenu.Opening`. It knows the entry, and you add what the player can do with it: `menu.add(ContextMenu.Entry.of(label, () -> rename()).withIcon(BookIcon.EDIT))`.
 - **Your own look for entries:** instead of a `Title`, put any widgets into `<Entry>`, for example a `<Row>` with an `<ItemIcon>` and two texts. `EntryHeight="32"` sets the height of all entries, and `Query` belongs to the texts then.
 - **Grids** are the same with `Columns="6"`, for example with an `<ItemIcon>` above a `<TextLine>`. Only the visible entries are created, so there can be thousands. [`stock.xml`](src/example/resources/assets/bookbinder-example/bookbinder/stock.xml) shows a grid and a list.
 - **Tables** have a part for each column: `<DataGrid Items="{Binding chests}" RowLines="True"><GridColumn Title="Items" Text="{Binding amount}" Sort="{Binding amount}" Width="Auto" Align="End"/></DataGrid>`. Instead of a `Text`, any widgets can stand inside of `<GridColumn>`. Turn `Frame`, `HeaderLine`, `RowLines` and `ColumnLines` on or off, only `HeaderLine` is on by default. See [`table.xml`](src/example/resources/assets/bookbinder-example/bookbinder/table.xml).

@@ -348,7 +348,7 @@ public final class Elements {
             }));
         OWN.put("DataGrid", Element.widget("A table with a <GridColumn> for each column. The titles stay at the top while the rows scroll.", Elements::dataGrid)
             .with(list("Items", "The entries, one in each row.").required(),
-                value("Selected", "The selected entry, or null. Without it and Select, rows cannot be selected.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks a row.").passesEntryOf("Items"),
+                value("Selected", "The selected entry, or null. Without it and Select, rows cannot be selected.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks a row.").passesEntryOf("Items"), command("DoubleClick", "Called when the player clicks the same row twice.").passesEntryOf("Items"), MENU,
                 flag("Frame", "Whether there is a line around the table.").fallback("False"), flag("HeaderLine", "Whether there is a line below the titles.").fallback("True"),
                 flag("RowLines", "Whether there are lines between the rows.").fallback("False"), flag("ColumnLines", "Whether there are lines between the columns.").fallback("False"),
                 color("LineColor", "Without it, lines look like all others in the book."),
@@ -671,7 +671,8 @@ public final class Elements {
         var grid = new DataGrid<Object>(columns, !a.has("Select") && !a.has("Selected") ? null : it -> {
             changeSelected.accept(it);
             select.accept(it);
-        }).setFrame(a.flag("Frame")).setHeaderLine(a.flag("HeaderLine")).setRowLines(a.flag("RowLines")).setColumnLines(a.flag("ColumnLines")).setOrder(order);
+        }).setFrame(a.flag("Frame")).setHeaderLine(a.flag("HeaderLine")).setRowLines(a.flag("RowLines")).setColumnLines(a.flag("ColumnLines")).setOrder(order).setDoubleClick(a.action("DoubleClick"));
+        if (a.has("Menu")) grid.setMenu(a.action("Menu")::accept);
         if (a.has("LineColor")) grid.setLineColor(a.color("LineColor"));
         if (a.has("RowHeight")) grid.setRowHeight(a.number("RowHeight").getAsInt());
         if (a.has("EmptyTitle")) grid.setHint(a.text("EmptyTitle"), a.text("EmptyText"));

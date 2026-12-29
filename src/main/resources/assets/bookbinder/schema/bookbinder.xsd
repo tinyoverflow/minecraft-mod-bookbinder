@@ -507,6 +507,12 @@
     <xs:attribute name="Select" type="Binding">
       <xs:annotation><xs:documentation>Called when the player clicks a row.</xs:documentation></xs:annotation>
     </xs:attribute>
+    <xs:attribute name="DoubleClick" type="Binding">
+      <xs:annotation><xs:documentation>Called when the player clicks the same row twice.</xs:documentation></xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="Menu" type="Binding">
+      <xs:annotation><xs:documentation>What a click with the right mouse button opens. Gets a ContextMenu.Opening with the entry, which is selected already, or null next to all entries. Add what the player can do with it.</xs:documentation></xs:annotation>
+    </xs:attribute>
     <xs:attribute name="Frame" type="Flag">
       <xs:annotation><xs:documentation>Whether there is a line around the table. Default: False.</xs:documentation></xs:annotation>
     </xs:attribute>

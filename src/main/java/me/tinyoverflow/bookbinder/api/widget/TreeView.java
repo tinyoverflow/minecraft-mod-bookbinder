@@ -222,6 +222,12 @@ public final class TreeView<T> extends Container {
         return this;
     }
 
+    /** What the player can do with an entry they click with the right mouse button. It is selected before. The value is null next to all entries. */
+    public TreeView<T> setMenu(Consumer<ContextMenu.Opening<T>> fill) {
+        view.setMenu(fill);
+        return this;
+    }
+
     /** Shown if there are no entries. */
     public void setHint(Component title, Component text) { view.setHint(title, text); }
     /** With texts that can change. */
@@ -364,6 +370,15 @@ public final class TreeView<T> extends Container {
         pressedY = y;
         return view.click(x, y, isDouble);
     }
+
+    @Override
+    public boolean rightClick(double x, double y) {
+        update();
+        return !dragging && view.rightClick(x, y);
+    }
+
+    @Override
+    public BookOverlay getOverlay() { return view.getOverlay(); }
 
     @Override
     public void drag(double x, double y) {

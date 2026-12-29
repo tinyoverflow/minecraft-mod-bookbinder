@@ -67,6 +67,7 @@ public final enum BookIcon extends java.lang.Enum<BookIcon>
     public static final BookIcon DESKTOP
     public static final BookIcon DISCORD
     public static final BookIcon DRIVE
+    public static final BookIcon EDIT
     public static final BookIcon FOLDER
     public static final BookIcon GITHUB
     public static final BookIcon GLOBE
@@ -216,6 +217,7 @@ public abstract class BookbinderScreen extends net.minecraft.client.gui.screens.
     public final void focus(widget.BookWidget)
     public final void openTab(BookTab)
     public static int getBookHeight()
+    public static Area getVisibleArea()
     public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor,int,int,float)
     public void removed()
 
@@ -564,6 +566,7 @@ public abstract class widget.BookWidget extends java.lang.Object
     public abstract void draw(Pen,float)
     public boolean click(double,double,boolean)
     public boolean key(net.minecraft.client.input.KeyEvent)
+    public boolean rightClick(double,double)
     public boolean scroll(double,double,double)
     public final boolean isVisible()
     public final Area getArea()
@@ -648,6 +651,30 @@ public final class widget.ConfirmButton extends widget.BookWidget
     public static widget.Popover question(java.util.function.Supplier<net.minecraft.network.chat.Component>,java.util.function.Supplier<net.minecraft.network.chat.Component>,java.util.function.Supplier<net.minecraft.network.chat.Component>,java.lang.Runnable)
     public void draw(Pen,float)
 
+public final class widget.ContextMenu extends widget.BookOverlay
+    public boolean click(double,double,boolean)
+    public boolean key(net.minecraft.client.input.KeyEvent)
+    public boolean open(double,double,java.util.List<widget.ContextMenu$Entry>)
+    public java.util.List<widget.ContextMenu$Entry> getEntries()
+    public Area getEntryArea(int)
+    public ScrollArea getScroll()
+    public widget.ContextMenu()
+    public void draw(Pen,float)
+
+public static final class widget.ContextMenu$Entry extends java.lang.Object
+    public boolean isEnabled()
+    public widget.ContextMenu$Entry withEnabled(java.util.function.BooleanSupplier)
+    public widget.ContextMenu$Entry withIcon(BookIcon)
+    public widget.ContextMenu$Entry withLine()
+    public widget.ContextMenu$Entry withRemoves()
+    public net.minecraft.network.chat.Component getLabel()
+    public static widget.ContextMenu$Entry of(net.minecraft.network.chat.Component,java.lang.Runnable)
+    public static widget.ContextMenu$Entry of(net.minecraft.network.chat.Component,java.util.List<widget.ContextMenu$Entry>)
+
+public static final class widget.ContextMenu$Opening<T> extends java.lang.Object
+    public T getValue()
+    public widget.ContextMenu$Opening<T> add(widget.ContextMenu$Entry)
+
 public final class widget.DataGrid<T> extends widget.Container
     public T getSelected()
     public boolean click(double,double,boolean)
@@ -714,6 +741,7 @@ public final class widget.EntityView extends widget.ModelView
 public final class widget.EntryView<T> extends widget.Container
     public T getSelected()
     public boolean click(double,double,boolean)
+    public boolean rightClick(double,double)
     public int getContentHeight(int)
     public int getContentWidth()
     public int getMinHeight(int)
@@ -722,6 +750,7 @@ public final class widget.EntryView<T> extends widget.Container
     public java.util.List<widget.BookWidget> getChildren()
     public Area getEntryArea(T)
     public ScrollArea getScroll()
+    public widget.BookOverlay getOverlay()
     public widget.EntryView(int,java.util.function.Function<T, ? extends widget.BookWidget>,java.util.function.Consumer<T>)
     public widget.EntryView(java.util.function.Function<T, widget.EntryView$Entry>,java.util.function.Consumer<T>)
     public widget.EntryView(Area,int,java.util.function.Function<T, ? extends widget.BookWidget>,java.util.function.Consumer<T>)
@@ -730,6 +759,7 @@ public final class widget.EntryView<T> extends widget.Container
     public widget.EntryView<T> setEntryHeight(int)
     public widget.EntryView<T> setGap(int)
     public widget.EntryView<T> setGroups(java.util.function.Function<T, ?>,java.util.function.Function<T, ? extends widget.BookWidget>)
+    public widget.EntryView<T> setMenu(java.util.function.Consumer<widget.ContextMenu$Opening<T>>)
     public widget.EntryView<T> setPadding(int)
     public widget.EntryView<T> setPanel(boolean)
     public widget.EntryView<T> setTooltip(java.util.function.Function<T, java.util.List<net.minecraft.network.chat.Component>>)
@@ -1106,6 +1136,7 @@ public final class widget.TreeView<T> extends widget.Container
     public boolean click(double,double,boolean)
     public boolean isOpen(T)
     public boolean key(net.minecraft.client.input.KeyEvent)
+    public boolean rightClick(double,double)
     public int getContentHeight(int)
     public int getContentWidth()
     public int getMinHeight(int)
@@ -1114,8 +1145,10 @@ public final class widget.TreeView<T> extends widget.Container
     public java.util.List<widget.BookWidget> getChildren()
     public Area getEntryArea(T)
     public ScrollArea getScroll()
+    public widget.BookOverlay getOverlay()
     public widget.TreeView(java.util.function.Function<T, widget.TreeView$Node>,java.util.function.Function<T, ? extends java.util.Collection<T>>,java.util.function.Consumer<T>)
     public widget.TreeView<T> setDoubleClick(java.util.function.Consumer<T>)
+    public widget.TreeView<T> setMenu(java.util.function.Consumer<widget.ContextMenu$Opening<T>>)
     public widget.TreeView<T> setMoved(java.util.function.Consumer<widget.TreeView$Move<T>>)
     public widget.TreeView<T> setOpen(java.util.Set<T>)
     public widget.TreeView<T> setPanel(boolean)

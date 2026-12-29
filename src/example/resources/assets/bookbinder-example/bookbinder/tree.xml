@@ -5,7 +5,7 @@
       Title="Tree">
     <Column Gap="6">
         <SearchField Hint="Search places" Text="{Binding query}"/>
-        <TreeView Name="tree" Items="{Binding places}" Selected="{Binding selected}" Open="{Binding open}" Moved="{Binding move}" Query="{Binding query}" Height="*">
+        <TreeView Name="tree" Items="{Binding places}" Selected="{Binding selected}" Open="{Binding open}" Moved="{Binding move}" Menu="{Binding menu}" Query="{Binding query}" Height="*">
             <Node Title="{Binding name}" Children="{Binding inside}" Branch="{Binding area}" Icon="Globe" BranchIcon="Folder" Number="{Binding count}"/>
         </TreeView>
         <TextLine Text="{Binding title}" Style="Muted"/>

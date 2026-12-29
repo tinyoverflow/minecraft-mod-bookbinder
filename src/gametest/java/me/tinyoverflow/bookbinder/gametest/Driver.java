@@ -23,6 +23,12 @@ record Driver(ClientGameTestContext context) {
         context.waitTick();
     }
 
+    void rightClick(Area area) {
+        point(area.getCenterX(), area.getCenterY());
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitTick();
+    }
+
     void click(Area area) {
         click(area.getCenterX(), area.getCenterY());
     }

@@ -26,6 +26,8 @@ public final class BookLayout {
     private static final float ROUNDING = .01F;
     /** Of the open book, only one can be on the screen. */
     private static int height = MIN_HEIGHT;
+    /** Everything that can be seen, larger than the book. */
+    private static Area screen = new Area(0, 0, WIDTH, MIN_HEIGHT);
 
     private BookLayout() {}
 
@@ -36,6 +38,22 @@ public final class BookLayout {
 
     public static void setHeight(int height) {
         BookLayout.height = Math.clamp(height, MIN_HEIGHT, MAX_HEIGHT);
+    }
+
+    /** What is visible around the open book too, in its coordinates. */
+    public static Area screen() {
+        return screen;
+    }
+
+    public static void setScreen(Area screen) {
+        BookLayout.screen = screen;
+    }
+
+    /** For something that may be larger than the book. */
+    public static Area keepOnScreen(Area area, int margin) {
+        return area.at(
+            Math.max(screen.x() + margin, Math.min(area.x(), screen.x() + screen.w() - margin - area.w())),
+            Math.max(screen.y() + margin, Math.min(area.y(), screen.y() + screen.h() - margin - area.h())));
     }
 
     /** On half pixels, tiled textures show a line at every tile border. */

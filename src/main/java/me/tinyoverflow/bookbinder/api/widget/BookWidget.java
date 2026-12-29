@@ -81,6 +81,11 @@ public abstract class BookWidget {
         return false;
     }
 
+    /** The right mouse button was pressed inside of the area. True if it used that, usually to open a {@link ContextMenu}. The innermost widget is asked first. */
+    public boolean rightClick(double x, double y) {
+        return false;
+    }
+
     /** The mouse moved while it was held down, possibly outside of the area. */
     public void drag(double x, double y) {}
 

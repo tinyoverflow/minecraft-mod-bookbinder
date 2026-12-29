@@ -90,6 +90,9 @@ public final class EntryView<T> extends Container {
     private BookWidget[] headers = {};
     /** Column of every entry. */
     private int[] column = {};
+    private final ContextMenu menu = new ContextMenu();
+    /** Null without a menu. */
+    private Consumer<ContextMenu.Opening<T>> fill;
     private boolean panel;
     private BookWidget hint = EmptyHint.nothingFound(getArea());
 
@@ -200,6 +203,12 @@ public final class EntryView<T> extends Container {
     /** Called in addition to the usual listener when the player clicks the same entry twice. */
     public EntryView<T> setDoubleClick(Consumer<T> doubleClick) {
         this.doubleClick = doubleClick;
+        return this;
+    }
+
+    /** What the player can do with an entry they click with the right mouse button. It is selected before. The value is null next to all entries. */
+    public EntryView<T> setMenu(Consumer<ContextMenu.Opening<T>> fill) {
+        this.fill = fill;
         return this;
     }
 
@@ -398,6 +407,21 @@ public final class EntryView<T> extends Container {
             }
         });
     }
+
+    @Override
+    public boolean rightClick(double x, double y) {
+        if (fill == null) return false;
+        Tiles all = values.isEmpty() ? null : layout(getArea().w());
+        T value = all == null ? null : visible(all).stream().filter(it -> areaOf(it, all).contains(x, y)).findFirst().map(values::get).orElse(null);
+        if (value != null) {
+            selected = value;
+            select.accept(value);
+        }
+        return menu.open(x, y, value, fill);
+    }
+
+    @Override
+    public BookOverlay getOverlay() { return fill == null ? null : menu; }
 
     @Override
     public boolean click(double x, double y, boolean isDouble) {

@@ -4,8 +4,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
+import me.tinyoverflow.bookbinder.api.BookIcon;
 import me.tinyoverflow.bookbinder.api.SearchQuery;
+import me.tinyoverflow.bookbinder.api.widget.ContextMenu.Entry;
+import me.tinyoverflow.bookbinder.api.widget.ContextMenu;
 import me.tinyoverflow.bookbinder.api.widget.TreeView;
+import net.minecraft.network.chat.Component;
 
 /** What {@code tree.xml} shows. */
 public final class TreeModel {
@@ -31,8 +35,18 @@ public final class TreeModel {
     public Place selected;
     /** What the player has dragged last. A real page would now change its places. */
     public TreeView.Move<Place> moved;
+    /** What the player has chosen in the menu last. */
+    public String done;
 
     public void move(TreeView.Move<Place> move) { moved = move; }
+
+    /** What the player can do with a place. */
+    public void menu(ContextMenu.Opening<Place> menu) {
+        if (menu.getValue() == null) return;
+        menu.add(Entry.of(Component.literal("Rename"), () -> done = "Rename").withIcon(BookIcon.EDIT))
+            .add(Entry.of(Component.literal("Move to"), places.stream().map(it -> Entry.of(Component.literal(it.name()), () -> done = "Move to " + it.name()).withEnabled(it::area)).toList()).withIcon(BookIcon.FOLDER))
+            .add(Entry.of(Component.literal("Delete"), () -> done = "Delete").withIcon(BookIcon.DELETE).withRemoves().withLine());
+    }
 
     public String getTitle() { return selected == null ? "Nothing selected" : selected.name(); }
 }

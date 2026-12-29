@@ -1,11 +1,10 @@
 package me.tinyoverflow.bookbinder.gametest;
 
-import static me.tinyoverflow.bookbinder.gametest.SkinGameTest.check;
-
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.Design;
+import me.tinyoverflow.bookbinder.api.widget.ContextMenu;
 import me.tinyoverflow.bookbinder.api.widget.TreeView;
 import me.tinyoverflow.bookbinder.api.xml.XmlPage;
 import me.tinyoverflow.bookbinder.example.TreeBook;
@@ -14,6 +13,8 @@ import me.tinyoverflow.bookbinder.internal.Config;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.Screen;
+
+import static me.tinyoverflow.bookbinder.gametest.SkinGameTest.check;
 
 /** Opens, closes and searches entries that are inside of others. */
 public class TreeGameTest implements FabricClientGameTest {
@@ -88,6 +89,55 @@ public class TreeGameTest implements FabricClientGameTest {
         }
     }
 
+    private ContextMenu menu(String name) {
+        driver.rightClick(area(name));
+        context.waitTicks(12);
+        return context.computeOnClient(client -> (ContextMenu) tree(client.gui.screen()).getOverlay());
+    }
+
+    private void choose(ContextMenu menu, int index) {
+        driver.click(context.computeOnClient(client -> menu.getEntryArea(index)));
+        context.waitTicks(3);
+    }
+
+    private String done() { return context.computeOnClient(client -> ((TreeBook) client.gui.screen()).model.done); }
+
+    private void menu() {
+        var before = names();
+        var menu = menu("Old town");
+        check(menu.isOpen() && names().equals(before), "The menu changes the tree: " + names());
+        driver.point(menu.getEntryArea(0).getCenterX(), menu.getEntryArea(0).getCenterY());
+        context.waitTicks(2);
+        context.takeScreenshot("tree-menu");
+        choose(menu, 0);
+        check("Rename".equals(done()), "Chosen: " + done());
+        check("Old town".equals(context.computeOnClient(client -> ((TreeBook) client.gui.screen()).model.selected.name())), "It is not selected");
+
+        // Another right click moves it to the other entry.
+        menu("Windmill");
+        menu = menu("Shipyard");
+        check(menu.isOpen(), "It does not open again");
+        choose(menu, 1);
+        check(menu.isOpen() && menu.getEntries().size() == 5, "Inside: " + menu.getEntries().size());
+        context.waitTicks(10);
+        context.takeScreenshot("tree-menu-inside");
+        choose(menu, 4);
+        check(menu.isOpen() && "Rename".equals(done()), "It can be chosen although it is disabled");
+        choose(menu, 0);
+        check(menu.isOpen() && menu.getEntries().size() == 3, "The first one does not lead back");
+        for (int key : new int[] {InputConstants.KEY_DOWN, InputConstants.KEY_DOWN, InputConstants.KEY_RETURN, InputConstants.KEY_DOWN, InputConstants.KEY_DOWN, InputConstants.KEY_RETURN}) {
+            context.getInput().pressKey(key);
+            context.waitTicks(2);
+        }
+        check("Move to Overworld".equals(done()) && !menu.isOpen(), "With the keyboard: " + done());
+
+        menu = menu("Windmill");
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(10);
+        check(!menu.isShowing() && context.computeOnClient(client -> client.gui.screen() instanceof TreeBook), "Escape");
+        click("Shipyard");
+    }
+
     private void tree() {
         driver.window(1920, 1080, 3);
         context.runOnClient(client -> Config.get().setDesign(Design.LIGHT));
@@ -105,6 +155,7 @@ public class TreeGameTest implements FabricClientGameTest {
         check(moved.equals("Harbor > outside"), "Above the view: " + moved);
         moved = drag("Shipyard", view.getCenterX(), view.y() + view.h() + 10, "tree-drag-out");
         check(moved.equals("Shipyard > outside"), "Below the view: " + moved);
+        menu();
         driver.point(-500, -500);
         context.waitTicks(3);
         context.takeScreenshot("tree");
@@ -117,6 +168,10 @@ public class TreeGameTest implements FabricClientGameTest {
         context.waitTicks(3);
         context.takeScreenshot("tree-search");
         check(names().equals(List.of("Overworld", "Harbor", "Fish market")), "Found: " + names());
+        // Next to all entries, this example has nothing to offer.
+        view = context.computeOnClient(client -> tree(client.gui.screen()).getArea());
+        driver.rightClick(new Area(view.x() + 20, view.y() + view.h() - 4, 1, 1));
+        check(!((ContextMenu) context.computeOnClient(client -> tree(client.gui.screen()).getOverlay())).isOpen(), "An empty menu");
         context.setScreen(() -> null);
     }
 }

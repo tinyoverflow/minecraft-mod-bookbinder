@@ -43,6 +43,8 @@ public final class Elements {
     private static final Map<String, Element> OWN = new TreeMap<>();
     private static final Map<Identifier, Element> OTHERS = new ConcurrentHashMap<>();
 
+    private static final Attribute MENU = command("Menu", "What a click with the right mouse button opens. Gets a ContextMenu.Opening with the entry, which is selected already, or null next to all entries. Add what the player can do with it.").passes(ContextMenu.Opening.class);
+
     static final Element PARAMETER = Element.part("Something that is passed on to the control. Use it with {Param name}.").with(
         string("Name", "The name of the attribute.").required(),
         string("Default", "Used if it is missing."),
@@ -318,7 +320,7 @@ public final class Elements {
             .with("SortField", Element.part("Something to sort by.").with(text("Name", "What it is called, read once.").required(), flag("Descending", "Whether it starts with the largest."))));
         OWN.put("EntryView", Element.widget("Entries that scroll, as a list or with Columns as a grid. <Entry> says how an entry looks, with its attributes or with any widgets inside.", Elements::entryView)
             .with(list("Items", "The entries.").required(), number("Columns", "How many are next to each other. More than 1 needs widgets inside of <Entry>.").atLeast(1).fallback("1"),
-                value("Selected", "The selected entry, or null.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks an entry.").passesEntryOf("Items"), command("DoubleClick", "Called when the player clicks the same entry twice.").passesEntryOf("Items"),
+                value("Selected", "The selected entry, or null.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks an entry.").passesEntryOf("Items"), command("DoubleClick", "Called when the player clicks the same entry twice.").passesEntryOf("Items"), MENU,
                 flag("Panel", "Whether the entries have a background of their own, if the design has one.").fallback("False"),
                 query("Query", "Highlights what was searched for. If <Entry> has widgets, it belongs to their texts instead."),
                 number("Gap", "Distance between two entries.").atLeast(0).fallback("0"), number("Padding", "Distance between the edge of an entry and what is in it. Without it, 2 for widgets and otherwise 0.").atLeast(0),
@@ -330,7 +332,7 @@ public final class Elements {
             .checking(Elements::checkEntry));
         OWN.put("TreeView", Element.widget("Entries that can have others inside, for example folders. A click opens and closes them. <Node> says how an entry looks and what is inside of it.", Elements::treeView)
             .with(list("Items", "The outermost entries.").required(),
-                value("Selected", "The selected entry, or null.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks an entry.").passesEntryOf("Items"), command("DoubleClick", "Called when the player clicks the same entry twice.").passesEntryOf("Items"),
+                value("Selected", "The selected entry, or null.").writable().passesEntryOf("Items"), command("Select", "Called when the player clicks an entry.").passesEntryOf("Items"), command("DoubleClick", "Called when the player clicks the same entry twice.").passesEntryOf("Items"), MENU,
                 command("Moved", "Lets the player drag entries into others. Gets a TreeView.Move with the entry and what it should be in now, null for the outermost ones.").passes(TreeView.Move.class),
                 value("Open", "A Set with the entries that are open. The player changes it, so if you keep it, they are open the next time too."),
                 query("Query", "Only shows entries with a matching title and what they are in. All of them are open then."),
@@ -443,6 +445,7 @@ public final class Elements {
             if (mistake[0] != null) throw mistake[0];
         });
         view.setGap(a.number("Gap").getAsInt());
+        if (a.has("Menu")) view.setMenu(a.action("Menu")::accept);
         if (a.has("Padding")) view.setPadding(a.number("Padding").getAsInt());
         if (a.has("EntryHeight")) view.setEntryHeight(a.number("EntryHeight").getAsInt());
         if (a.has("EmptyTitle")) view.setHint(a.text("EmptyTitle"), a.text("EmptyText"));
@@ -500,6 +503,7 @@ public final class Elements {
             select.accept(it);
         });
         tree.setDoubleClick(a.action("DoubleClick")).setPanel(a.flag("Panel").getAsBoolean());
+        if (a.has("Menu")) tree.setMenu(a.action("Menu")::accept);
         if (a.has("Moved")) tree.setMoved(a.action("Moved")::accept);
         if (a.has("RowHeight")) tree.setRowHeight(a.number("RowHeight").getAsInt());
         if (a.has("EmptyTitle")) tree.setHint(a.text("EmptyTitle"), a.text("EmptyText"));

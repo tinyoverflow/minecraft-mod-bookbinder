@@ -12,6 +12,7 @@ import java.util.Objects;
 import java.util.Optional;
 import me.tinyoverflow.bookbinder.api.widget.BookOverlay;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
+import me.tinyoverflow.bookbinder.api.widget.ContextMenu;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
@@ -216,12 +217,20 @@ public abstract class BookbinderScreen extends Screen {
         originX = place.x();
         originY = place.y();
         BookLayout.setHeight(place.height());
+        int left = (int) Math.ceil(bookX(0));
+        int top = (int) Math.ceil(bookY(0));
+        BookLayout.setScreen(new Area(left, top, (int) bookX(width) - left, (int) bookY(height) - top));
         note.place(place.noteWidth(), place.noteLeft(), scale * guiScale);
     }
 
     /** Height of the open book, from 220 to 320. Only needed for pages that place everything themselves, it can change at any time. */
     public static int getBookHeight() {
         return BookLayout.height();
+    }
+
+    /** Everything that can be seen, in the coordinates of the open book. Something above the pages may be larger than the book, but not larger than this. */
+    public static Area getVisibleArea() {
+        return BookLayout.screen();
     }
 
     @Override
@@ -268,7 +277,7 @@ public abstract class BookbinderScreen extends Screen {
     }
 
     private void giveFocus() {
-        if (wantsFocus == null || !overlays.isEmpty()) return;
+        if (wantsFocus == null) return;
         BookField field = wantsFocus.getField();
         if (field == null || !field.box().visible || usableFields().stream().noneMatch(it -> it.box() == field.box())) return;
         setFocused(field.box());
@@ -470,6 +479,7 @@ public abstract class BookbinderScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) return rightClick(bookX(event.x()), bookY(event.y()));
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
         double x = bookX(event.x());
         double y = bookY(event.y());
@@ -504,6 +514,25 @@ public abstract class BookbinderScreen extends Screen {
         updateFields();
         if (used) clickSound();
         return used;
+    }
+
+    /** The innermost widget that has something for it. */
+    private boolean rightClick(double x, double y) {
+        updateFields();
+        // Right next to an open menu, the player wants the one of something else.
+        if (!overlays.isEmpty() && overlays.getLast() instanceof ContextMenu open && !open.getArea().contains(x, y)) {
+            open.hide();
+            updateFields();
+        }
+        if (held != null || marking != null || overlays.size() < showing().size()) return false;
+        boolean onNote = overlays.isEmpty() && note.covers(x, y);
+        for (Part part : (onNote ? noteParts() : activeParts()).reversed()) {
+            if (!part.clip.contains(x, y) || !part.widget.getArea().contains(x, y) || !part.widget.rightClick(x, y)) continue;
+            updateFields();
+            clickSound();
+            return true;
+        }
+        return false;
     }
 
     /** If it lies on the page, a click next to everything on it puts it away. */
@@ -598,11 +627,13 @@ public abstract class BookbinderScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         updateFields();
         if (!overlays.isEmpty()) {
-            if (event.isEscape()) {
-                letGo();
-                overlays.getLast().close();
-            } else if (activeParts().stream().noneMatch(it -> it.widget.key(event)) && getFocused() != null && getFocused().keyPressed(event)) {
-                revealFocused();
+            if (activeParts().stream().noneMatch(it -> it.widget.key(event))) {
+                if (event.isEscape()) {
+                    letGo();
+                    overlays.getLast().close();
+                } else if (getFocused() != null && getFocused().keyPressed(event)) {
+                    revealFocused();
+                }
             }
             updateFields();
             return true;

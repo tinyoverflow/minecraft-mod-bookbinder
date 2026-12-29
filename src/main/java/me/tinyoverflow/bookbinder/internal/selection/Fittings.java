@@ -42,10 +42,7 @@ final class Fittings {
     private final HandleModel arrow = HandleModel.load("arrow");
     /** Lies flat around 0, 0, 0. */
     private final HandleModel ring = HandleModel.load("ring");
-    /** How far the ring still has to turn, clockwise. */
-    private double spin;
-    /** What stays of it, because the player holds the ring between two steps. */
-    private double held;
+    private final RingTurn turn;
     /** What the player pulls at, or did until a moment ago. */
     private Handle focused;
     /** Seconds since the click. */
@@ -53,18 +50,17 @@ final class Fittings {
     /** From 0 to 1, how much of the focus can be seen. */
     private double focus;
 
+    /** @param turns how often what is placed is turned already */
+    Fittings(int turns) { turn = new RingTurn(turns); }
+
+    RingTurn getTurn() { return turn; }
+
     /** Sends a wave over the whole side, or along the edges of a corner. */
     void focus(Handle handle) {
         focused = handle;
         age = 0;
         focus = 1;
     }
-
-    /** The ring stays below the mouse. @param angle clockwise from the last step, 0 if the player lets go */
-    void hold(double angle) { held = -angle; }
-
-    /** The ring follows a turn. */
-    void spin(int quarters) { spin = Animations.areEnabled() ? spin + quarters * Math.PI / 2 : held; }
 
     private static double pick(int side, double min, double max) {
         return side < 0 ? min : side > 0 ? max : (min + max) / 2;
@@ -177,8 +173,7 @@ final class Fittings {
 
     /** Always on top, because it is in the middle of a building. */
     private void drawInside(AABB box, Handle active, Vec3 eye, double seconds) {
-        // Slow enough to see it after a click, but in the hand it has to be right below the mouse.
-        spin = Animations.areEnabled() ? held + (spin - held) * Math.exp(-seconds * (held == 0 ? 11 : 40)) : held;
+        turn.advance(seconds, Animations.areEnabled());
         boolean moves = active != null && active.kind() == Handle.Kind.MOVE;
         Vec3 at = place(Handle.MIDDLE, box);
         double pixel = size(Handle.MIDDLE, box, eye) * PIXEL;
@@ -231,7 +226,7 @@ final class Fittings {
 
     /** From the directions of the model to those of the world. */
     private Vector3d turn(Handle handle, Vector3d it) {
-        if (handle.kind() == Handle.Kind.TURN) return it.rotateY(spin);
+        if (handle.kind() == Handle.Kind.TURN) return it.rotateY(turn.getAngle());
         if (handle.equals(Handle.MIDDLE)) return it;
         if (handle.isCorner()) return it.mul(-handle.x(), handle.y(), -handle.z());
         if (handle.x() != 0) return it.set(it.y * handle.x(), -it.z, it.x);

@@ -149,7 +149,7 @@ public final class SelectionTool {
         raised = 0;
         scrolled = 0;
         shown = null;
-        fittings = new Fittings();
+        fittings = new Fittings(turns);
         scrolledAt = null;
         hovered = held = null;
         tooLarge = false;
@@ -346,8 +346,8 @@ public final class SelectionTool {
             turnedBy = 0;
         }
         turnedBy = Math.floorMod(turnedBy + quarters, 4);
-        fittings.spin(quarters);
         change(unturned.turned(turnedBy));
+        fittings.getTurn().follow(turns);
         turned = current();
     }
 
@@ -357,7 +357,7 @@ public final class SelectionTool {
         if (held != null && !client.options.keyAttack.isDown()) {
             if (heldStill && held.kind() == Handle.Kind.TURN) turn(1);
             held = null;
-            fittings.hold(0);
+            fittings.getTurn().hold(0);
             tooLarge = false;
         }
         view = sight;
@@ -377,7 +377,7 @@ public final class SelectionTool {
             // Whoever turns it only a little and lets go did not want a click.
             if (Math.abs(Math.IEEEremainder(angle - heldAlong, 2 * Math.PI)) > .1) heldStill = false;
             if (by != 0) turn(by == 3 ? -1 : by);
-            fittings.hold(Math.IEEEremainder(angle - heldAlong - (turns - heldStart.turns()) * Math.PI / 2, 2 * Math.PI));
+            fittings.getTurn().hold(Math.IEEEremainder(angle - heldAlong - (turns - heldStart.turns()) * Math.PI / 2, 2 * Math.PI));
         } else if (held.isFree()) {
             Vec3 place = follow(sight);
             if (place == null) return;

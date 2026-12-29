@@ -776,6 +776,9 @@
               <xs:enumeration value="Nothing"/>
               <xs:enumeration value="Archive"/>
               <xs:enumeration value="Save"/>
+              <xs:enumeration value="Folder"/>
+              <xs:enumeration value="Cube"/>
+              <xs:enumeration value="Open"/>
               <xs:enumeration value="Github"/>
               <xs:enumeration value="Modrinth"/>
               <xs:enumeration value="Discord"/>
@@ -1415,6 +1418,9 @@
               <xs:enumeration value="Nothing"/>
               <xs:enumeration value="Archive"/>
               <xs:enumeration value="Save"/>
+              <xs:enumeration value="Folder"/>
+              <xs:enumeration value="Cube"/>
+              <xs:enumeration value="Open"/>
               <xs:enumeration value="Github"/>
               <xs:enumeration value="Modrinth"/>
               <xs:enumeration value="Discord"/>
@@ -1493,6 +1499,9 @@
               <xs:enumeration value="Nothing"/>
               <xs:enumeration value="Archive"/>
               <xs:enumeration value="Save"/>
+              <xs:enumeration value="Folder"/>
+              <xs:enumeration value="Cube"/>
+              <xs:enumeration value="Open"/>
               <xs:enumeration value="Github"/>
               <xs:enumeration value="Modrinth"/>
               <xs:enumeration value="Discord"/>

@@ -61,15 +61,18 @@ public final enum BookIcon extends java.lang.Enum<BookIcon>
     public static final BookIcon CODE
     public static final BookIcon CORNERS
     public static final BookIcon CROSS
+    public static final BookIcon CUBE
     public static final BookIcon DELETE
     public static final BookIcon DESCENDING
     public static final BookIcon DISCORD
+    public static final BookIcon FOLDER
     public static final BookIcon GITHUB
     public static final BookIcon GLOBE
     public static final BookIcon MINUS
     public static final BookIcon MODRINTH
     public static final BookIcon NEXT
     public static final BookIcon NOTHING
+    public static final BookIcon OPEN
     public static final BookIcon PLUS
     public static final BookIcon PREVIOUS
     public static final BookIcon RELOAD

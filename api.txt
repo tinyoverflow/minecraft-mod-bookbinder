@@ -1044,7 +1044,10 @@ public abstract class widget.SettingRow extends widget.BookWidget
 
 public final class widget.SliderRow extends widget.SettingRow
     public boolean click(double,double,boolean)
+    public boolean scroll(double,double,double)
+    public widget.SliderRow setWheel()
     public widget.SliderRow(int,int,net.minecraft.network.chat.Component,widget.NumberRange,java.util.function.IntFunction<net.minecraft.network.chat.Component>,java.util.function.IntSupplier,java.util.function.IntConsumer)
+    public widget.SliderRow(net.minecraft.network.chat.Component,java.util.function.Supplier<widget.NumberRange>,java.util.function.IntFunction<net.minecraft.network.chat.Component>,java.util.function.IntSupplier,java.util.function.IntConsumer)
     public widget.SliderRow(net.minecraft.network.chat.Component,widget.NumberRange,java.util.function.IntFunction<net.minecraft.network.chat.Component>,java.util.function.IntSupplier,java.util.function.IntConsumer)
     public static final int HEIGHT
     public void drag(double,double)

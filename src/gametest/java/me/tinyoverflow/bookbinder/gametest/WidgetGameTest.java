@@ -168,6 +168,19 @@ public class WidgetGameTest implements FabricClientGameTest {
         context.waitTick();
         point(100, 98);
         book(book -> check(book.distance == 16, "Released at " + book.distance));
+        // Only for those that want it.
+        context.getInput().scroll(1);
+        context.waitTick();
+        book(book -> {
+            check(book.distance == 16, "The wheel changed it");
+            book.slider.setWheel();
+        });
+        context.getInput().scroll(1);
+        context.waitTick();
+        book(book -> check(book.distance == 24, "One step up: " + book.distance));
+        for (int i = 0; i < 2; i++) context.getInput().scroll(-1);
+        context.waitTick();
+        book(book -> check(book.distance == 16, "Down to the end: " + book.distance));
     }
 
     private void numbers() {

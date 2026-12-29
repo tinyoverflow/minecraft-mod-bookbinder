@@ -200,7 +200,7 @@ public final class Elements {
             .with("Entry", "Items", Element.part("What a value from the list is called.").with(text("Text", "What it says.").required()))
             .with("Choice", Element.part("A possible value.").with(string("Value", "Name of the enum value, a number, True, False or a text, whatever the setting is.").required(), text("Text", "What it says.").required()))
             .checking(a -> a.parts("Choice").forEach(it -> constant(a.typeOf("Value"), it.string("Value")))));
-        OWN.put("SliderRow", Element.widget("A number that is dragged.", a -> titled(new SliderRow(once(a, "Title"), range(a), format(a), a.number("Value"), a.changeNumber("Value")), a))
+        OWN.put("SliderRow", Element.widget("A number that is dragged.", a -> titled(new SliderRow(once(a, "Title"), () -> range(a), format(a), a.number("Value"), a.changeNumber("Value")), a))
             .with(title, number("Value", "The setting.").required().writable(), number("Min", "The lowest number.").required(), number("Max", "The highest number.").required(), number("Step", "Distance between two numbers.").atLeast(1).fallback("1"), string("Format", FORMAT)).checking(Elements::checkRange));
         OWN.put("NumberRow", Element.widget("A number to type, with buttons for one step less or more.", a -> titled(new NumberRow(once(a, "Title"), range(a), format(a), a.number("Value"), a.changeNumber("Value")), a))
             .with(title, number("Value", "The setting.").required().writable(), number("Min", "The lowest number.").required(), number("Max", "The highest number.").required(), number("Step", "Distance between two numbers.").atLeast(1).fallback("1"), string("Format", FORMAT)).checking(Elements::checkRange));

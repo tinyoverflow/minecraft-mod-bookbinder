@@ -302,6 +302,18 @@ The handles are two [Blockbench](https://www.blockbench.net) projects with their
 - Bookbinder uses cubes, groups and keyframes for position, rotation and scale. Keyframes need plain numbers, not formulas.
 - Textures have to be saved inside of the project, which is what Blockbench does unless you turn it off.
 
+## Choosing files
+
+```java
+FileChooser.of(files -> read(files))
+    .withEndings(Component.literal("Schematics"), List.of(".schem", ".nbt"))
+    .withMany()
+    .onFailed(() -> openFolder())
+    .show();
+```
+
+It opens the window that the operating system has for this, and the game goes on behind it. If the player cancels, nothing is called.
+
 ## Settings
 
 All mods that use Bookbinder share one book with settings. It has a table of contents, and every mod is a chapter with categories, a search and a note for explanations. Players reach it from a tab in your book, from Mod Menu, from a button in the menus, or with a key they choose.

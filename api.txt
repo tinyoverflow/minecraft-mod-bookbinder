@@ -70,6 +70,7 @@ public final enum BookIcon extends java.lang.Enum<BookIcon>
     public static final BookIcon GLOBE
     public static final BookIcon MINUS
     public static final BookIcon MODRINTH
+    public static final BookIcon NEW_FOLDER
     public static final BookIcon NEXT
     public static final BookIcon NOTHING
     public static final BookIcon OPEN
@@ -233,6 +234,13 @@ public final enum Design extends java.lang.Enum<Design>
     public static final Design PACK
     public static Design valueOf(java.lang.String)
     public static Design[] values()
+
+public final class FileChooser extends java.lang.Object
+    public FileChooser onFailed(java.lang.Runnable)
+    public FileChooser withEndings(net.minecraft.network.chat.Component,java.util.List<java.lang.String>)
+    public FileChooser withMany()
+    public static FileChooser of(java.util.function.Consumer<java.util.List<java.nio.file.Path>>)
+    public void show()
 
 public final record Ink extends java.lang.Record
     public boolean shadow()

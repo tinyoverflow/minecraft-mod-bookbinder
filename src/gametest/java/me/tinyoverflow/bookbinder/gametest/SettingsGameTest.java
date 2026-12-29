@@ -14,6 +14,7 @@ import me.tinyoverflow.bookbinder.api.settings.BookbinderSettings;
 import me.tinyoverflow.bookbinder.example.ExampleSettings;
 import me.tinyoverflow.bookbinder.example.NoteBook;
 import me.tinyoverflow.bookbinder.internal.AllMods;
+import me.tinyoverflow.bookbinder.internal.BookHeight;
 import me.tinyoverflow.bookbinder.internal.Config;
 import me.tinyoverflow.bookbinder.internal.TabOrder;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -225,11 +226,14 @@ public class SettingsGameTest implements FabricClientGameTest {
     }
 
     private void ownChapter() {
+        var height = context.computeOnClient(client -> Config.get().bookHeight());
+        context.runOnClient(client -> Config.get().setBookHeight(BookHeight.AUTOMATIC));
         open("bookbinder");
         context.waitTicks(15);
         context.takeScreenshot("settings-own");
-        for (int i = 1; i < 5; i++) {
-            driver.click(60, 51 + 13 + 2 + i * 19 + 8 + (i == 4 ? 21 : 0));
+        // Two in a group with a title, but the first one has none.
+        for (int i = 1; i < 6; i++) {
+            driver.click(60, 51 + i * 19 + 8 + (i + 1) / 2 * 21);
             context.waitTicks(15);
             context.takeScreenshot("settings-own-" + i);
         }
@@ -240,8 +244,9 @@ public class SettingsGameTest implements FabricClientGameTest {
         check(order.hidden().contains("bookbinder-example:mobs"), "Hidden: " + order);
         check(order.order().get(2).equals("bookbinder-example:note"), "Order: " + order);
         context.takeScreenshot("settings-own-arranged");
-        driver.click(294, 195);
+        driver.click(294, context.computeOnClient(client -> BookbinderScreen.getBookHeight()) - 25);
         check(Config.get().tabOrder("bookbinder-example:notes").equals(TabOrder.NONE), "Not reset");
+        context.runOnClient(client -> Config.get().setBookHeight(height));
     }
 
     private void survives(BrokenSettings.Failure failure) {

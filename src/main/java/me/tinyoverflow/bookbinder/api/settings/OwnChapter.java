@@ -19,7 +19,6 @@ import net.minecraft.network.chat.MutableComponent;
 
 /** What applies to all mods: the look, the tabs, the toasts and the updates. */
 final class OwnChapter {
-    private static final Component GENERAL = tr("general");
 
     private OwnChapter() {}
 
@@ -34,7 +33,7 @@ final class OwnChapter {
     static SettingsChapter create() {
         var config = Config.get();
         var chapter = new SettingsChapter();
-        chapter.addCategory("look", tr("look")).setGroup(GENERAL).setDescription(tr("look.description")).add(
+        chapter.addCategory("look", tr("general")).setDescription(tr("look.description")).add(
             Setting.choice(tr("design"), List.of(Design.values()), it -> name("design", it), SettingValue.of(Design.LIGHT, Skins::getDesign, config::setDesign))
                 .setDescription(it -> it == Design.PACK && Skins.isServerOverride() ? tr("design.server") : tr("design." + it.name().toLowerCase(Locale.ROOT) + ".description")),
             Setting.choice(tr("height"), List.of(BookHeight.values()), it -> name("height", it), SettingValue.of(BookHeight.AUTOMATIC, config::bookHeight, config::setBookHeight))
@@ -42,7 +41,7 @@ final class OwnChapter {
             Setting.toggle(tr("animations"), SettingValue.of(true, config::animations, config::setAnimations)).setDescription(tr("animations.description")),
             Setting.choice(tr("all_mods"), List.of(AllMods.values()), it -> name("all_mods", it), SettingValue.of(AllMods.AUTOMATIC, config::allMods, config::setAllMods))
                 .setDescription(it -> tr("all_mods." + it.name().toLowerCase(Locale.ROOT) + ".description")));
-        chapter.addCategory("tabs", tr("tabs")).setGroup(GENERAL).setDescription(tr("tabs.description")).add(
+        chapter.addCategory("tabs", tr("tabs")).setGroup(tr("usage")).setDescription(tr("tabs.description")).add(
             Setting.choice(tr("tabs.side"), List.of(TabSide.values()), it -> name("tabs.side", it), SettingValue.of(TabSide.LEFT, config::tabSide, config::setTabSide))
                 .setDescription(tr("tabs.side.description")));
         chapter.addCategory("files", tr("files")).setGroup(tr("usage")).setDescription(tr("files.description")).add(
@@ -60,7 +59,7 @@ final class OwnChapter {
             toasts.add(Setting.toggle(Component.literal(name), SettingValue.of(true, () -> config.toastsEnabled(mod), it -> config.setToastsEnabled(mod, it)))
                 .setDescription(tr("toasts.mod.description", name)));
         }
-        chapter.addCategory("updates", tr("updates")).setGroup(GENERAL).setDescription(tr("updates.description")).add(
+        chapter.addCategory("updates", tr("updates")).setGroup(tr("notices")).setDescription(tr("updates.description")).add(
             Setting.toggle(tr("updates.check"), SettingValue.of(true, config::updateCheck, it -> {
                 config.setUpdateCheck(it);
                 Updates.refresh();

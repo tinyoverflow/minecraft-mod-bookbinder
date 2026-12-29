@@ -82,7 +82,7 @@ final class TabsPage {
         }
 
         private Area button(int fromRight) {
-            return new Area(getArea().x() + getArea().w() - fromRight, getArea().y() + 4, 13, 13);
+            return new Area(getArea().x() + getArea().w() - fromRight, getArea().y() + 4 + getExtraHeight() / 2, 13, 13);
         }
 
         private boolean canMove(int step) {
@@ -91,13 +91,16 @@ final class TabsPage {
         }
 
         @Override
+        protected int getRightWidth(int width) { return 52; }
+
+        @Override
         public void draw(Pen pen, float delta) {
             drawTitle(pen, 7, 52);
             pen.button(button(49), BookIcon.UP, canMove(-1));
             pen.button(button(34), BookIcon.ARROW, canMove(1));
             boolean on = isShown(tab);
             int color = !isActive(pen) ? pen.getSkin().getPage().muted() : on ? pen.getSkin().getYes() : pen.getSkin().getNo();
-            pen.icon(on ? BookIcon.CHECK : BookIcon.CROSS, getArea().x() + getArea().w() - (on ? 15 : 14), getArea().y() + 8, color);
+            pen.icon(on ? BookIcon.CHECK : BookIcon.CROSS, getArea().x() + getArea().w() - (on ? 15 : 14), getArea().y() + 8 + getExtraHeight() / 2, color);
             if (pen.hovers(button(49)) || pen.hovers(button(34))) pen.setTooltip(List.of(Component.translatable(pen.hovers(button(49)) ? "bookbinder.settings.up" : "bookbinder.settings.down")));
             else if (isLast(tab) && pen.hovers(getArea())) pen.setTooltip(List.of(Component.translatable("bookbinder.settings.last_tab")));
         }

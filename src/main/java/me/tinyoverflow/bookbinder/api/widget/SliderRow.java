@@ -1,10 +1,13 @@
 package me.tinyoverflow.bookbinder.api.widget;
 
+import java.util.Comparator;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
+import java.util.stream.IntStream;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.Pen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 /** A number that is dragged. Higher than other rows, so the slider is as wide as the page. */
@@ -34,13 +37,20 @@ public final class SliderRow extends SettingRow {
         return held || super.isActive(pen);
     }
 
+    /** One of both ends is the longest one. */
+    @Override
+    protected String getLongestValue() {
+        var font = Minecraft.getInstance().font;
+        return IntStream.of(range.min(), range.max(), value.getAsInt()).mapToObj(it -> format.apply(it).getString()).max(Comparator.comparingInt(font::width)).orElseThrow();
+    }
+
     @Override
     public void draw(Pen pen, float delta) {
         Area area = getArea();
         String text = format.apply(value.getAsInt()).getString();
         drawTitle(pen, 6, valueWidth(pen, text, 6));
         drawValue(pen, text, 6, 6);
-        pen.getSkin().slider(pen.getGraphics(), area.x() + 6, area.y() + 16, area.w() - 12, range.share(value.getAsInt()), isActive(pen));
+        pen.getSkin().slider(pen.getGraphics(), area.x() + 6, area.y() + 16 + getExtraHeight(), area.w() - 12, range.share(value.getAsInt()), isActive(pen));
     }
 
     @Override

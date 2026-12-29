@@ -23,12 +23,15 @@ public final class SwitchRow extends SettingRow {
     }
 
     @Override
+    protected int getRightWidth(int width) { return 18; }
+
+    @Override
     public void draw(Pen pen, float delta) {
         drawTitle(pen, 7, 18);
         Area area = getArea();
         boolean on = value.getAsBoolean();
         int color = !isActive(pen) ? pen.getSkin().getPage().muted() : on ? pen.getSkin().getYes() : pen.getSkin().getNo();
-        pen.icon(on ? BookIcon.CHECK : BookIcon.CROSS, area.x() + area.w() - (on ? 15 : 14), area.y() + 8, color);
+        pen.icon(on ? BookIcon.CHECK : BookIcon.CROSS, area.x() + area.w() - (on ? 15 : 14), area.y() + 8 + getExtraHeight() / 2, color);
     }
 
     @Override

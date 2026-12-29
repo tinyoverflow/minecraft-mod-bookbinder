@@ -42,6 +42,9 @@ public final class TextRow extends SettingRow {
     }
 
     @Override
+    protected int getRightWidth(int width) { return width - Math.min(TITLE, width / 2); }
+
+    @Override
     public void draw(Pen pen, float delta) {
         place();
         drawTitle(pen, 7, getArea().w() - Math.min(TITLE, getArea().w() / 2));

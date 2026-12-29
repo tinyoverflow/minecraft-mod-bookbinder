@@ -26,8 +26,11 @@ public final class NumberRow extends SettingRow {
     @Override
     public void setArea(Area area) {
         super.setArea(area);
-        number.setArea(new Area(area.x() + area.w() - 68, area.y() + 4, 64, 13));
+        number.setArea(new Area(area.x() + area.w() - 68, area.y() + (area.h() - 12) / 2, 64, 13));
     }
+
+    @Override
+    protected int getRightWidth(int width) { return 71; }
 
     @Override
     public void draw(Pen pen, float delta) {

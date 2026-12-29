@@ -27,10 +27,13 @@ public final class ItemRow extends SettingRow {
     }
 
     @Override
+    protected int getRightWidth(int width) { return 24; }
+
+    @Override
     public void draw(Pen pen, float delta) {
         drawTitle(pen, 7, 24);
         Item item = value.get();
-        if (item != null) pen.getGraphics().fakeItem(Stacks.of(item), getArea().x() + getArea().w() - 20, getArea().y() + 2);
+        if (item != null) pen.getGraphics().fakeItem(Stacks.of(item), getArea().x() + getArea().w() - 20, getArea().y() + 2 + getExtraHeight() / 2);
     }
 
     @Override

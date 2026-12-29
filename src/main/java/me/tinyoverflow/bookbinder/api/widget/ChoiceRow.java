@@ -1,5 +1,6 @@
 package me.tinyoverflow.bookbinder.api.widget;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -8,6 +9,7 @@ import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.BookIcon;
 import me.tinyoverflow.bookbinder.api.Pen;
 import me.tinyoverflow.bookbinder.internal.FoldSheet;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 /** One of several values, chosen on a note that unfolds. */
@@ -36,12 +38,21 @@ public final class ChoiceRow<T> extends SettingRow {
     }
 
     @Override
+    protected String getLongestValue() {
+        var font = Minecraft.getInstance().font;
+        return values.stream().map(it -> name.apply(it).getString()).max(Comparator.comparingInt(font::width)).orElse("");
+    }
+
+    @Override
+    protected int getRightWidth(int width) { return 9; }
+
+    @Override
     public void draw(Pen pen, float delta) {
         T current = value.get();
         String text = current == null ? "" : name.apply(current).getString();
         drawTitle(pen, 7, valueWidth(pen, text, 15));
         drawValue(pen, text, 15, 7);
-        pen.icon(BookIcon.ARROW, getArea().x() + getArea().w() - 11, getArea().y() + 9, valueColor(pen));
+        pen.icon(BookIcon.ARROW, getArea().x() + getArea().w() - 11, getArea().y() + 9 + getExtraHeight(), valueColor(pen));
     }
 
     @Override

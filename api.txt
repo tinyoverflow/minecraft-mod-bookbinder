@@ -1025,15 +1025,19 @@ public final class widget.SegmentBar extends widget.BookWidget
 
 public abstract class widget.SettingRow extends widget.BookWidget
     protected boolean isActive(Pen)
+    protected final int getExtraHeight()
     protected final int valueColor(Pen)
     protected final int valueWidth(Pen,java.lang.String,int)
     protected final void drawTitle(Pen,int,int)
     protected final void drawValue(Pen,java.lang.String,int,int)
+    protected int getRightWidth(int)
+    protected java.lang.String getLongestValue()
     protected widget.SettingRow(int,int,int,net.minecraft.network.chat.Component)
     public final net.minecraft.network.chat.Component getTitle()
     public final void setHighlighted(java.util.function.BooleanSupplier)
     public final void setQuery(SearchQuery)
     public final void setTitle(java.util.function.Supplier<net.minecraft.network.chat.Component>)
+    public int getContentHeight(int)
     public int getMinWidth()
     public static final int HEIGHT
     public static final int WIDTH

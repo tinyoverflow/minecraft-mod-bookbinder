@@ -23,13 +23,19 @@ public final class ColorRow extends SettingRow {
     }
 
     @Override
+    protected String getLongestValue() { return Hsv.hex(value.getAsInt()); }
+
+    @Override
+    protected int getRightWidth(int width) { return 19; }
+
+    @Override
     public void draw(Pen pen, float delta) {
         String code = Hsv.hex(value.getAsInt());
         drawTitle(pen, 7, valueWidth(pen, code, 25));
         drawValue(pen, code, 25, 7);
         Area area = getArea();
         int x = area.x() + area.w() - 20;
-        int y = area.y() + 4;
+        int y = area.y() + 4 + getExtraHeight();
         var g = pen.getGraphics();
         g.fill(x, y, x + 14, y + 12, pen.getSkin().getOutline());
         g.fill(x + 1, y + 1, x + 13, y + 11, 0xff000000 | value.getAsInt());

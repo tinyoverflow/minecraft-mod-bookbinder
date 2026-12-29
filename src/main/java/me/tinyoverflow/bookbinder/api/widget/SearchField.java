@@ -10,7 +10,7 @@ import me.tinyoverflow.bookbinder.internal.FoldSheet;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
-/** Field to search with. It has the focus whenever its page is open, so the player can type right away. Best 16 high. */
+/** Field to search with. It has the focus whenever its page is open, so the player can type right away. Best as high as an {@link IconButton}. */
 public final class SearchField extends TextInput {
     private static final int LENGTH = 64;
 
@@ -19,7 +19,7 @@ public final class SearchField extends TextInput {
     }
 
     public SearchField(Component hint, Consumer<SearchQuery> change) {
-        this(new Area(0, 0, 176, 16), hint, change);
+        this(new Area(0, 0, 176, IconButton.SIZE), hint, change);
         setWidth(Length.FILL);
     }
 

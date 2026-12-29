@@ -56,7 +56,7 @@ final class ChapterPages implements Pages {
         this.mod = mod;
         this.chapter = chapter;
         leftWidgets.add(new IconButton(14, 8, BookIcon.PREVIOUS, Component.translatable(contents == null ? "bookbinder.settings.contents" : "bookbinder.settings.back"), back));
-        leftWidgets.add(new SearchField(new Area(14, 29, 176, 16), Component.translatable("bookbinder.settings.search"), this::search));
+        leftWidgets.add(new SearchField(new Area(14, 29, 176, IconButton.SIZE), Component.translatable("bookbinder.settings.search"), this::search));
         list = new EntryView<SettingsCategory>(new Area(14, 51, 176, 100), this::look, this::choose).setGap(2).setEntryHeight(17);
         if (chapter.getCategories().stream().anyMatch(it -> it.getGroup() != null)) {
             list.setGroups(it -> it.getGroup() == null ? null : it.getGroup().getString(), it -> new TextLine(it.getGroup()).setStyle(TextStyle.MUTED).setHeight(Length.fixed(13)));

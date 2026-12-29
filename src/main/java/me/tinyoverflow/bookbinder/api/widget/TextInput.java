@@ -12,7 +12,7 @@ import me.tinyoverflow.bookbinder.internal.FieldBox;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
-/** One line of text, with room for a symbol at the left and buttons at the right. Best 16 high. */
+/** One line of text, with room for a symbol at the left and buttons at the right. Best as high as an {@link IconButton}, so both fit next to each other. */
 public class TextInput extends Container {
     private static final int DEFAULT_LENGTH = 256;
     private static final int PADDING = 5;
@@ -32,7 +32,7 @@ public class TextInput extends Container {
     /** @param name for the narrator, also shown while the field is empty
      *  @param change called with every letter */
     public TextInput(Component name, Supplier<String> value, Consumer<String> change) {
-        this(new Area(0, 0, 100, 16), name, value, change);
+        this(new Area(0, 0, 100, IconButton.SIZE), name, value, change);
         setWidth(Length.FILL);
     }
 

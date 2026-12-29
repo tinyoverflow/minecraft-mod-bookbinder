@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.TabSide;
+import org.joml.Matrix3x2f;
 import org.junit.jupiter.api.Test;
 
 class BookLayoutTest {
@@ -55,5 +56,13 @@ class BookLayoutTest {
         } finally {
             BookLayout.setHeight(220);
         }
+    }
+
+    /** Minecraft would cut off the last row and column there. */
+    @Test void aViewBetweenTwoPixelsIsComplete() {
+        var area = new Area(10, 20, 30, 40);
+        assertEquals(new Area(15, 27, 30, 40), BookLayout.wholePixels(new Matrix3x2f().translate(5, 7), area));
+        assertEquals(new Area(15, 27, 31, 41), BookLayout.wholePixels(new Matrix3x2f().translate(5 + 1 / 3F, 7 + 2 / 3F), area));
+        assertEquals(new Area(7, 15, 23, 30), BookLayout.wholePixels(new Matrix3x2f().scale(.75F, .75F), area));
     }
 }

@@ -1,6 +1,7 @@
 package me.tinyoverflow.bookbinder.api;
 
 import java.util.List;
+import me.tinyoverflow.bookbinder.internal.BookLayout;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -173,7 +174,12 @@ public final class Pen {
     public void clip(Area area, Runnable draw) {
         Area outside = clip;
         clip = outside == null ? area : outside.intersect(area);
-        graphics.enableScissor(area.x(), area.y(), area.x() + area.w(), area.y() + area.h());
+        // Minecraft rounds down, so between two pixels the last row and column would be missing.
+        Area whole = BookLayout.wholePixels(graphics.pose(), area);
+        graphics.pose().pushMatrix();
+        graphics.pose().identity();
+        graphics.enableScissor(whole.x(), whole.y(), whole.x() + whole.w(), whole.y() + whole.h());
+        graphics.pose().popMatrix();
         try {
             draw.run();
         } finally {

@@ -2,6 +2,8 @@ package me.tinyoverflow.bookbinder.internal;
 
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.TabSide;
+import org.joml.Matrix3x2fc;
+import org.joml.Vector2f;
 
 /** Size and position of the book and its tabs. The origin is the top left corner of the cover. */
 public final class BookLayout {
@@ -20,6 +22,8 @@ public final class BookLayout {
     private static final int TAB_LENGTH = 26;
     private static final int TAB_DEPTH = 25;
     private static final int ARROW = 11;
+    /** Less than that is not a part of a pixel, but a number that is not exact. */
+    private static final float ROUNDING = .01F;
     /** Of the open book, only one can be on the screen. */
     private static int height = MIN_HEIGHT;
 
@@ -37,6 +41,15 @@ public final class BookLayout {
     /** On half pixels, tiled textures show a line at every tile border. */
     public static float wholePixel(float value, int guiScale) {
         return (float) Math.round(value * guiScale) / guiScale;
+    }
+
+    /** The pixels of the interface that an area covers, even if only partly. */
+    public static Area wholePixels(Matrix3x2fc pose, Area area) {
+        var from = pose.transformPosition(area.x(), area.y(), new Vector2f());
+        var to = pose.transformPosition(area.x() + area.w(), area.y() + area.h(), new Vector2f());
+        int x = (int) Math.floor(from.x + ROUNDING);
+        int y = (int) Math.floor(from.y + ROUNDING);
+        return new Area(x, y, Math.max(0, (int) Math.ceil(to.x - ROUNDING) - x), Math.max(0, (int) Math.ceil(to.y - ROUNDING) - y));
     }
 
     /** Moves something that opens above the pages away from the edge of the cover. */

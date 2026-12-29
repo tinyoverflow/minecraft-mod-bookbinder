@@ -105,6 +105,7 @@ BookPage left = BookPage.left(Component.literal("Settings"), new Column(4).setSc
 | `TextButton`, `IconButton`, `PageTurner` | actions |
 | `ConfirmButton` | actions that cannot be undone, asks first |
 | `Popover` | a note that a button opens, with any widgets on it, even some that open another note |
+| `FilePicker` | a large note where the player chooses files, see [below](#choosing-files) |
 | `ChoiceSheet` | the note of `ChoiceRow` with its choices, for a button or widget of your own |
 
 Every widget has a sensible size. Change it with `setWidth` and `setHeight`:
@@ -303,6 +304,19 @@ The handles are two [Blockbench](https://www.blockbench.net) projects with their
 - Textures have to be saved inside of the project, which is what Blockbench does unless you turn it off.
 
 ## Choosing files
+
+`FilePicker` is a large note above the book, with the usual folders, a search, and space for a preview of your own:
+
+```java
+var picker = new FilePicker(Component.literal("Add schematics"), files -> read(files))
+    .setEndings(List.of(".schem", ".nbt"))
+    .setMany()
+    .setFolder(() -> lastFolder, it -> lastFolder = it);
+picker.setPreview(new TextLine(() -> nameOf(picker.getShown())));
+var button = new IconButton(BookIcon.IMPORT, () -> Component.literal("Add"), picker.getOverlay());
+```
+
+Some launchers, for example those from Flatpak, hide a part of the folders from the game. The window of the system can still open them. `setSystem` adds a button that leads there, and you can also use it alone:
 
 ```java
 FileChooser.of(files -> read(files))

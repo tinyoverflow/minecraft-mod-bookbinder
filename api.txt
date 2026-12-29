@@ -64,10 +64,14 @@ public final enum BookIcon extends java.lang.Enum<BookIcon>
     public static final BookIcon CUBE
     public static final BookIcon DELETE
     public static final BookIcon DESCENDING
+    public static final BookIcon DESKTOP
     public static final BookIcon DISCORD
+    public static final BookIcon DRIVE
     public static final BookIcon FOLDER
     public static final BookIcon GITHUB
     public static final BookIcon GLOBE
+    public static final BookIcon HOME
+    public static final BookIcon IMPORT
     public static final BookIcon MINUS
     public static final BookIcon MODRINTH
     public static final BookIcon NEW_FOLDER
@@ -745,6 +749,21 @@ public static final class widget.EntryView$Entry extends java.lang.Object
     public widget.EntryView$Entry withTooltip(java.util.List<net.minecraft.network.chat.Component>)
     public static widget.EntryView$Entry of(net.minecraft.network.chat.Component)
 
+public final class widget.FilePicker extends java.lang.Object
+    public java.nio.file.Path getFolder()
+    public java.nio.file.Path getShown()
+    public java.util.List<java.nio.file.Path> getChosen()
+    public widget.BookOverlay getOverlay()
+    public widget.FilePicker setConfirm(java.util.function.IntFunction<net.minecraft.network.chat.Component>)
+    public widget.FilePicker setEndings(java.util.List<java.lang.String>)
+    public widget.FilePicker setFolder(java.util.function.Supplier<java.nio.file.Path>,java.util.function.Consumer<java.nio.file.Path>)
+    public widget.FilePicker setMany()
+    public widget.FilePicker setPreview(widget.BookWidget)
+    public widget.FilePicker setSystem(java.lang.Runnable)
+    public widget.FilePicker(net.minecraft.network.chat.Component,java.util.function.Consumer<java.util.List<java.nio.file.Path>>)
+    public void close()
+    public void open()
+
 public final class widget.IconButton extends widget.BookWidget
     public boolean click(double,double,boolean)
     public widget.BookOverlay getOverlay()
@@ -1086,6 +1105,7 @@ public final class widget.TreeView<T> extends widget.Container
     public T getSelected()
     public boolean click(double,double,boolean)
     public boolean isOpen(T)
+    public boolean key(net.minecraft.client.input.KeyEvent)
     public int getContentHeight(int)
     public int getContentWidth()
     public int getMinHeight(int)
@@ -1100,8 +1120,10 @@ public final class widget.TreeView<T> extends widget.Container
     public widget.TreeView<T> setOpen(java.util.Set<T>)
     public widget.TreeView<T> setPanel(boolean)
     public widget.TreeView<T> setRowHeight(int)
+    public void drag(double,double)
     public void draw(Pen,float)
     public void refresh()
+    public void release()
     public void reveal(T)
     public void setArea(Area)
     public void setHint(java.util.function.Supplier<net.minecraft.network.chat.Component>,java.util.function.Supplier<net.minecraft.network.chat.Component>)

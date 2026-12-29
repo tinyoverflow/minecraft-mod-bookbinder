@@ -781,6 +781,10 @@
               <xs:enumeration value="Save"/>
               <xs:enumeration value="Folder"/>
               <xs:enumeration value="New_folder"/>
+              <xs:enumeration value="Import"/>
+              <xs:enumeration value="Home"/>
+              <xs:enumeration value="Desktop"/>
+              <xs:enumeration value="Drive"/>
               <xs:enumeration value="Cube"/>
               <xs:enumeration value="Open"/>
               <xs:enumeration value="Github"/>
@@ -1424,6 +1428,10 @@
               <xs:enumeration value="Save"/>
               <xs:enumeration value="Folder"/>
               <xs:enumeration value="New_folder"/>
+              <xs:enumeration value="Import"/>
+              <xs:enumeration value="Home"/>
+              <xs:enumeration value="Desktop"/>
+              <xs:enumeration value="Drive"/>
               <xs:enumeration value="Cube"/>
               <xs:enumeration value="Open"/>
               <xs:enumeration value="Github"/>
@@ -1506,6 +1514,10 @@
               <xs:enumeration value="Save"/>
               <xs:enumeration value="Folder"/>
               <xs:enumeration value="New_folder"/>
+              <xs:enumeration value="Import"/>
+              <xs:enumeration value="Home"/>
+              <xs:enumeration value="Desktop"/>
+              <xs:enumeration value="Drive"/>
               <xs:enumeration value="Cube"/>
               <xs:enumeration value="Open"/>
               <xs:enumeration value="Github"/>
@@ -1639,6 +1651,10 @@
                     <xs:enumeration value="Save"/>
                     <xs:enumeration value="Folder"/>
                     <xs:enumeration value="New_folder"/>
+                    <xs:enumeration value="Import"/>
+                    <xs:enumeration value="Home"/>
+                    <xs:enumeration value="Desktop"/>
+                    <xs:enumeration value="Drive"/>
                     <xs:enumeration value="Cube"/>
                     <xs:enumeration value="Open"/>
                     <xs:enumeration value="Github"/>
@@ -1679,6 +1695,10 @@
                     <xs:enumeration value="Save"/>
                     <xs:enumeration value="Folder"/>
                     <xs:enumeration value="New_folder"/>
+                    <xs:enumeration value="Import"/>
+                    <xs:enumeration value="Home"/>
+                    <xs:enumeration value="Desktop"/>
+                    <xs:enumeration value="Drive"/>
                     <xs:enumeration value="Cube"/>
                     <xs:enumeration value="Open"/>
                     <xs:enumeration value="Github"/>

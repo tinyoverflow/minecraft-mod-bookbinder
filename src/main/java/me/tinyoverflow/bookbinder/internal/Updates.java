@@ -24,6 +24,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.SemanticVersion;
 import net.fabricmc.loader.api.Version;
 import net.fabricmc.loader.api.VersionParsingException;
+import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
 import net.fabricmc.loader.api.metadata.version.VersionPredicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -99,20 +100,35 @@ public final class Updates {
         Toasts.show(BookToast.of("bookbinder", Component.translatable("bookbinder.update")).text(Component.literal(names)).id("updates"));
     }
 
+    /** Where the updates of a mod are, null if it does not say so. */
+    public static UpdateSource sourceOf(String modId) {
+        for (var entry : FabricLoader.getInstance().getEntrypointContainers("bookbinder", BookbinderMod.class)) {
+            if (!entry.getProvider().getMetadata().getId().equals(modId)) continue;
+            var source = sourceOf(entry);
+            if (source != null) return source;
+        }
+        return null;
+    }
+
+    private static UpdateSource sourceOf(EntrypointContainer<BookbinderMod> entry) {
+        try {
+            return entry.getEntrypoint().getUpdates();
+        } catch (Throwable e) {
+            if (Errors.isFatal(e)) throw e;
+            BookbinderClient.LOGGER.error("{} could not say where its updates are", entry.getProvider().getMetadata().getId(), e);
+            return null;
+        }
+    }
+
     /** All mods that take part. Leaves out those that fail. */
     private static List<Mod> mods() {
         var all = new LinkedHashMap<String, Mod>();
         for (var entry : FabricLoader.getInstance().getEntrypointContainers("bookbinder", BookbinderMod.class)) {
             var data = entry.getProvider().getMetadata();
-            try {
-                var source = entry.getEntrypoint().getUpdates();
-                if (source == null) continue;
-                if (data.getVersion() instanceof SemanticVersion version) all.putIfAbsent(data.getId(), new Mod(data.getId(), data.getName(), source, version));
-                else BookbinderClient.LOGGER.warn("Updates of {} need a version like 1.2.3", data.getId());
-            } catch (Throwable e) {
-                if (Errors.isFatal(e)) throw e;
-                BookbinderClient.LOGGER.error("{} could not say where its updates are", data.getId(), e);
-            }
+            var source = sourceOf(entry);
+            if (source == null) continue;
+            if (data.getVersion() instanceof SemanticVersion version) all.putIfAbsent(data.getId(), new Mod(data.getId(), data.getName(), source, version));
+            else BookbinderClient.LOGGER.warn("Updates of {} need a version like 1.2.3", data.getId());
         }
         return List.copyOf(all.values());
     }

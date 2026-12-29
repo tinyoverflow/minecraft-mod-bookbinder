@@ -12,8 +12,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import me.tinyoverflow.bookbinder.api.BookbinderScreen;
+import me.tinyoverflow.bookbinder.api.Design;
 import me.tinyoverflow.bookbinder.api.settings.BookbinderSettings;
 import me.tinyoverflow.bookbinder.example.NoteBook;
+import me.tinyoverflow.bookbinder.internal.BookHeight;
 import me.tinyoverflow.bookbinder.internal.Config;
 import me.tinyoverflow.bookbinder.internal.ToastOverlay;
 import me.tinyoverflow.bookbinder.internal.Updates;
@@ -104,6 +106,7 @@ public final class UpdateGameTest implements FabricClientGameTest {
             context.takeScreenshot("update-links");
             int y = findLink(context, driver);
             check(y > 0, "No link to Modrinth");
+            smallest(context, driver);
         } finally {
             server.stop(0);
             context.runOnClient(client -> {
@@ -114,6 +117,37 @@ public final class UpdateGameTest implements FabricClientGameTest {
         }
     }
 
+    /** Everything has to fit into the lowest book too, with the longer German texts. */
+    private static void smallest(ClientGameTestContext context, Driver driver) {
+        var design = context.computeOnClient(client -> Config.get().design());
+        var height = context.computeOnClient(client -> Config.get().bookHeight());
+        language(context, "de_de");
+        context.runOnClient(client -> {
+            Config.get().setDesign(Design.LIGHT);
+            Config.get().setBookHeight(BookHeight.COMPACT);
+        });
+        driver.window(1280, 720, 3);
+        context.setScreen(() -> BookbinderSettings.createScreen(null, EXAMPLE));
+        context.waitTicks(10);
+        driver.click(100, context.computeOnClient(client -> BookbinderScreen.getBookHeight()) - 16 - 38 + 8);
+        context.waitTicks(15);
+        context.takeScreenshot("update-links-small");
+        language(context, "en_us");
+        context.runOnClient(client -> {
+            Config.get().setDesign(design);
+            Config.get().setBookHeight(height);
+        });
+    }
+
+    private static void language(ClientGameTestContext context, String code) {
+        var loading = context.computeOnClient(client -> {
+            client.getLanguageManager().setSelected(code);
+            client.options.languageCode = code;
+            return client.reloadResourcePacks();
+        });
+        context.waitFor(client -> loading.isDone() && client.gui.overlay() == null, 1200);
+    }
+
     private static long toasts() {
         return ToastOverlay.get().visible().stream().filter(it -> "updates".equals(it.content().toast().getId())).count();
     }
@@ -121,7 +155,7 @@ public final class UpdateGameTest implements FabricClientGameTest {
     /** Clicks its way down the right page until Minecraft asks whether the link may be opened. */
     private static int findLink(ClientGameTestContext context, Driver driver) {
         for (int y = 60; y < 140; y += 8) {
-            driver.click(240, y);
+            driver.click(352, y);
             context.waitTicks(2);
             if (!context.computeOnClient(client -> client.gui.screen() instanceof ConfirmLinkScreen)) continue;
             context.takeScreenshot("update-confirm");

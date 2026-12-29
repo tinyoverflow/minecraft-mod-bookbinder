@@ -277,9 +277,9 @@ public final class Elements {
         Attribute enabled = flag("Enabled", "Whether it can be clicked.").fallback("True");
         OWN.put("TextButton", Element.widget("A button with a text.", a -> {
             var style = choose(a, "Style", ButtonStyle.class, ButtonStyle.NORMAL);
-            return (a.parts("Popover").isEmpty() ? new TextButton(a.text("Text"), style, a.command("Click")) : new TextButton(a.text("Text"), style, popover(a))).setEnabled(a.flag("Enabled"));
+            return (a.parts("Popover").isEmpty() ? new TextButton(a.text("Text"), style, a.command("Click")) : new TextButton(a.text("Text"), style, popover(a))).setEnabled(a.flag("Enabled")).setIcon(choose(a, "Icon", BookIcon.class, null));
         })
-            .with(text("Text", "What it says.").required(), click, choice("Style", ButtonStyle.class, "Primary for the most important one."), enabled).with("Popover", popover).checking(Elements::checkPopover));
+            .with(text("Text", "What it says.").required(), choice("Icon", BookIcon.class, "The symbol in front of the text."), click, choice("Style", ButtonStyle.class, "Primary for the most important one."), enabled).with("Popover", popover).checking(Elements::checkPopover));
         OWN.put("IconButton", Element.widget("A small button with a symbol.", a -> {
             var icon = a.choice("Icon", BookIcon.class);
             var button = (a.parts("Popover").isEmpty() ? new IconButton(icon, a.text("Tooltip"), a.command("Click")) : new IconButton(icon, a.text("Tooltip"), popover(a))).setEnabled(a.flag("Enabled")).setActive(a.flag("Active"));

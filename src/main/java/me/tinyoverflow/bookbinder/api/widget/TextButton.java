@@ -3,6 +3,7 @@ package me.tinyoverflow.bookbinder.api.widget;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import me.tinyoverflow.bookbinder.api.Area;
+import me.tinyoverflow.bookbinder.api.BookIcon;
 import me.tinyoverflow.bookbinder.api.ButtonStyle;
 import me.tinyoverflow.bookbinder.api.Pen;
 import net.minecraft.client.Minecraft;
@@ -13,6 +14,7 @@ public final class TextButton extends BookWidget {
     private final Supplier<Component> label;
     private final ButtonStyle style;
     private final Runnable click;
+    private BookIcon icon;
     private Popover popover;
     private BooleanSupplier enabled = () -> true;
 
@@ -46,6 +48,12 @@ public final class TextButton extends BookWidget {
         this(() -> label, style, popover);
     }
 
+    /** In front of the text. */
+    public TextButton setIcon(BookIcon icon) {
+        this.icon = icon;
+        return this;
+    }
+
     public TextButton setEnabled(BooleanSupplier enabled) {
         this.enabled = enabled;
         return this;
@@ -54,12 +62,14 @@ public final class TextButton extends BookWidget {
     @Override
     public int getContentWidth() {
         int own = super.getContentWidth();
-        return own > 0 ? own : Minecraft.getInstance().font.width(label.get().getString()) + 20;
+        return own > 0 ? own : Minecraft.getInstance().font.width(label.get().getString()) + 20 + (icon == null ? 0 : icon.getWidth() + 5);
     }
 
     @Override
     public void draw(Pen pen, float delta) {
-        pen.button(getArea(), label.get().getString(), style, enabled.getAsBoolean());
+        String text = label.get().getString();
+        if (icon == null) pen.button(getArea(), text, style, enabled.getAsBoolean());
+        else pen.button(getArea(), icon, text, style, enabled.getAsBoolean());
     }
 
     @Override

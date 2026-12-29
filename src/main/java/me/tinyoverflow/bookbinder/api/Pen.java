@@ -158,6 +158,17 @@ public final class Pen {
         textCenter(fitted, area.x() + area.w() / 2, area.y() + (area.h() - 7) / 2, ink.color(), ink.shadow());
     }
 
+    /** With a symbol in front of the text. */
+    public void button(Area area, BookIcon icon, String label, ButtonStyle style, boolean enabled) {
+        ButtonState state = !enabled ? ButtonState.DISABLED : hovers(area) ? ButtonState.HOVERED : ButtonState.NORMAL;
+        skin.button(graphics, area.x(), area.y(), area.w(), area.h(), style, state);
+        Ink ink = skin.label(style, state);
+        String fitted = TextLayout.fit(label, area.w() - icon.getWidth() - 11, this::measure);
+        int x = area.x() + (area.w() - icon.getWidth() - 5 - measure(fitted)) / 2;
+        icon(icon, x, area.y() + (area.h() - icon.getHeight()) / 2, ink.color());
+        text(fitted, x + icon.getWidth() + 5, area.y() + (area.h() - 7) / 2, ink.color(), ink.shadow());
+    }
+
     /** Hides everything that is drawn outside of the area. */
     public void clip(Area area, Runnable draw) {
         Area outside = clip;

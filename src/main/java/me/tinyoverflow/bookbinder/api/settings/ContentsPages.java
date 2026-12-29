@@ -17,18 +17,20 @@ import me.tinyoverflow.bookbinder.api.widget.Align;
 import me.tinyoverflow.bookbinder.api.widget.BookWidget;
 import me.tinyoverflow.bookbinder.api.widget.Column;
 import me.tinyoverflow.bookbinder.api.widget.EntryView;
+import me.tinyoverflow.bookbinder.api.widget.IconButton;
 import me.tinyoverflow.bookbinder.api.widget.Length;
 import me.tinyoverflow.bookbinder.api.widget.Paragraph;
 import me.tinyoverflow.bookbinder.api.widget.Row;
 import me.tinyoverflow.bookbinder.api.widget.SearchField;
-import me.tinyoverflow.bookbinder.api.widget.Spacer;
 import me.tinyoverflow.bookbinder.api.widget.SwitchRow;
 import me.tinyoverflow.bookbinder.api.widget.TextButton;
 import me.tinyoverflow.bookbinder.api.widget.TextLine;
 import me.tinyoverflow.bookbinder.api.widget.TextStyle;
 import me.tinyoverflow.bookbinder.internal.ForeignSettings;
 import me.tinyoverflow.bookbinder.internal.ModIcon;
+import me.tinyoverflow.bookbinder.internal.ModLink;
 import me.tinyoverflow.bookbinder.internal.Updates;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.chat.Component;
 
 /** The table of contents: the mods at the left, and more about the chosen one at the right. */
@@ -125,18 +127,19 @@ final class ContentsPages implements Pages {
         ModEntry mod = getMod();
         var widgets = new ArrayList<BookWidget>();
         if (mod != null) {
-            widgets.add(new Spacer(0));
-            widgets.add(new ModIcon(32, mod.id(), mod.name()));
-            if (!mod.version().isEmpty()) widgets.add(new TextLine(Component.literal(mod.version())).setStyle(TextStyle.MUTED));
+            widgets.add(createHead(mod));
             var update = Updates.of(mod.id());
-            if (update != null) {
-                widgets.add(new Paragraph(Component.translatable("bookbinder.update.version", update.version())).setAlign(Align.CENTER));
-                var links = new Row(4);
-                if (update.modrinth() != null) links.add(createLink("Modrinth", update.modrinth()));
-                links.add(createLink("GitHub", update.github()));
-                widgets.add(links);
+            if (update != null) widgets.add(createUpdate(update));
+            widgets.add(new Column(0).setScrolling().add(new Paragraph(Component.literal(mod.description())).setQuery(() -> query)));
+            // Two next to each other.
+            var links = ModLink.of(mod.id());
+            var rows = new Column(4);
+            for (int i = 0; i < links.size(); i += 2) {
+                var row = new Row(4).add(createLink(links.get(i)));
+                if (i + 1 < links.size()) row.add(createLink(links.get(i + 1)));
+                rows.add(row);
             }
-            widgets.add(new Column(0).setScrolling().add(new Paragraph(Component.literal(mod.description())).setAlign(Align.CENTER).setQuery(() -> query)));
+            if (!links.isEmpty()) widgets.add(rows);
             if (mod.hasChapter()) {
                 widgets.add(createButton("bookbinder.settings.open", () -> open.accept(mod)));
             } else if (failed.contains(mod)) {
@@ -154,12 +157,35 @@ final class ContentsPages implements Pages {
         about.setWidgets(widgets);
     }
 
-    private BookWidget createLink(String name, URI address) {
-        return new TextButton(Component.literal(name), ButtonStyle.NORMAL, () -> openLink.accept(address)).setWidth(Length.FILL);
+    private static BookWidget createHead(ModEntry mod) {
+        var lines = new Column(4);
+        if (mod.id().equals(ModEntry.OWN)) {
+            // Its name is the one of the chapter, not of the library.
+            var library = FabricLoader.getInstance().getModContainer(ModEntry.OWN).orElseThrow().getMetadata();
+            lines.add(new TextLine(Component.literal(library.getName()))).add(new TextLine(Component.translatable("bookbinder.settings.version", library.getVersion().getFriendlyString())).setStyle(TextStyle.MUTED));
+        } else if (!mod.version().isEmpty()) {
+            lines.add(new TextLine(Component.translatable("bookbinder.settings.version", mod.version())));
+        }
+        if (!mod.authors().isEmpty()) lines.add(new TextLine(Component.translatable("bookbinder.settings.authors", mod.authors())).setStyle(TextStyle.MUTED));
+        return new Row(8).add(new ModIcon(32, mod.id(), mod.name())).add(lines);
+    }
+
+    private BookWidget createUpdate(Updates.Update update) {
+        var row = new Row(4).add(new UpdateMark(update.modId())).add(new TextLine(Component.translatable("bookbinder.update.version", update.version())).setWidth(Length.FILL));
+        if (update.modrinth() != null) row.add(createDownload(ModLink.Kind.MODRINTH, update.modrinth()));
+        return row.add(createDownload(ModLink.Kind.GITHUB, update.github()));
+    }
+
+    private BookWidget createDownload(ModLink.Kind kind, URI address) {
+        return new IconButton(kind.getIcon(), Component.translatable("bookbinder.update.open", Component.translatable(kind.getKey())), () -> openLink.accept(address)).setActive(() -> true);
+    }
+
+    private BookWidget createLink(ModLink link) {
+        return new TextButton(Component.translatable(link.kind().getKey()), ButtonStyle.NORMAL, () -> openLink.accept(link.address())).setIcon(link.kind().getIcon()).setWidth(Length.FILL);
     }
 
     private static BookWidget createButton(String text, Runnable action) {
-        return new TextButton(Component.translatable(text), ButtonStyle.PRIMARY, action).setWidth(Length.fixed(86));
+        return new TextButton(Component.translatable(text), ButtonStyle.PRIMARY, action).setWidth(Length.FILL);
     }
 
     private static BookWidget createHint(String text) {

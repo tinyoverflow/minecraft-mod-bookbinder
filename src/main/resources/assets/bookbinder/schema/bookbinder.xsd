@@ -775,6 +775,13 @@
               <xs:enumeration value="Corners"/>
               <xs:enumeration value="Nothing"/>
               <xs:enumeration value="Archive"/>
+              <xs:enumeration value="Github"/>
+              <xs:enumeration value="Modrinth"/>
+              <xs:enumeration value="Discord"/>
+              <xs:enumeration value="Bug"/>
+              <xs:enumeration value="Wiki"/>
+              <xs:enumeration value="Globe"/>
+              <xs:enumeration value="Code"/>
             </xs:restriction>
           </xs:simpleType>
         </xs:union>
@@ -1383,6 +1390,41 @@
     <xs:attribute name="Text" use="required" type="xs:string">
       <xs:annotation><xs:documentation>What it says.</xs:documentation></xs:annotation>
     </xs:attribute>
+    <xs:attribute name="Icon">
+      <xs:annotation><xs:documentation>The symbol in front of the text.</xs:documentation></xs:annotation>
+      <xs:simpleType>
+        <xs:union memberTypes="Param">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Check"/>
+              <xs:enumeration value="Cross"/>
+              <xs:enumeration value="Arrow"/>
+              <xs:enumeration value="Up"/>
+              <xs:enumeration value="Minus"/>
+              <xs:enumeration value="Plus"/>
+              <xs:enumeration value="Previous"/>
+              <xs:enumeration value="Next"/>
+              <xs:enumeration value="Search"/>
+              <xs:enumeration value="Sort"/>
+              <xs:enumeration value="Ascending"/>
+              <xs:enumeration value="Descending"/>
+              <xs:enumeration value="Reload"/>
+              <xs:enumeration value="Delete"/>
+              <xs:enumeration value="Corners"/>
+              <xs:enumeration value="Nothing"/>
+              <xs:enumeration value="Archive"/>
+              <xs:enumeration value="Github"/>
+              <xs:enumeration value="Modrinth"/>
+              <xs:enumeration value="Discord"/>
+              <xs:enumeration value="Bug"/>
+              <xs:enumeration value="Wiki"/>
+              <xs:enumeration value="Globe"/>
+              <xs:enumeration value="Code"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:union>
+      </xs:simpleType>
+    </xs:attribute>
     <xs:attribute name="Click" type="Binding">
       <xs:annotation><xs:documentation>The public method that is called.</xs:documentation></xs:annotation>
     </xs:attribute>
@@ -1448,6 +1490,13 @@
               <xs:enumeration value="Corners"/>
               <xs:enumeration value="Nothing"/>
               <xs:enumeration value="Archive"/>
+              <xs:enumeration value="Github"/>
+              <xs:enumeration value="Modrinth"/>
+              <xs:enumeration value="Discord"/>
+              <xs:enumeration value="Bug"/>
+              <xs:enumeration value="Wiki"/>
+              <xs:enumeration value="Globe"/>
+              <xs:enumeration value="Code"/>
             </xs:restriction>
           </xs:simpleType>
         </xs:union>

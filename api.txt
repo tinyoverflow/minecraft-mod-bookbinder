@@ -56,12 +56,18 @@ public final enum BookIcon extends java.lang.Enum<BookIcon>
     public static final BookIcon ARCHIVE
     public static final BookIcon ARROW
     public static final BookIcon ASCENDING
+    public static final BookIcon BUG
     public static final BookIcon CHECK
+    public static final BookIcon CODE
     public static final BookIcon CORNERS
     public static final BookIcon CROSS
     public static final BookIcon DELETE
     public static final BookIcon DESCENDING
+    public static final BookIcon DISCORD
+    public static final BookIcon GITHUB
+    public static final BookIcon GLOBE
     public static final BookIcon MINUS
+    public static final BookIcon MODRINTH
     public static final BookIcon NEXT
     public static final BookIcon NOTHING
     public static final BookIcon PLUS
@@ -70,6 +76,7 @@ public final enum BookIcon extends java.lang.Enum<BookIcon>
     public static final BookIcon SEARCH
     public static final BookIcon SORT
     public static final BookIcon UP
+    public static final BookIcon WIKI
     public static BookIcon valueOf(java.lang.String)
     public static BookIcon[] values()
 
@@ -247,6 +254,7 @@ public final class Pen extends java.lang.Object
     public void button(Area,java.lang.String)
     public void button(Area,java.lang.String,ButtonStyle,boolean)
     public void button(Area,BookIcon,boolean)
+    public void button(Area,BookIcon,java.lang.String,ButtonStyle,boolean)
     public void clip(Area,java.lang.Runnable)
     public void heading(java.lang.String,int)
     public void icon(BookIcon,int,int,int)
@@ -1010,6 +1018,7 @@ public final class widget.TextButton extends widget.BookWidget
     public int getContentWidth()
     public widget.BookOverlay getOverlay()
     public widget.TextButton setEnabled(java.util.function.BooleanSupplier)
+    public widget.TextButton setIcon(BookIcon)
     public widget.TextButton(java.util.function.Supplier<net.minecraft.network.chat.Component>,ButtonStyle,java.lang.Runnable)
     public widget.TextButton(java.util.function.Supplier<net.minecraft.network.chat.Component>,ButtonStyle,widget.Popover)
     public widget.TextButton(Area,java.util.function.Supplier<net.minecraft.network.chat.Component>,ButtonStyle,java.lang.Runnable)

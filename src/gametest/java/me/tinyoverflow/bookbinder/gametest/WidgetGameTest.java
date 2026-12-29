@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import me.tinyoverflow.bookbinder.api.TabSide;
+import me.tinyoverflow.bookbinder.internal.BookClock;
 import me.tinyoverflow.bookbinder.internal.BookLayout;
 import me.tinyoverflow.bookbinder.api.Area;
 import me.tinyoverflow.bookbinder.api.BookPage;
@@ -31,6 +32,7 @@ import me.tinyoverflow.bookbinder.example.ExampleBook;
 import me.tinyoverflow.bookbinder.example.SettingsModel;
 import me.tinyoverflow.bookbinder.example.StockBook;
 import me.tinyoverflow.bookbinder.internal.Config;
+import me.tinyoverflow.bookbinder.internal.NoteOpening;
 import me.tinyoverflow.bookbinder.internal.Reloads;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -62,6 +64,7 @@ public class WidgetGameTest implements FabricClientGameTest {
             items();
             buttons();
             withoutAnimations();
+            fading();
             searching();
             sorting();
             lists();
@@ -299,6 +302,48 @@ public class WidgetGameTest implements FabricClientGameTest {
         clickIn(book -> book.confirm.getOverlay(), .3, .85);
         book(book -> check(!book.confirm.getOverlay().isShowing(), "The note still closes"));
         context.runOnClient(client -> Config.get().setAnimations(true));
+    }
+
+    /** With a clock that stands still, because it only takes a moment. */
+    private void fading() {
+        var clock = BookClock.millis;
+        long now = clock.getAsLong();
+        try {
+            open(0);
+            BookClock.millis = () -> now;
+            clickIn(book -> book.item, .8, .5);
+            book(book -> check(book.item.getOverlay().isOpen() && book.item.getOverlay().getProgress() == 0, "Opened at once"));
+            for (int after : new int[] {15, 40, 120}) {
+                BookClock.millis = () -> now + after;
+                context.waitTicks(2);
+                context.takeScreenshot("note-fading-" + after);
+            }
+            BookClock.millis = () -> now + 500;
+            context.waitTicks(2);
+            book(book -> check(book.item.getOverlay().getProgress() == 1, "It does not come completely"));
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+            BookClock.millis = () -> now + 700;
+            context.waitTicks(2);
+            book(book -> check(!book.item.getOverlay().isOpen() && book.item.getOverlay().isShowing(), "Closed at once"));
+            context.takeScreenshot("note-fading-away");
+            BookClock.millis = () -> now + 1000;
+            context.waitTicks(2);
+            book(book -> check(!book.item.getOverlay().isShowing(), "Still there"));
+
+            clickIn(book -> book.choices, .8, .5);
+            BookClock.millis = () -> now + 1030;
+            context.waitTicks(2);
+            context.takeScreenshot("note-fading-choices");
+            context.runOnClient(client -> Config.get().setNoteOpening(NoteOpening.UNFOLD));
+            context.waitTicks(2);
+            context.takeScreenshot("note-unfolding");
+        } finally {
+            BookClock.millis = clock;
+            context.runOnClient(client -> Config.get().setNoteOpening(NoteOpening.FADE));
+        }
+        context.waitTicks(ANIMATION);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(ANIMATION);
     }
 
     private void buttons() {

@@ -110,6 +110,9 @@ public final class Popover extends BookOverlay {
     }
 
     @Override
+    protected Area getSource() { return centered || place != null ? getArea() : anchor.get(); }
+
+    @Override
     public boolean dims() {
         return centered;
     }
@@ -118,7 +121,7 @@ public final class Popover extends BookOverlay {
     public void draw(Pen pen, float delta) {
         place();
         Area area = getArea();
-        int height = (int) Math.round(area.h() * getProgress());
+        int height = (int) Math.round(area.h() * getUnfolded());
         if (height < 2) return;
         // In the middle of the book it unfolds in both directions.
         int y = centered ? area.y() + (area.h() - height) / 2 : area.y();

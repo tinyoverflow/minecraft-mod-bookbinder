@@ -139,6 +139,8 @@ public class FileGameTest implements FabricClientGameTest {
         Area towns = row(book, "Towns");
         driver.click(towns);
         driver.click(towns);
+        // It is read in the background.
+        context.waitFor(client -> !names(client, book).isEmpty() && !names(client, book).contains("Towns"), 200);
         context.waitTicks(15);
         check(names(book).equals(List.of("Old", "church.schem", "tower.schem", "wall.nbt")), "Inside: " + names(book));
         check(book.visited.equals(List.of(folder, folder.resolve("Towns"))), "Visited: " + book.visited);
@@ -174,7 +176,7 @@ public class FileGameTest implements FabricClientGameTest {
         path(book, folder);
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitTicks(10);
-        check(book.chosen.size() == 2 && !book.picker.getOverlay().isOpen(), "Escape");
+        check(book.chosen.size() == 2 && !book.picker.getOverlay().isOpen(), "Escape: " + book.chosen + ", open: " + book.picker.getOverlay().isOpen());
     }
 
     private void type(FileBook book, String path) {

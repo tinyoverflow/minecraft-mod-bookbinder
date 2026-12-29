@@ -129,6 +129,8 @@ With `setVisible(() -> …)` a widget disappears and the others move together. W
 
 Players can turn off all animations for every mod at once, with `"animations": false` in `config/bookbinder.json`. Everything in Bookbinder follows that by itself, and mods cannot override it. If you move something yourself, use `Spring` or ask `Animations.areEnabled()`.
 
+Everything that opens above a book fades in while it grows a little, or unfolds, as the player likes. To let something of your own appear softly, draw it with `Fade.draw(graphics, alpha, faded -> …)`. That includes texts, items and pictures in 3D.
+
 A `ScrollArea` moves smoothly and fades out into the paper where more follows. Draw your content with `scroll.draw(pen, () -> …)`.
 
 ## Pages in XML

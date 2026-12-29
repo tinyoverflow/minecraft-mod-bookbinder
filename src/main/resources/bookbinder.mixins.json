@@ -5,6 +5,8 @@
   "client": [
     "BossHealthOverlayAccessor",
     "CameraAccessor",
+    "GuiRendererMixin",
+    "GuiTextRenderStateAccessor",
     "HandsMixin",
     "HudMixin",
     "KeyboardInputMixin",
@@ -14,6 +16,7 @@
     "MinecraftMixin",
     "MouseHandlerMixin",
     "NowPlayingToastMixin",
+    "PictureInPictureRendererMixin",
     "RenderSetupAccessor",
     "RenderTypeAccessor",
     "TextureBindingAccessor",

@@ -241,6 +241,10 @@ public final enum Design extends java.lang.Enum<Design>
     public static Design valueOf(java.lang.String)
     public static Design[] values()
 
+public final class Fade extends java.lang.Object
+    public static int getTint(net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState)
+    public static void draw(net.minecraft.client.gui.GuiGraphicsExtractor,double,java.util.function.Consumer<net.minecraft.client.gui.GuiGraphicsExtractor>)
+
 public final class FileChooser extends java.lang.Object
     public FileChooser onFailed(java.lang.Runnable)
     public FileChooser withEndings(net.minecraft.network.chat.Component,java.util.List<java.lang.String>)
@@ -551,6 +555,8 @@ public final class widget.BookEntity extends java.lang.Object
 
 public abstract class widget.BookOverlay extends widget.BookWidget
     protected abstract void opened()
+    protected final double getUnfolded()
+    protected Area getSource()
     protected widget.BookOverlay()
     public boolean dims()
     public final boolean acceptsClick(boolean)
@@ -558,6 +564,7 @@ public abstract class widget.BookOverlay extends widget.BookWidget
     public final boolean isShowing()
     public final double getProgress()
     public final void close()
+    public final void drawMoving(Pen,float)
     public final void hide()
     public final void open()
 

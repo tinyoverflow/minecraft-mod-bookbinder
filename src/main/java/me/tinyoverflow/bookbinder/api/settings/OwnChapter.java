@@ -11,6 +11,7 @@ import me.tinyoverflow.bookbinder.api.widget.NumberRange;
 import me.tinyoverflow.bookbinder.internal.AllMods;
 import me.tinyoverflow.bookbinder.internal.BookHeight;
 import me.tinyoverflow.bookbinder.internal.Config;
+import me.tinyoverflow.bookbinder.internal.NoteOpening;
 import me.tinyoverflow.bookbinder.internal.PickerPlace;
 import me.tinyoverflow.bookbinder.internal.ToastPosition;
 import me.tinyoverflow.bookbinder.internal.Updates;
@@ -39,6 +40,8 @@ final class OwnChapter {
             Setting.choice(tr("height"), List.of(BookHeight.values()), it -> name("height", it), SettingValue.of(BookHeight.AUTOMATIC, config::bookHeight, config::setBookHeight))
                 .setDescription(it -> tr("height." + it.name().toLowerCase(Locale.ROOT) + ".description")),
             Setting.toggle(tr("animations"), SettingValue.of(true, config::animations, config::setAnimations)).setDescription(tr("animations.description")),
+            Setting.choice(tr("notes"), List.of(NoteOpening.values()), it -> name("notes", it), SettingValue.of(NoteOpening.FADE, config::noteOpening, config::setNoteOpening))
+                .setDescription(it -> tr("notes." + it.name().toLowerCase(Locale.ROOT) + ".description")),
             Setting.choice(tr("all_mods"), List.of(AllMods.values()), it -> name("all_mods", it), SettingValue.of(AllMods.AUTOMATIC, config::allMods, config::setAllMods))
                 .setDescription(it -> tr("all_mods." + it.name().toLowerCase(Locale.ROOT) + ".description")));
         chapter.addCategory("tabs", tr("tabs")).setGroup(tr("usage")).setDescription(tr("tabs.description")).add(

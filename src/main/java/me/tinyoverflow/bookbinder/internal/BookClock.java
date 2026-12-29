@@ -12,6 +12,9 @@ public final class BookClock {
     /** What the player has chosen for all mods, replaced by tests. */
     public static BooleanSupplier animated = () -> true;
 
+    /** Whether notes unfold instead of fading in, for all mods too. */
+    public static BooleanSupplier unfolds = () -> false;
+
     private BookClock() {}
 
     /** Starts and ends softly. Everything outside of 0 to 1 is limited. */

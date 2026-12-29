@@ -32,6 +32,7 @@ public final class Config {
     private TabSide tabSide;
     private BookHeight bookHeight;
     private PickerPlace filePicker;
+    private NoteOpening noteOpening;
     private final Map<String, TabOrder> tabOrders = new HashMap<>();
     private final Set<String> toastsDisabled = new TreeSet<>();
     private boolean updateCheck;
@@ -62,6 +63,8 @@ public final class Config {
         bookHeight = height == null ? BookHeight.AUTOMATIC : height;
         PickerPlace picker = stored.has("filePicker") ? parse(PickerPlace.values(), stored.get("filePicker").getAsString()) : null;
         filePicker = picker == null ? PickerPlace.BOOK : picker;
+        NoteOpening opening = stored.has("noteOpening") ? parse(NoteOpening.values(), stored.get("noteOpening").getAsString()) : null;
+        noteOpening = opening == null ? NoteOpening.FADE : opening;
         tabOrders.clear();
         if (stored.has("books")) for (var book : stored.getAsJsonObject("books").entrySet()) {
             var order = book.getValue().getAsJsonObject();
@@ -155,6 +158,16 @@ public final class Config {
     public void setBookHeight(BookHeight height) {
         bookHeight = height;
         file.get().addProperty("bookHeight", height.name());
+        file.save();
+    }
+
+    public NoteOpening noteOpening() {
+        return noteOpening;
+    }
+
+    public void setNoteOpening(NoteOpening opening) {
+        noteOpening = opening;
+        file.get().addProperty("noteOpening", opening.name());
         file.save();
     }
 

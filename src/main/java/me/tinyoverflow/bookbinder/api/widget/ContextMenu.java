@@ -175,9 +175,12 @@ public final class ContextMenu extends BookOverlay {
     }
 
     @Override
+    protected Area getSource() { return new Area((int) x, (int) y, 0, 0); }
+
+    @Override
     public void draw(Pen pen, float delta) {
         Area area = getArea();
-        int height = (int) Math.round(area.h() * getProgress());
+        int height = (int) Math.round(area.h() * getUnfolded());
         if (height < 2) return;
         if (pen.getMouseX() != lastX || pen.getMouseY() != lastY) marked = -1;
         lastX = pen.getMouseX();

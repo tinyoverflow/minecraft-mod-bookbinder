@@ -466,7 +466,7 @@ public abstract class BookbinderScreen extends Screen {
             pose.scale(scale, scale);
             pen = pen(g, open == above.getLast(), mouseX, mouseY);
             pen.setGround(BookGround.NOTE);
-            open.draw(pen, delta);
+            open.drawMoving(pen, delta);
             pose.popMatrix();
         }
         if (pen.getTooltip() != null) g.setTooltipForNextFrame(font, pen.getTooltip(), Optional.empty(), mouseX, mouseY);

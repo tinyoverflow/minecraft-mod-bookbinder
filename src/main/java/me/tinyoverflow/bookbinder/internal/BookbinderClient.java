@@ -25,6 +25,7 @@ public final class BookbinderClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         BookClock.animated = () -> Config.get().animations();
+        BookClock.unfolds = () -> Config.get().noteOpening() == NoteOpening.UNFOLD;
         Menus.register();
         SelectionTool.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> JsonFile.tick());

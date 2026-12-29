@@ -89,9 +89,12 @@ public final class FoldSheet extends BookOverlay {
     }
 
     @Override
+    protected Area getSource() { return anchor.get(); }
+
+    @Override
     public void draw(Pen pen, float delta) {
         Area area = getArea();
-        double progress = getProgress();
+        double progress = getUnfolded();
         int visible = area.h() / field();
         peeked = -1;
         pen.getSkin().note(pen.getGraphics(), area.x(), area.y(), area.w(), Math.max(2, (int) Math.round(area.h() * progress)), 0);

@@ -75,6 +75,7 @@ public final enum BookIcon extends java.lang.Enum<BookIcon>
     public static final BookIcon IMPORT
     public static final BookIcon MINUS
     public static final BookIcon MODRINTH
+    public static final BookIcon MOON
     public static final BookIcon NEW_FOLDER
     public static final BookIcon NEXT
     public static final BookIcon NOTHING
@@ -85,6 +86,7 @@ public final enum BookIcon extends java.lang.Enum<BookIcon>
     public static final BookIcon SAVE
     public static final BookIcon SEARCH
     public static final BookIcon SORT
+    public static final BookIcon SUN
     public static final BookIcon UP
     public static final BookIcon WIKI
     public static BookIcon valueOf(java.lang.String)
